@@ -2,9 +2,9 @@
 
 **Your intent. Unbroken.**
 
-Give your coding agent a goal once. Tak clarifies your intent, maintains relevant context, adapts instructions as work progresses, recovers from failed attempts, and keeps the agent working until the outcome is verified or your intervention is needed.
+Prompting is DEAD ! Give your agent a goal once. Tak clarifies your intent, maintains relevant context, adapts instructions as work progresses, recovers from failed attempts, and keeps the agent working until the outcome is verified or your intervention is needed.
 
-Tak is an intent-driven control layer for coding agents. Tak is a coined short name inspired by the Hebrew תקום in Isaiah 46:10, evoking a purpose that stands until its fulfillment; it is not a literal Hebrew word. The wordmark is `tak.` and the CLI executable is `tk`.
+Tak is an intent-driven control layer for agents.
 
 ## What Tak does
 
@@ -43,7 +43,7 @@ The package requires Node.js 22.12 or later. Run `npm ci`, `npm run build`, and 
 
 ## Working on Tak
 
-[Agent guidance](AGENTS.md) · [Work queue](TODO.md) · [Build evidence](PROGRESS.md) · [Code review instructions](REVIEW.md) · [Git workflow](docs/GIT_WORKFLOW.md) · [AI-use policy and records](AI_USAGE.md)
+[Agent guidance](AGENTS.md) · [Work queue](TODO.md) · [Build evidence](PROGRESS.md) · [Code review instructions](REVIEW.md) · [AI-use policy and records](AI_USAGE.md)
 
 Start with IL-01 in the work queue. Follow ETF and verify each acceptance check before claiming completion.
 
