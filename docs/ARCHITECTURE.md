@@ -1,8 +1,8 @@
 # Tak — Software architecture
 
-Status: Design proposal, revision 2 · Tak
+Status: Design proposal, revision 3 · Tak
 
-[PROBLEM.md](PROBLEM.md) establishes the need; [SPEC.md](SPEC.md) owns acceptance; [DESIGN.md](DESIGN.md) revision 3 owns the domain, mandate semantics and lifecycle. This document fixes software boundaries and implementation choices without changing those behaviors. [LikeC4 models](architecture/) describe the same system. Current story status and observed build evidence are maintained in [TODO.md](../TODO.md) and [PROGRESS.md](../PROGRESS.md); no product acceptance or real-host integration is claimed here.
+[PROBLEM.md](PROBLEM.md) establishes the need; [SPEC.md](SPEC.md) owns acceptance; [DESIGN.md](DESIGN.md) revision 4 owns the domain, mandate semantics and lifecycle. This document fixes software boundaries and implementation choices without changing those behaviors. [LikeC4 models](architecture/) describe the same system. Current story status and observed build evidence are maintained in [TODO.md](../TODO.md) and [PROGRESS.md](../PROGRESS.md); no product acceptance or real-host integration is claimed here.
 
 ## 1. System architecture
 
@@ -48,7 +48,7 @@ flowchart TD
         API --> Verify[Verification]
         API --> Recovery[Recovery]
         Loop --> Mission
-        Loop --> Compose[Context composition]
+        Loop --> Compose[Context composition and representation selection]
         Loop --> Verify
         Loop --> Policy[Continuation policy]
         Loop --> Recovery
@@ -79,7 +79,7 @@ flowchart TD
 | Access and configuration | Principal, mission grants, provider settings and credential references | Persistence, OS credential boundary |
 | Mission and intent | Mission, intent and goal revisions, decisions, rules, confirmation, lifecycle commands | Access, knowledge, persistence |
 | Knowledge and mandate | Typed graph traversal, evidence-backed candidate status, scoped supersession, temporal applicability, conflicts, mandate projection | Pure domain rules, persistence |
-| Context composition | Required/optional selection, provenance, budget, encoding, confirmed scoped-rule reuse, candidate validation, prepared revision | Access, mission, knowledge, inference port, persistence |
+| Context composition | Required/optional selection, provenance, budget, confirmed scoped-rule reuse, deterministic recipient-format selection, fidelity validation, prepared revision | Access, mission, knowledge, inference port, persistence |
 | Continuation controller | Event evaluation, deduplication of causes, next-action proposals, completion or escalation coordination | Mission, composition, verification, recovery, policy, dispatch, persistence |
 | Continuation policy | Pure decision over current grants, scope, limits, approvals, capability and pause state | Domain types only |
 | Dispatch coordinator | Durable reservations, send boundary, receipt reconciliation and cancellation request | Policy, host port, persistence |
@@ -139,6 +139,17 @@ type HostCapabilities = {
   submitTurn: boolean; resume: boolean; stop: boolean;
   replaceContext: boolean; nativeInference: boolean; idempotentSubmit: boolean;
 };
+type RecipientFormat = 'json' | 'markdown' | 'toon' | 'host-native';
+type ContextRevision = {
+  mandate: Ref; canonicalPayloadRef: string; recipientId: string;
+  representation: RecipientFormat;
+  recipientSupport: 'configured' | 'advertised' | 'experimentally-verified';
+  capabilityEvidenceRef?: string;
+  encoderId?: string; encoderVersion?: string; tokenizerId?: string;
+  measuredInputTokens?: number; measurementMethod?: string;
+  fidelityCheck: 'passed' | 'failed' | 'not-run';
+  preparedPayloadRef: string;
+};
 type Dispatch = { operationId: string; missionId: string; goalId: string; intent: Ref;
   context: Ref; sessionId: string; approvedProposalId: string };
 interface HostPort {
@@ -156,6 +167,8 @@ interface InferencePort {
 ```
 
 An authenticated transport supplies Actor; a caller cannot assert human authority in the payload. Initial capture is a distinct operation without an existing expected intent; mission mutations require the applicable expected revision. Profile configuration, connection and deletion operations use their own scope-specific version or target identity, not an unrelated mission revision. Host observations carry the originating version, not a compare-and-swap requirement; historical events may be stored without authorizing a new action. A successful submit receipt acknowledges host acceptance only. Reconciliation returns unknown if a trustworthy answer cannot be established. Adapter capabilities must be refreshed at send and after reconnection. Native inference may use a separate delegated protocol rather than synchronous HTTP; implement only supported operations. Model output must pass runtime schemas and domain validation before being proposed.
+
+ContextRevision identifies the resolved mandate, recipient, selected representation and prepared payload. Its format profile records whether recipient support is configured, advertised or experimentally verified; do not infer support from CLI help. Keep the prepared revision separate from the actual host-delivery receipt, and identify the tokenizer and measurement method for any token count. Failed fidelity validation cannot be dispatched as valid context.
 
 | Logical operation | Owner | Output / restriction |
 |---|---|---|
@@ -179,7 +192,7 @@ SQLite is a concrete local store, not a distributed coordination mechanism. Use 
 | missions, sessions, intents, intent_versions, goals, goal_revisions | Stable IDs; unique aggregate/revision; explicit mission links; active-head references; no hierarchy cycles | Mission |
 | decisions, rules, sources, typed_edges | Candidate/confirmed status, mission/project/profile scope, effective interval, source revisions and provenance; unique relation identity; no supersession cycles | Mission / Knowledge |
 | criterion_revisions, artifacts, evidence | Criterion and artifact revisions, method, source and observed result; never infer freshness from timestamp alone | Verification |
-| context_revisions, context_items | Mandate version, recipient, inclusion/exclusion, source identity, prepared/delivered status | Composition |
+| context_revisions, context_items | Canonical source and mandate revisions, recipient, inclusion/exclusion, chosen representation and encoder version, tokenizer/count when measured, fidelity status, prepared payload reference | Composition |
 | attempts, observations | Host/session/turn identities, causal links, producer-event uniqueness where known | Controller |
 | checkpoints | References to durable intent, context, attempt and evidence state; missing host state explicit | Recovery |
 | continuations, dispatch_receipts | Proposal, approval, limits, operation ID, consumed cause, state and reconciliation | Dispatch |
@@ -293,19 +306,19 @@ Claude Code is the first adapter target as chosen in DESIGN; use documented nati
 
 | Area | Proposed baseline | Deferred or conditional |
 |---|---|---|
-| Runtime | Node.js 22.12+, strict TypeScript 5.9.3 | Pinned in package.json |
+| Runtime | Node.js 22.20+, strict TypeScript 5.9.3 | Pinned in package.json |
 | Persistence | SQLite via better-sqlite3 13.2.0; foreign keys and versioned migrations | Native build verified for the current environment |
 | Validation | Zod 4.6.7 for external message schemas | Avoid duplicate definitions |
 | Graph | Typed SQL edges and deterministic traversals | FTS or embeddings only if retrieval needs justify them |
 | IPC / CLI | Node net, OS filesystem; commander candidate | Dashboard/local HTTP later |
 | Host integration | Native supported operations, official MCP TypeScript SDK for optional stdio bridge | Claude Code CLI reference probe follows the [official CLI documentation](https://code.claude.com/docs/en/cli-reference); ACP and Codex adapters remain later candidates |
 | Inference | Template fallback; configurable BYOK/custom HTTP, native delegation where supported | Optional managed LFM2.5 / llama.cpp not an acceptance gate |
-| Context | JSON, Markdown; optional TOON encoder for suitable collections | Compression optaqtion beyond required context budget |
+| Context | Canonical JSON; recipient-facing JSON/Markdown and a maintained TOON implementation for measured, suitable collections | `@toon-format/toon` v4.4.0 is an evaluated MIT-licensed candidate; add and pin only after fidelity, conformance and target-tokenizer checks. No custom encoder unless an evidenced incompatibility requires one. |
 | Verification | Node process APIs for explicitly authorized checks, Git and host/CI evidence adapters | No arbitrary check execution from untrusted sources |
 | Tests | Vitest 5.1.2, temporary SQLite, fake host and real reference-host acceptance | Direct dependency versions and licenses are recorded |
 | Packaging | npm-compatible CLI distribution, user-private configuration | Bundled binaries, other OSs, dashboard later |
 
-These are design choices, not installed dependencies. Keep provider credentials in OS-protected storage or an explicit secret reference; no raw credential value in prompts, events or logs. BYOK/custom selection is explicit; do not automatically switch to a remote provider. Proof and Hronika inform evidence and recovery semantics, not required third-party SDKs. No new benchmark campaign is required to begin coding.
+These are design choices, not installed dependencies. The TOON candidate's tagged TypeScript source exposes encode/decode and streaming APIs; its [MIT license](https://github.com/toon-format/toon/blob/v4.4.0/LICENSE) and [v4.4 specification](https://github.com/toon-format/spec/tree/v4.4.0) were reviewed. Upstream says uniform records are its strongest case, while deeply nested/non-uniform data or some local models may favor JSON; these claims require Tak-specific measurement. Keep provider credentials in OS-protected storage or an explicit secret reference; no raw credential value in prompts, events or logs. BYOK/custom selection is explicit; do not automatically switch to a remote provider. Proof and Hronika inform evidence and recovery semantics, not required third-party SDKs. A reproducible matched-workflow baseline is required before numeric product targets or improvement claims.
 
 ## 6. Operational guarantees and verification
 
@@ -320,13 +333,13 @@ These are design choices, not installed dependencies. Keep provider credentials 
 | Observability | Structured logs with IDs, state, durations, errors and counts; redact raw prompts/secrets by default |
 | Resource limits | Finite automatic continuation budget; no reset on recovery; cancel inference where supported |
 
-The acceptance criteria are owned by SPEC. The mapping below connects all 42 IDs to architecture owners; test outcomes must be recorded separately during Build/Verify.
+The acceptance criteria are owned by SPEC. The mapping below connects all 46 IDs to architecture owners; test outcomes must be recorded separately during Build/Verify.
 
 | Acceptance IDs | Primary components | Test boundary |
 |---|---|---|
-| S1.1–S1.5 | Mission, Knowledge, Composition | Original, ambiguity, confirmation, evidence-backed rule discovery |
+| S1.1–S1.6 | Mission, Knowledge, Composition | Original, ambiguity, confirmation, evidence-backed rule discovery, reduced repeat clarification |
 | S2.1–S2.4 | Controller, Knowledge, Host adapter | Observed drift, visibility and correction candidate |
-| S3.1–S3.4 | Composition, Access, Knowledge | Current mandate, confirmed scoped-rule reuse, required items, recipient access |
+| S3.1–S3.7 | Composition, Access, Knowledge | Current mandate, confirmed scoped-rule reuse, required items, recipient access, representation fidelity and measured efficiency |
 | S4.1, S4.2, S4.3 | Controller, Policy, Dispatch, Host adapter | Continuation, approval, actual host capability |
 | S5.1, S5.2, S5.3, S5.4, S5.5 | Verification, Mission, Controller | Methods, provenance, freshness, completion, correction |
 | S6.1–S6.5 | Mission, Knowledge, Inference, Verification, Dispatch | Versioning, rule authority/scope/persistence, stale inference, in-flight attribution |

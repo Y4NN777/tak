@@ -52,7 +52,7 @@ The following is the original static review record. Its findings are context for
 | Mermaid and LikeC4 not compiled | Open | IL-10 includes pinned compiler checks; models retained unchanged, no rendering claim. |
 | No implementation stories or closure evidence | Medium | Added the IL-01–IL-10 implementation plan to the single specification, plus the live queue, agent guidance and evidence log. |
 
-Review decisions proposed in the baseline: one mission dispatch guard; template plus one configurable provider for initial build; ten work packages; Linux and TypeScript baseline retained. The original review added no acceptance IDs or product capability; its 36-check scope is historical. The current 42-check release scope is authoritative in [SPEC.md](docs/SPEC.md). Source links were not independently revalidated, and exact host APIs and dependency versions remain open.
+Review decisions proposed in the baseline: one mission dispatch guard; template plus one configurable provider for initial build; ten work packages; Linux and TypeScript baseline retained. The original review added no acceptance IDs or product capability; its 36-check scope is historical. The current 46-check release scope is authoritative in [SPEC.md](docs/SPEC.md). The original review's source links were not independently revalidated, and exact host APIs and dependency versions remain open.
 
 Native automatic continuation remains an evidence gate, and the diagrams have not yet been compiled; see [TODO.md](TODO.md) and [PROGRESS.md](PROGRESS.md) for current status and observed evidence. Do not report these known open items as newly introduced defects unless the change misstates or worsens them. This file is not a live status tracker.
 

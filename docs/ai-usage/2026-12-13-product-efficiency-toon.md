@@ -1,0 +1,33 @@
+date: "2026-12-13"
+contributor: "Y4NN777"
+tool_or_model: "Copilot SDK in VS Code; model not recorded"
+purpose: "Refine Tak's product evaluation dimensions, add representation and effectiveness acceptance criteria, and document a maintained TOON implementation candidate."
+repository_or_source_context: "Tak on feature/product-efficiency-toon-docs, based on origin/develop; reviewed AGENTS.md, TODO.md, PROGRESS.md, README.md, PROBLEM.md, SPEC.md, DESIGN.md, ARCHITECTURE.md, REVIEW.md and existing architecture models."
+files_or_sections_affected:
+  - "AGENTS.md"
+  - "README.md"
+  - "TODO.md"
+  - "PROGRESS.md"
+  - "REVIEW.md"
+  - "docs/PROBLEM.md"
+  - "docs/SPEC.md"
+  - "docs/DESIGN.md"
+  - "docs/ARCHITECTURE.md"
+  - "docs/architecture/structure.c4"
+  - "docs/architecture/interactions.c4"
+  - "docs/ai-usage/2026-12-13-product-efficiency-toon.md"
+third_party_sources_consulted:
+  - "https://github.com/toon-format/toon/tree/v4.4.0/packages/toon"
+  - "https://github.com/toon-format/toon/blob/v4.4.0/LICENSE"
+  - "https://github.com/toon-format/spec/tree/v4.4.0"
+license_review: "Reviewed the tagged package's declared MIT license. No package or source code was added; dependency inclusion remains conditional on IL-04 implementation review."
+human_reviewers: []
+closure: ""
+tests_or_evidence:
+  - "npm run benchmark:ipc: PASS on Linux 6.8.0-1070-azure / Node.js v24.22.2; 1,000 sequential samples. This is IPC evidence only, not a product-effectiveness result."
+  - "git diff --check: PASS. npm run quality: PASS; typecheck, 3 test files/21 tests, build and package dry-run with 38 files."
+  - "Official tagged package source exposes encode/decode and streaming APIs; upstream format and latency caveats are recorded as upstream claims, not Tak results."
+open_risks:
+  - "IL-01 native turn/resume verification remains blocked because Claude Code and Codex are not installed."
+  - "The 46 specification checks remain proposed and unexecuted; no TOON integration or product effectiveness acceptance is claimed."
+  - "Markdown and LikeC4 model compilation was not run; package scripts do not define a documentation-model check."
