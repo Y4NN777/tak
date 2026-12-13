@@ -24,8 +24,8 @@ tests_or_evidence:
   - "Build: PASS"
   - "npm pack --dry-run: PASS; 33 package files"
   - "First GitHub Actions run on Node.js 22.12.0: FAIL; Vitest worker for tests/database.test.ts exited with SIGSEGV"
-  - "Workflow changed to Node.js 24 based on the verified local runtime; updated remote result pending"
+  - "GitHub Actions run on Node.js v24.22.3 and npm 11.19.1: PASS; npm ci, 3 test files / 8 tests, build, and 33-file package dry-run"
 open_risks:
   - "The package engine range starts at Node.js 22.12.0, but its SQLite test worker crashed under that exact version in GitHub Actions; minimum-runtime compatibility remains unverified."
-  - "The Vercel deployment check is managed by an external Vercel integration; repository webhook access returned HTTP 403, so it remains connected."
+  - "A Vercel deployment status appeared on PR #4, but the repository has no tracked Vercel workflow/config and GitHub webhook listing returned HTTP 403; external disconnection could not be verified or performed."
 ```
