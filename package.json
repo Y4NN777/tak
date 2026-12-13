@@ -21,6 +21,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/*.test.ts",
     "check": "npm run typecheck && npm test",
+    "quality": "npm run check && npm run build && npm pack --dry-run",
     "start": "node dist/src/main.js",
     "dev": "tsx src/main.ts"
   },

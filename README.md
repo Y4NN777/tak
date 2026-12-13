@@ -31,7 +31,7 @@ tk ipc serve --socket /path/to/private-directory/tak.sock
 
 Tak is pre-release. [TODO.md](TODO.md) is the source of live story status and blockers; [PROGRESS.md](PROGRESS.md) records observed checks, results and limitations. Do not infer native host capability or release readiness from fixtures or documentation.
 
-The package requires Node.js 22.12 or later. Run `npm ci`, `npm run build`, and `npm test` to build and verify the current bootstrap. The `tk` executable is available through the package's `bin` entry after local linking or installation; no global installation is performed by this repository.
+The package requires Node.js 22.12 or later. Run `npm ci` and `npm run quality` to typecheck, test, build and verify package contents. GitHub Actions runs the same quality command for pull requests to `develop` and `main`, and for pushes to `develop`. The `tk` executable is available through the package's `bin` entry after local linking or installation; no global installation is performed by this repository.
 
 ## Documentation
 
