@@ -1,62 +1,42 @@
 {
-  "name": "y7-jprompter",
-  "version": "1.0.0",
-  "description": "Transform regular prompts into powerful structured JSON prompts",
+  "name": "tak",
+  "version": "0.1.0",
   "private": true,
+  "description": "Your intent. Unbroken.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "bin": {
+    "tk": "dist/src/main.js"
+  },
+  "files": [
+    "dist/src/",
+    "migrations/",
+    "docs/",
+    "README.md"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "export": "echo 'next export is deprecated. Use next build with output: export'",
-    "build:static": "next build",
-    "deploy": "npm run build && npx netlify deploy --prod --dir=out"
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/*.test.ts",
+    "check": "npm run typecheck && npm test",
+    "start": "node dist/src/main.js",
+    "dev": "tsx src/main.ts"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.17.1",
-    "@radix-ui/react-slider": "^1.3.6",
-    "@radix-ui/react-slot": "^1.2.4",
-    "@radix-ui/react-tabs": "^1.1.13",
-    "@radix-ui/react-tooltip": "^1.2.8",
-    "@tailwindcss/typography": "^0.5.16",
-    "@types/node": "^22.5.4",
-    "@types/react": "^18.3.5",
-    "@types/react-dom": "^18.3.0",
-    "@types/react-syntax-highlighter": "^15.5.13",
-    "@types/three": "^0.182.0",
-    "autoprefixer": "^10.4.20",
-    "d3": "^7.9.0",
-    "eslint": "^9.39.2",
-    "eslint-config-next": "^16.1.1",
-    "framer-motion": "^12.23.26",
-    "idb": "^8.0.3",
-    "lucide-react": "^0.441.0",
-    "next": "^16.1.1",
-    "next-themes": "^0.4.6",
-    "postcss": "^8.4.45",
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3",
-    "react-markdown": "^10.1.0",
-    "react-resizable-panels": "^3.0.5",
-    "react-syntax-highlighter": "^16.1.0",
-    "sonner": "^2.0.7",
-    "tailwindcss": "^3.4.10",
-    "typescript": "^5.6.2",
-    "zod": "^4.2.1",
-    "zustand": "^5.0.9"
+    "better-sqlite3": "13.2.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/d3": "^7.4.3"
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
   },
-  "keywords": [
-    "ai",
-    "prompts",
-    "json",
-    "prompt-engineering",
-    "gemini",
-    "nextjs",
-    "typescript"
-  ],
-  "author": "Y7 Labs",
-  "license": "MIT"
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.28.2": true
+  }
 }
