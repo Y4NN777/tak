@@ -17,8 +17,13 @@ This file is the shared project guidance for coding agents. Tak is an intent-dri
 
 ## Git workflow
 
-- Work on a dedicated branch and do not push directly to `main`. Follow [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md) for branch, staging and commit rules.
-- Use small, meaningful commits for coherent changes. Never bundle unrelated work or include pre-existing user changes. Do not add AI co-author trailers; disclose material AI assistance using [AI_USAGE.md](AI_USAGE.md).
+- Work on a dedicated task branch from the current `develop` branch. Open a pull request from the task branch into `develop`; promote accepted changes from `develop` to `main` through a separate pull request. Never push task changes directly to `develop` or `main`.
+- If `develop` does not exist yet, initialize it at the current `main` revision before opening the task pull request. Do not include task changes in this one-time branch setup.
+- Make a separate, meaningful commit for each coherent change. Use a short imperative subject and include the story ID when a change implements a story. Keep commits reviewable; do not combine unrelated stories or collapse independently verifiable changes into one catch-all commit.
+- Inspect `git status` and the staged diff before committing. Stage only paths belonging to the current change; leave unrelated or pre-existing work untouched.
+- Preserve existing commits. Do not amend or rewrite published history unless the project owner explicitly requests it.
+- Use the configured human Git identity. Do not add AI `Co-authored-by` trailers; disclose material AI assistance using [AI_USAGE.md](AI_USAGE.md).
+- Keep each pull request scoped to one story or a tightly coupled documentation correction. Link relevant story and acceptance IDs, state what changed, and report checks with their actual results. Do not claim acceptance from a review, fixture, model assertion or unexecuted check.
 
 ## Product boundaries
 
