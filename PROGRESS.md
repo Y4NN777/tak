@@ -34,5 +34,6 @@ The live Claude Code probe sends two fixed-token prompts with tools disabled and
 - Added a GitHub Actions quality workflow for pull requests to `develop` and `main`, pushes to `develop`, and manual runs. It uses read-only repository permissions, pinned Actions, PR-run concurrency cancellation, and no deployment or secrets.
 - The workflow runs the local `npm run quality` definition: typecheck, tests, build, and package dry-run.
 - `npm run quality` — PASS on Node.js v24.22.2 and npm 11.19.1; typecheck passed, 3 test files and 8 tests passed, build passed, and package dry-run included 33 files.
-- GitHub Actions execution — NOT RUN; the workflow has not yet been pushed.
+- GitHub Actions first run — FAIL on Node.js 22.12.0: the Vitest worker running `tests/database.test.ts` exited with SIGSEGV. The workflow now selects Node.js 24, which passed the equivalent local quality run; the updated remote run is pending.
+- Minimum-runtime compatibility — NOT VERIFIED on Node.js 22.12.0. The package engine range still starts at 22.12.0; the native SQLite test crash needs separate investigation before claiming that minimum is verified.
 - Vercel integration — NOT REMOVED. The Tak source tree has no Vercel workflow or project configuration; the failing deployment check is managed by the external Vercel project. Listing repository webhooks through GitHub returned HTTP 403, so the integration could not be disconnected from this environment.
