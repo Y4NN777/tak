@@ -2,7 +2,7 @@
 
 This is the sole live work queue and source of story status. The acceptance criteria, stable story plan and closure requirements are in [docs/SPEC.md](docs/SPEC.md); observed verification evidence is in [PROGRESS.md](PROGRESS.md). Update this queue when blockers or story status change; do not maintain a duplicate roadmap or status list.
 
-Status: IL-01 is in progress; remaining stories are open. No story is closed.
+Status: IL-01 is in progress; real-host turn/resume verification remains blocked because Claude Code and Codex are not installed. Remaining stories are open. No story is closed.
 
 | ID | Work | Start blockers | Status |
 |---|---|---|---|
