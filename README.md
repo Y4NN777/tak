@@ -2,7 +2,7 @@
 
 **Your intent. Unbroken.**
 
-DISC: I'm tired of prompting agents to correct my intents ! I read paper and articles and started designing talk 
+DISC: I'm tired of prompting agents to correct my intents ! I read paper and articles and started designing tak 
 
 Tak is an intent-driven control layer for coding agents. It aims to help a developer express a goal once, then carry applicable confirmed decisions forward as work progresses without bypassing human authority. Tak combines intent, context, continuation, verification and recovery to improve three outcomes: fewer avoidable user interactions, more useful and faithful information, and more effective execution.
 
