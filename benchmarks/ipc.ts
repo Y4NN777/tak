@@ -4,7 +4,7 @@ import { tmpdir, platform, release } from "node:os";
 import { join } from "node:path";
 import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 import { listHostReports } from "../src/hosts/index.js";
-import { startIpcServer } from "../src/ipc/server.js";
+import { closeIpcServer, startIpcServer } from "../src/ipc/server.js";
 
 const sampleCount = 1000;
 
@@ -62,10 +62,11 @@ async function main(): Promise<void> {
     }
   } finally {
     eventLoopDelay.disable();
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
-    );
-    rmSync(directory, { recursive: true, force: true });
+    try {
+      await closeIpcServer(server, socketPath);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   }
 
   const elapsedMs = performance.now() - benchmarkStarted;
