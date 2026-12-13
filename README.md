@@ -33,6 +33,8 @@ Tak is pre-release. [TODO.md](TODO.md) is the source of live story status and bl
 
 The package requires Node.js 22.12 or later. Run `npm ci` and `npm run quality` to typecheck, test, build and verify package contents. GitHub Actions runs the same quality command for pull requests to `develop` and `main`, and for pushes to `develop`. The `tk` executable is available through the package's `bin` entry after local linking or installation; no global installation is performed by this repository.
 
+Run `npm run benchmark:ipc` to measure sequential local `hosts.list` socket latency, throughput, event-loop delay, process CPU and RSS. The benchmark uses the actual host-discovery path and does not make live model requests.
+
 ## Documentation
 
 1. [Problem](docs/PROBLEM.md) — users, problems, goals and success criteria.

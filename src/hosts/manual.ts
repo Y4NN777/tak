@@ -8,6 +8,8 @@ export const manualHostReport: HostReport = {
   availability: "available",
   detail: "Tak can prepare instructions for a person to submit; it cannot operate the host.",
   capabilities: noHostCapabilities(),
+  advertisedCapabilities: noHostCapabilities(),
+  experimentallyVerifiedCapabilities: noHostCapabilities(),
   evidence: ["Manual handoff; no host API used."],
 };
 

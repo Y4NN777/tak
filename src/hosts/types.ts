@@ -18,6 +18,8 @@ export interface HostReport {
   availability: HostAvailability;
   detail: string;
   capabilities: HostCapabilities;
+  advertisedCapabilities: HostCapabilities;
+  experimentallyVerifiedCapabilities: HostCapabilities;
   evidence: string[];
   version?: string;
 }

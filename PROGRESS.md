@@ -17,7 +17,7 @@ The supplied baseline records a static review of the product documents and model
 
 | Check | Result | Evidence |
 |---|---|---|
-| Implementation branch | Pass | Bootstrap work is on `tak-clean-start`; no IL-01 implementation commit was created. |
+| Implementation branch | Pass | Runtime work is on `feature/il-01-runtime-bounds`; implementation and benchmark cleanup are separate commits (`b978262`, `317c600`), followed by evidence (`85d809d`). The branch now includes the CI workflow merged to `develop`. |
 | `tk` PATH collision check | Pass | `type -a tk` reported not found before installation; no global installation performed. |
 | Clean dependency install | Pass | `npm ci` completed; 0 vulnerabilities. npm install scripts are approved only for pinned `better-sqlite3@13.2.0` and `esbuild@0.28.2`. |
 | Typecheck and tests | Pass | `npm run check` on Node 24.22.2; 3 test files and 8 tests passed. |
@@ -28,6 +28,44 @@ The supplied baseline records a static review of the product documents and model
 | Acceptance I1 / real continuation | Blocked, open | The opt-in `node dist/src/main.js host probe claude --live` stopped with exit 1 because Claude Code is not installed. No real turn or resume receipt was fabricated; fake-host tests are not acceptance evidence. |
 
 The live Claude Code probe sends two fixed-token prompts with tools disabled and runs in an empty temporary working directory. It does not store prompts or model responses in Tak, but Claude Code may retain session history. The probe command was invoked but blocked before any model request because the CLI is absent.
+
+## IL-01 systems-runtime baseline
+
+- On Linux 6.8.0-1070-azure with Node.js v24.22.2 and npm 11.19.1, `npm ci` passed (47 packages, 0 vulnerabilities); `npm run check` passed (3 test files, 8 tests); `npm run build` passed; `npm pack --dry-run` passed (33 package files).
+- Added `npm run benchmark:ipc`, a 1,000-sample sequential Unix-socket benchmark of the actual `hosts.list` path. It records runtime, workload, p50/p95/p99 latency, throughput, event-loop delay p99, process CPU and RSS after the workload.
+- Before runtime changes, three runs on the same environment reported:
+
+| Run | p50 ms | p95 ms | p99 ms | Event-loop delay p99 ms | Requests/s | Process CPU µs (user + system) | RSS bytes after workload |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 2.99 | 9.65 | 15.12 | 12.55 | 242.6 | 1,785,045 | 112,779,264 |
+| 2 | 1.89 | 4.24 | 6.55 | 5.82 | 432.8 | 1,481,745 | 95,047,680 |
+| 3 | 1.95 | 3.47 | 5.89 | 5.29 | 446.7 | 1,494,073 | 94,879,744 |
+
+- These are baseline observations, not acceptance results. The workload is sequential at concurrency 1; `claude` is unavailable, so it measured the synchronous executable-not-found path, not real host execution. CPU excludes child-process usage, RSS is measured after the benchmark rather than at idle, and no soak test was run.
+
+## IL-01 bounded runtime implementation
+
+- Replaced synchronous host subprocess inspection with a `spawn`-based runner that enforces a deadline, `AbortSignal` cancellation, SIGTERM/SIGKILL escalation, combined stdout/stderr limits and structured error codes.
+- Separated host availability, advertised capabilities and experimentally verified capabilities. Added a TTL discovery cache with concurrent request coalescing, invalidation and subscriber-aware cancellation; a live probe is still explicit and reports verified turn/resume receipts only after they are returned.
+- Made host discovery and IPC handling asynchronous. The Unix socket now bounds frames, idle clients, handler time and active connections; disconnects cancel discovery, handler errors are explicit, and shutdown forces remaining sockets closed by a finite deadline and unlinks the socket.
+- Focused test runs initially exposed incomplete async call sites and a shutdown leak for over-limit sockets; those were corrected before the final suite.
+
+### Post-change verification
+
+| Check | Result | Evidence |
+|---|---|---|
+| `npm run check` | Pass | Typecheck passed; 3 test files and 21 tests passed. |
+| `npm run build` | Pass | Strict TypeScript build completed. |
+| CLI smoke test | Pass | `node dist/src/main.js --help` and `node dist/src/main.js hosts`; missing Claude Code was reported unavailable with all real capabilities false. |
+| `npm pack --dry-run` | Pass | Package dry-run completed with 34 files before the CI record was merged; the combined tree packages 35 files. |
+| `npm run benchmark:ipc` | Pass | One isolated post-change, 1,000-request run on Linux 6.8.0-1070-azure / Node.js v24.22.2: p50/p95/p99 0.138/0.664/2.836 ms, event-loop delay p99 4.104 ms, throughput 3,802.8 requests/s, CPU 310,862 µs (user + system), RSS 101,842,944 bytes after workload. |
+| `npm run quality` after CI merge | Pass | On Node.js v24.22.2: typecheck and all 21 tests passed, build passed, and package dry-run included 35 files. |
+
+The post-change benchmark is not an apples-to-apples comparison with the baseline: the first request primes the new 30-second host-discovery cache, so most samples measure cached `hosts.list` over IPC; the baseline spawned the missing executable on every request. It is an observation, not an acceptance result. The sample is sequential, CPU excludes child-process usage, RSS is measured after the workload, and no soak test was run.
+
+A separate benchmark invocation overlapped the TypeScript build and reported higher tail latency (p95 3.585 ms, p99 8.550 ms); it is excluded from the isolated measurement above because build contention affected the run.
+
+The real Claude Code turn/resume acceptance remains blocked because `claude` is not installed in this environment. No live model request or native continuation claim was made during this runtime implementation.
 
 ## CI quality workflow
 
