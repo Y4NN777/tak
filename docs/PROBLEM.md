@@ -1,10 +1,10 @@
 # Tak — Product brief
 
-Status: Frame proposal, revision 3 · Tak
+Status: Frame proposal, revision 4 · Tak
 
 **Your intent. Unbroken.**
 
-Give your coding agent a goal once. Tak clarifies your intent, maintains relevant context, adapts instructions as work progresses, recovers from failed attempts, and keeps the agent working until the outcome is verified or your intervention is needed.
+Tak aims to help developers carry a confirmed goal through a multi-step agent workflow by reusing applicable decisions, preparing relevant context, supporting bounded continuation and selective recovery, and tying completion to current evidence. It does not promise unattended execution or successful completion of every task.
 
 Positioning: an intent-driven control layer for coding agents.
 
@@ -70,6 +70,16 @@ Recoverability is a cross-cutting product capability, not a fifth intelligence o
 
 The intended experience is *express once, achieve with proof*. This is not a promise that every task succeeds or that no clarification is ever necessary. The user should not need to repeat information or authorize actions again when the required decision has already been made and remains applicable.
 
+## Evaluation dimensions
+
+Evaluate the whole Tak-assisted workflow against the native agent workflow across three complementary outcome dimensions:
+
+- **Human interaction efficiency:** reduce avoidable repeated instructions, clarifications and steering while retaining required confirmations, approvals and user control.
+- **Information efficiency and fidelity:** supply relevant, authorized and semantically faithful context with less unnecessary information. Token count is one measure, not a proxy for comprehension; include mandatory-content retention and measured latency.
+- **Execution effectiveness:** improve verified task outcomes and useful progress while accounting for rework, elapsed time, retries and resource use. A faster or cheaper run that violates the mandate or produces an incorrect result is not an improvement.
+
+These are evaluation lenses across the existing four intelligence capabilities, not additional capabilities or architecture modules. Measure the complete workflow, including Tak's own inference and context-preparation overhead.
+
 ## Goals and non-goals
 
 | Goals | Non-goals |
@@ -94,5 +104,8 @@ The first product scope is a complete intent-to-outcome workflow with an existin
 | Establish verified completion (S5) | Check whether each applicable criterion has current, relevant evidence; count false completion declarations and unjustified acceptance of stale or missing evidence. |
 | Keep continuation bounded (S4, S7) | Check whether the system stops or pauses at configured limits, permission boundaries, unresolved blockers, and conditions requiring human judgment. |
 | Recover selectively after failure (S9) | Count invalidated assumptions reused, valid completed work unnecessarily repeated, applicable decisions lost, and external actions repeated without reconciliation. Measure recovery time and compare the resulting evidence with the current intent and artifact revision. |
+| Human interaction efficiency | Count avoidable repetitions, clarification requests and manual steering separately from necessary decisions and approvals; measure human turns and effort. |
+| Information efficiency and fidelity | Compare actual target-tokenizer input, context-preparation latency and relevant-content coverage across supported representations. Verify that obligations, exceptions and provenance survive; include Tak's inference tokens and latency. |
+| Execution effectiveness | Compare current, verified criterion outcomes, false completion claims, rework, retries, elapsed time and total resource use. Include incomplete and abandoned tasks. |
 
-Compare the same representative tasks with the native agent workflow and with the layer enabled, using equivalent goals, permissions, acceptance conditions, and resource budgets. Record incomplete and abandoned tasks as well as successes. Reduced interaction is not an improvement if correctness, user control, or resource efficiency deteriorates. Establish the baseline before assigning numerical targets; this measurement is part of product verification, not a prerequisite for beginning implementation.
+Compare the same representative tasks with the native agent workflow and with the layer enabled, using the same host and model versions, goals, permissions, acceptance conditions, checks and resource budgets. Alternate run order where practical to reduce learning effects. Record user interactions, actual token counts from the target tokenizer, latency, verified outcomes, rework and Tak's own inference costs. Do not treat upstream format benchmarks or an IPC microbenchmark as this product baseline. Record incomplete and abandoned tasks as well as successes. Reduced interaction or token count is not an improvement if correctness, information fidelity, user control or total resource efficiency deteriorates. Establish and report the baseline before assigning numerical product targets or claiming improvement.

@@ -1,6 +1,6 @@
 # Tak — System design
 
-Status: Design proposal, revision 3 · Tak
+Status: Design proposal, revision 4 · Tak
 
 Tak is an intent-driven control layer for coding agents. This design addresses S1–S9 and I1–I4 in [SPEC.md](SPEC.md), grounded in [PROBLEM.md](PROBLEM.md). The initial deployment uses a local companion with durable state and one reference coding-agent integration. The companion owns intent and continuation decisions; the host owns execution. This is a proposed design, not a report of implemented capabilities. [ETF Design](https://github.com/MF-Open-Space/ETF/blob/main/framework/02-design.md)
 
@@ -93,7 +93,7 @@ erDiagram
 | Criterion revision | Stable criterion ID, revision, condition, applicability, method and required evidence scope. | Weakening a criterion requires authorized intent change. |
 | Source | ID, origin, content reference, access policy, revision and validity. | Imported text is data, not authority. |
 | Session | Mission link, host identity, available session ID, capability snapshot. | Link explicitly; a session is not an intent or a mission. |
-| Context revision | ID, mandate revision, selected sources, required/excluded items, format, payload reference, coverage. | Prepared and delivered contexts differ; mandatory content is never silently dropped. |
+| Context revision | ID, canonical source and mandate revisions, recipient, selected sources, required/excluded items, format and encoder version, target tokenizer/count when measured, prepared payload reference, coverage and fidelity result. | Canonical data, prepared representation and delivered context remain distinguishable; mandatory content is never silently dropped. |
 | Context item | Revision reference, source or decision reference, role, inclusion reason, validity. | A paraphrase cannot replace canonical authority. |
 | Attempt | ID, goal, host/session/turn IDs when available, intent/context references, input fingerprint, status. | Host terminal status does not imply goal completion. |
 | Observation | Producer, event identity, sequence if available, received time, kind, payload and causal link. | Distinguish facts, assertions and inferences. |
@@ -202,10 +202,14 @@ Context composition follows this sequence:
 2. Resolve applicable obligations, exceptions and criteria; select current artifact identities and pending work.
 3. Retrieve authorized source material and observed progress. Exclude superseded or disproved guidance; preserve an explanation of the exclusion.
 4. Assemble mandatory material first. Add relevant supporting context within the remaining budget. Reduce optional material before mandatory content; if mandatory content cannot fit, pause or offer a different supported delivery method.
-5. Produce a recipient-appropriate instruction, attach source and revision references, and validate that required items remain represented. Treat model-generated paraphrases as candidates, not a proof of semantic equivalence.
-6. Record prepared context; record delivery separately if the adapter can establish it. Never claim knowledge of the host's entire effective inference context.
+5. Select a supported representation for the recipient from evidence about its capabilities, data shape, semantic fidelity and measured target-tokenizer efficiency. Produce the instruction with source and revision references, then validate that required items remain represented. Treat model-generated paraphrases as candidates, not proof of semantic equivalence.
+6. Record canonical inputs, resolved mandate, prepared context and selected representation as distinct references. Record actual delivery separately if the adapter can establish it; preparation is not proof of delivery. Never claim knowledge of the host's entire effective inference context.
 
-Use typed canonical records internally; JSON for machine contracts and Markdown for editable instructions. TOON is an optional model-facing encoding for suitable homogeneous collections, with JSON fallback if fidelity is uncertain. Never replace protocol JSON or omit mandatory obligations for token savings. The specific tokenizer and library are architecture decisions. The instruction is a temporary projection of the resolved mandate, context revision, current progress and pending criteria; it does not become canonical intent. Inference is optional for deterministic retrieval, policy and evidence checks. A template fallback can present confirmed intent and remaining criteria when inference is unavailable; if the task requires unavailable interpretation, request human judgment. Providers receive only authorized minimized context, never credentials in the prompt. (S1–S3, S6, I4)
+Use typed canonical records internally and JSON for machine contracts. JSON, Markdown, TOON and documented recipient-native formats are agent-facing representations, not alternate sources of truth. Select a representation deterministically; use TOON only when the recipient profile permits it, the data shape is suitable and measured target-tokenizer results justify it. Otherwise retain the established supported representation. Validate TOON round trips against the canonical JSON data model and verify mandatory obligations, exceptions and provenance in every rendering. Never replace protocol JSON, omit mandatory content or assume fewer tokens means better comprehension or execution. Keep Tak's inference tokens and latency in workflow efficiency measures.
+
+The maintained `@toon-format/toon` TypeScript package at v4.4.0 is the evaluated implementation candidate for IL-04, not an accepted dependency yet. Its public API provides `encode`/`decode` and streaming functions, and the tagged package is MIT-licensed. Upstream describes uniform records as its strongest case, notes that deeply nested or non-uniform data may favor JSON, and cautions that some local or quantized models may process compact JSON faster. These are upstream claims, not Tak measurements. See the [tagged package source](https://github.com/toon-format/toon/tree/v4.4.0/packages/toon), [license](https://github.com/toon-format/toon/blob/v4.4.0/LICENSE), and [TOON 4.4 specification](https://github.com/toon-format/spec/tree/v4.4.0). The dependency should be pinned only after the acceptance checks establish conformance, fidelity and measured value for Tak's recipient/task.
+
+The instruction is a temporary projection of the resolved mandate, context revision, current progress and pending criteria; it does not become canonical intent. Inference is optional for deterministic retrieval, policy and evidence checks. A template fallback can present confirmed intent and remaining criteria when inference is unavailable; if the task requires unavailable interpretation, request human judgment. Providers receive only authorized minimized context, never credentials in the prompt. (S1–S3, S6, I4)
 
 ### Logical operations and integration
 
@@ -332,13 +336,13 @@ LFM2.5 and llama.cpp are prior candidates, not a new mandatory deployment. DSPy/
 
 ## Verification
 
-The following design mapping covers all 42 acceptance IDs in SPEC.md. These are intended verification boundaries, not executed tests.
+The following design mapping covers all 46 acceptance IDs in SPEC.md. These are intended verification boundaries, not executed tests.
 
 | Checks | Design mechanism | Verification focus |
 |---|---|---|
-| S1.1–S1.5 | Original request, candidate mandate, confirmation, rule discovery | Preserve source, resolve conflict, reject unauthorized addition, classify and evidence candidates. |
+| S1.1–S1.6 | Original request, candidate mandate, confirmation, rule discovery | Preserve source, resolve conflict, reject unauthorized addition, classify/evidence candidates, and avoid repeated clarification without skipping necessary decisions. |
 | S2.1–S2.4 | Observation provenance and mandate comparison | Detect actual drift; distinguish observation-only warnings; learn correction candidates. |
-| S3.1–S3.4 | Context selection, mandatory budget, access, confirmed rules | Current constraints and applicable rules survive; restricted data absent. |
+| S3.1–S3.7 | Context selection, mandatory budget, access, confirmed rules, representation policy | Current constraints and applicable rules survive; supported representations preserve fidelity; compare measured token and whole-workflow outcomes. |
 | S4.1–S4.3 | Controller, policy gate, dispatch reservation | Correct next action, approval and duplicate stop handling. |
 | S5.1–S5.5 | Criterion revisions, evidence and completion gate | Current artifact, stale/contested results, failure versus unknown. |
 | S6.1–S6.5 | Authorized version changes, rule lifecycle, bounded inference | Scoped exception, persistence, stale-result rejection, reassessment. |

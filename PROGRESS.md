@@ -80,3 +80,11 @@ The real Claude Code turn/resume acceptance remains blocked because `claude` is 
 ## Current IL-01 host verification
 
 - `node dist/src/main.js host probe claude --live` — BLOCKED, exit 1: `The \`claude\` executable was not found on PATH.` The probe stopped before sending a model request. Neither `claude` nor `codex` is installed in this environment. Native turn/resume capability therefore remains unverified; fake-host tests and advertised CLI capabilities do not satisfy this gate.
+
+## Product efficiency and TOON research — 2026-12-13
+
+- `npm run benchmark:ipc` — PASS on Linux 6.8.0-1070-azure / Node.js v24.22.2. The 1,000 sequential `hosts.list` samples took 267.129 ms; p50/p95/p99 were 0.161/0.548/1.977 ms, throughput 3,743.5 requests/s, event-loop delay p99 3.846 ms, process CPU 295,677 µs user plus 41,447 µs system, and RSS after workload 117,084,160 bytes.
+- This is a local IPC observation, not a human-agent effectiveness baseline. Claude Code and Codex are absent, the request workload is sequential at concurrency 1, CPU excludes child-process usage, RSS is after the workload, and no real-host task, target-tokenizer or comprehension measurement was run.
+- Reviewed the official [`@toon-format/toon` v4.4.0 package](https://github.com/toon-format/toon/tree/v4.4.0/packages/toon), its [MIT license](https://github.com/toon-format/toon/blob/v4.4.0/LICENSE), and the [TOON v4.4 specification](https://github.com/toon-format/spec/tree/v4.4.0). The tagged TypeScript source exposes `encode`/`decode` and streaming APIs. Upstream describes uniform records as its strongest case and cautions that nested/non-uniform data or some local models may favor JSON; those statements are upstream guidance, not Tak measurements.
+- Documentation validation — `git diff --check` and `npm run quality` PASS; typecheck passed, 3 test files and 21 tests passed, build passed, and package dry-run included 38 files. No Markdown or LikeC4 compilation command is defined in package scripts, so rendered model validation was not run.
+- No TOON dependency, encoder, or runtime integration was added. The package remains an IL-04 candidate pending local conformance, round-trip fidelity, recipient and target-tokenizer evaluation. No product acceptance, token-efficiency improvement or human-agent effectiveness claim is made.
