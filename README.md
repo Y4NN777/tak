@@ -4,13 +4,13 @@
 
 DISC: I'm tired of prompting agents to correct my intents ! I read paper and articles and started designing tak 
 
-Tak is an intent-driven control layer for coding agents. It aims to help a developer express a goal once, then carry applicable confirmed decisions forward as work progresses without bypassing human authority. Tak combines intent, context, continuation, verification and recovery to improve three outcomes: fewer avoidable user interactions, more useful and faithful information, and more effective execution.
+Tak is an intent-driven control layer for agents. It aims to help a developer express a goal once, then carry applicable confirmed decisions forward as work progresses without bypassing human authority. Tak combines intent, context, continuation, verification and recovery to improve three outcomes: fewer avoidable user interactions, more useful and faithful information, and more effective execution.
 
 These are product goals, not claims that the current pre-release implementation has met them. Native automation depends on host capabilities; a discovered pattern is not an authorized rule, and fewer tokens do not by themselves mean better results.
 
 ## What Tak is designed to do
 
-- Turns a developer's request into a confirmed goal with constraints and acceptance criteria.
+- Turns a request into a confirmed goal with constraints and acceptance criteria.
 - Maintains relevant context and project decisions across agent turns and interruptions.
 - Proposes the next instruction from observed progress and remaining work, continuing automatically only where supported and authorized.
 - Recovers selectively from failed attempts without silently undoing valid work or restoring obsolete decisions.
