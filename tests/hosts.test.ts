@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  CommandError,
   inspectClaudeCode,
   parseClaudeResponse,
   runClaudeLiveProbe,
+  runCommand,
   type CommandRunner,
 } from "../src/hosts/claude-code.js";
 import { FakeHostAdapter, fakeHostReport } from "../src/hosts/fake.js";
+import { createHostRegistry } from "../src/hosts/index.js";
 import { ManualHostAdapter, manualHostReport } from "../src/hosts/manual.js";
 
 describe("host adapters", () => {
@@ -26,30 +29,64 @@ describe("host adapters", () => {
     expect(() => parseClaudeResponse('{"result":"ok"}')).toThrow(/no valid session receipt/);
   });
 
-  it("reports missing Claude Code without inventing capabilities", () => {
-    const report = inspectClaudeCode("claude", () => ({
-      status: null,
-      stdout: "",
-      stderr: "",
-      error: Object.assign(new Error("not found"), { code: "ENOENT" }),
-    }));
+  it("reports missing Claude Code without inventing capabilities", async () => {
+    const report = await inspectClaudeCode("claude", async () => {
+      throw new CommandError("SPAWN_FAILED", "Could not start host.", {
+        systemCode: "ENOENT",
+      });
+    });
     expect(report.availability).toBe("unavailable");
     expect(report.capabilities.submitTurn).toBe(false);
     expect(report.capabilities.resume).toBe(false);
+    expect(report.advertisedCapabilities.submitTurn).toBe(false);
+    expect(report.experimentallyVerifiedCapabilities.submitTurn).toBe(false);
   });
 
-  it("requires and exercises the real adapter's turn and resume receipt path", () => {
+  it("keeps advertised flags separate from experimentally verified capabilities", async () => {
+    const runner: CommandRunner = async (_executable, args) => ({
+      status: 0,
+      stdout:
+        args[0] === "--version"
+          ? "Claude Code 2.1.1"
+          : "-p, --print --output-format --resume --tools",
+      stderr: "",
+      signal: null,
+    });
+
+    const report = await inspectClaudeCode("claude", runner);
+    expect(report.availability).toBe("available");
+    expect(report.capabilities.submitTurn).toBe(false);
+    expect(report.advertisedCapabilities.submitTurn).toBe(true);
+    expect(report.advertisedCapabilities.resume).toBe(true);
+    expect(report.experimentallyVerifiedCapabilities.submitTurn).toBe(false);
+  });
+
+  it("reports a non-zero help command as an explicit inspection failure", async () => {
+    const runner: CommandRunner = async (_executable, args) => ({
+      status: args[0] === "--help" ? 2 : 0,
+      stdout: args[0] === "--version" ? "Claude Code 2.1.1" : "",
+      stderr: "",
+      signal: null,
+    });
+
+    await expect(inspectClaudeCode("claude", runner)).rejects.toMatchObject({
+      code: "NON_ZERO_EXIT",
+    });
+  });
+
+  it("requires and exercises the real adapter's turn and resume receipt path", async () => {
     const calls: string[][] = [];
-    const runner: CommandRunner = (_executable, args) => {
+    const runner: CommandRunner = async (_executable, args) => {
       calls.push(args);
       if (args[0] === "--version") {
-        return { status: 0, stdout: "Claude Code 2.1.1", stderr: "" };
+        return { status: 0, stdout: "Claude Code 2.1.1", stderr: "", signal: null };
       }
       if (args[0] === "--help") {
         return {
           status: 0,
           stdout: "-p, --print --output-format --resume --tools",
           stderr: "",
+          signal: null,
         };
       }
 
@@ -59,13 +96,36 @@ describe("host adapters", () => {
         status: 0,
         stdout: JSON.stringify({ session_id: "probe-session", result: token }),
         stderr: "",
+        signal: null,
       };
     };
 
-    expect(runClaudeLiveProbe("claude", runner)).toEqual({
+    await expect(runClaudeLiveProbe("claude", runner)).resolves.toEqual({
       host: "claude-code",
       version: "Claude Code 2.1.1",
       status: "passed",
+      advertisedCapabilities: {
+        observe: false,
+        readContext: false,
+        interceptSubmission: false,
+        submitTurn: true,
+        resume: true,
+        stop: false,
+        replaceContext: false,
+        nativeInference: true,
+        idempotentSubmit: false,
+      },
+      experimentallyVerifiedCapabilities: {
+        observe: false,
+        readContext: false,
+        interceptSubmission: false,
+        submitTurn: true,
+        resume: true,
+        stop: false,
+        replaceContext: false,
+        nativeInference: true,
+        idempotentSubmit: false,
+      },
       turnReceipt: true,
       resumeReceipt: true,
     });
@@ -80,5 +140,140 @@ describe("host adapters", () => {
     const manual = await new ManualHostAdapter().submitTurn({ prompt: "test" });
     expect(fake).toMatchObject({ host: "fake", status: "accepted" });
     expect(manual).toEqual({ host: "manual", status: "manual-handoff", prompt: "test" });
+  });
+
+  it("caches capability discovery, coalesces concurrent reads, and supports invalidation", async () => {
+    let calls = 0;
+    let now = 1_000;
+    const runner: CommandRunner = async (_executable, args) => {
+      calls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return {
+        status: 0,
+        stdout:
+          args[0] === "--version"
+            ? "Claude Code 2.1.1"
+            : "-p, --print --output-format --resume --tools",
+        stderr: "",
+        signal: null,
+      };
+    };
+    const registry = createHostRegistry({
+      runner,
+      now: () => now,
+      ttlMs: 100,
+    });
+
+    const firstReads = await Promise.all([registry.listReports(), registry.listReports()]);
+    expect(calls).toBe(2);
+    expect(firstReads[0]?.[2]?.advertisedCapabilities.resume).toBe(true);
+
+    await registry.listReports();
+    expect(calls).toBe(2);
+
+    now += 101;
+    await registry.listReports();
+    expect(calls).toBe(4);
+
+    registry.invalidate();
+    await registry.listReports();
+    expect(calls).toBe(6);
+  });
+
+  it("cancels shared discovery only after its last caller disconnects", async () => {
+    let finishVersion: ((result: {
+      status: number;
+      stdout: string;
+      stderr: string;
+      signal: null;
+    }) => void) | undefined;
+    let startVersion: (() => void) | undefined;
+    let underlyingAborted = false;
+    const versionStarted = new Promise<void>((resolve) => {
+      startVersion = resolve;
+    });
+    const runner: CommandRunner = async (_executable, args, options) => {
+      if (args[0] !== "--version") {
+        return {
+          status: 0,
+          stdout: "-p, --print --output-format --resume --tools",
+          stderr: "",
+          signal: null,
+        };
+      }
+      options.signal?.addEventListener("abort", () => {
+        underlyingAborted = true;
+      });
+      startVersion?.();
+      return new Promise((resolve) => {
+        finishVersion = resolve;
+      });
+    };
+    const registry = createHostRegistry({ runner });
+    const firstController = new AbortController();
+    const firstRead = registry.listReports(firstController.signal);
+    await versionStarted;
+    const secondRead = registry.listReports();
+
+    firstController.abort();
+    await expect(firstRead).rejects.toMatchObject({ code: "CANCELLED" });
+    expect(underlyingAborted).toBe(false);
+
+    finishVersion?.({
+      status: 0,
+      stdout: "Claude Code 2.1.1",
+      stderr: "",
+      signal: null,
+    });
+    await expect(secondRead).resolves.toHaveLength(3);
+    expect(underlyingAborted).toBe(false);
+  });
+});
+
+describe("bounded host subprocesses", () => {
+  const commandOptions = {
+    cwd: process.cwd(),
+    timeoutMs: 2_000,
+  };
+
+  it("returns structured cancellation when an operation is aborted", async () => {
+    const controller = new AbortController();
+    const operation = runCommand(
+      process.execPath,
+      ["-e", "setTimeout(() => {}, 10000)"],
+      { ...commandOptions, signal: controller.signal },
+    );
+    setTimeout(() => controller.abort(), 50);
+
+    await expect(operation).rejects.toMatchObject({
+      code: "CANCELLED",
+    });
+  });
+
+  it("terminates commands that exceed their deadline", async () => {
+    await expect(
+      runCommand(
+        process.execPath,
+        ["-e", "setTimeout(() => {}, 10000)"],
+        { cwd: process.cwd(), timeoutMs: 50, killGraceMs: 50 },
+      ),
+    ).rejects.toMatchObject({
+      code: "TIMEOUT",
+    });
+  });
+
+  it("terminates commands when combined output exceeds its configured bound", async () => {
+    await expect(
+      runCommand(
+        process.execPath,
+        [
+          "-e",
+          'process.stdout.write("x".repeat(700)); process.stderr.write("y".repeat(700)); setTimeout(() => {}, 10000)',
+        ],
+        { cwd: process.cwd(), timeoutMs: 2_000, maxOutputBytes: 1_024 },
+      ),
+    ).rejects.toMatchObject({
+      code: "OUTPUT_LIMIT",
+    });
   });
 });

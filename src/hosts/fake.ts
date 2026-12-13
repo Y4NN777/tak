@@ -12,6 +12,8 @@ export const fakeHostReport: HostReport = {
     submitTurn: true,
     resume: true,
   },
+  advertisedCapabilities: noHostCapabilities(),
+  experimentallyVerifiedCapabilities: noHostCapabilities(),
   evidence: ["Fixture declaration; not a real host probe."],
 };
 
