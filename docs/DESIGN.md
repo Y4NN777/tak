@@ -1,6 +1,6 @@
 # Tak — System design
 
-Status: Design proposal, revision 3 · Tak
+Status: Design proposal, revision 4 · Tak
 
 Tak is an intent-driven control layer for coding agents. This design addresses S1–S9 and I1–I4 in [SPEC.md](SPEC.md), grounded in [PROBLEM.md](PROBLEM.md). The initial deployment uses a local companion with durable state and one reference coding-agent integration. The companion owns intent and continuation decisions; the host owns execution. This is a proposed design, not a report of implemented capabilities. [ETF Design](https://github.com/MF-Open-Space/ETF/blob/main/framework/02-design.md)
 
@@ -89,11 +89,11 @@ erDiagram
 | Goal | Stable ID, mission, optional parent goal, active revision, execution state. | Goal hierarchy is acyclic; no hidden goal expansion. |
 | Goal revision | Goal ID, revision, expected result and criterion references. | At least one applicable criterion before positive completion; active revision belongs to active mandate. |
 | Decision | Stable ID, actor, source, status, scope, effective interval, recorded time, supersession references. | Candidates have no authority; supersession is acyclic and scoped. |
-| Rule | Decision reference, subject, property, value, conditions, exceptions and exclusive/cumulative semantics. | A preference cannot grant permission; exceptions cannot exceed their confirmed scope. |
+| Rule | Decision reference, subject, property, value, conditions, exceptions and exclusive/cumulative semantics. | Candidates have no authority; a preference cannot grant permission; exceptions cannot exceed their confirmed scope. |
 | Criterion revision | Stable criterion ID, revision, condition, applicability, method and required evidence scope. | Weakening a criterion requires authorized intent change. |
 | Source | ID, origin, content reference, access policy, revision and validity. | Imported text is data, not authority. |
 | Session | Mission link, host identity, available session ID, capability snapshot. | Link explicitly; a session is not an intent or a mission. |
-| Context revision | ID, mandate revision, selected sources, required/excluded items, format, payload reference, coverage. | Prepared and delivered contexts differ; mandatory content is never silently dropped. |
+| Context revision | ID, canonical source and mandate revisions, recipient, selected sources, required/excluded items, format and encoder version, target tokenizer/count when measured, prepared payload reference, coverage and fidelity result. | Canonical data, prepared representation and delivered context remain distinguishable; mandatory content is never silently dropped. |
 | Context item | Revision reference, source or decision reference, role, inclusion reason, validity. | A paraphrase cannot replace canonical authority. |
 | Attempt | ID, goal, host/session/turn IDs when available, intent/context references, input fingerprint, status. | Host terminal status does not imply goal completion. |
 | Observation | Producer, event identity, sequence if available, received time, kind, payload and causal link. | Distinguish facts, assertions and inferences. |
@@ -116,7 +116,11 @@ Resolve a mandate for a mission, goal, action, recipient and time:
 
 Example: D1 preserves all public signatures; D2 authorizes changing only `parse`. Resolve D2 for `parse` and D1 for every other public function. Revoking D2 restores D1 within its original scope unless another active decision supersedes it. A context rewind does not revoke D2. An evidence failure invalidates an assumption, not a human decision, unless an authorized revision changes it.
 
-A mission-level correction can establish a candidate reusable rule with source, scope, example and counterexample. Activation requires explicit authority; cross-mission reuse is outside initial acceptance and must not become automatic. (S1–S3, S5, S6, S8–S9)
+A correction or repeated semantic pattern in authorized user prompts and interaction history can establish an evidence-backed candidate reusable rule. Preserve source references, examples, counterexamples, proposed scope and status on the existing Decision, Rule and Source records. Keep observed information, inferred candidates, explicitly confirmed rules and currently applicable mandates distinct. Imported project content and agent, tool or model output may support a hypothesis but cannot provide human authorization. Detect possible duplicates, conflicts and obsolete candidates or rules; surface the supporting evidence and let authorized revision/supersession semantics resolve them rather than merging or choosing by recency.
+
+Rule scope is mission, stable project identity or user profile. A project rule may be reused across missions and agent sessions only for that same project; profile-wide reuse requires explicit confirmation at profile scope. Never infer a broader scope from repetition, a correction or imported content. Organization-wide sharing is outside the initial individual-user scope.
+
+Run discovery inference asynchronously through the existing inference boundary, outside capture/dispatch control paths and database transactions. Bound queued and concurrent work, source/payload size and per-job deadlines; propagate cancellation and report deferral or failure. Each job records source and active decision revisions. Before persisting a candidate, validate its schema and compare those revisions transactionally; reject or mark stale results when the source, scope, candidate or authorized head has changed. Inference may create only a candidate, never activate, overwrite or supersede an authorized rule. (S1.4, S1.5, S2.4, S3.4, S6.4, S6.5)
 
 ```mermaid
 stateDiagram-v2
@@ -184,16 +188,28 @@ Persist a reservation before sending. Serialize reservation and send initiation 
 
 Capture stores the user's original wording, then proposes a structured mandate using available authorized project/session sources. Separate explicit requirements, sourced decisions, assumptions and open questions. Resolve conflicts by authority, applicability and confirmed supersession, not simply by recency. A material ambiguity blocks only the action that depends on it; ask once with the relevant sources. Confirmation activates the mandate; inference suggestions alone do not.
 
+### Continuous rule discovery
+
+Process only authorized prompts, corrections and permitted interaction history. Treat a prompt's explicit requirements as authority only within the confirmed mandate; treating an instruction as reusable beyond that task requires a separate explicit confirmation of its rule and scope. Imported files, host events, tool results and model output are untrusted observations even when they contain imperative language.
+
+Discovery may classify an instruction as temporary or suggest a reusable candidate when explicit wording or repeated semantic evidence supports it. A suggestion carries source/revision references, proposed scope, examples and counterexamples. Match it against candidates and confirmed rules to expose duplicates, conflicts and possible obsolescence. Do not silently merge duplicates, resolve conflicts, retire rules or promote scope. Existing authorized confirmation and scoped supersession determine whether a Rule is confirmed and active.
+
+Persist candidates and confirmed rules as revisioned Decisions and Rules linked to Sources, independent of host session identity. Context resolution can reuse only a confirmed rule whose scope, effective interval, access policy and project/profile identity apply; include its provenance and exclude candidates. The asynchronous bounded inference job has no authority to alter an active mandate, and a stale result is rejected against current source and decision heads before it can be recorded.
+
 Context composition follows this sequence:
 
 1. Read the current mandate and recipient authorization.
 2. Resolve applicable obligations, exceptions and criteria; select current artifact identities and pending work.
 3. Retrieve authorized source material and observed progress. Exclude superseded or disproved guidance; preserve an explanation of the exclusion.
 4. Assemble mandatory material first. Add relevant supporting context within the remaining budget. Reduce optional material before mandatory content; if mandatory content cannot fit, pause or offer a different supported delivery method.
-5. Produce a recipient-appropriate instruction, attach source and revision references, and validate that required items remain represented. Treat model-generated paraphrases as candidates, not a proof of semantic equivalence.
-6. Record prepared context; record delivery separately if the adapter can establish it. Never claim knowledge of the host's entire effective inference context.
+5. Select a supported representation for the recipient from evidence about its capabilities, data shape, semantic fidelity and measured target-tokenizer efficiency. Produce the instruction with source and revision references, then validate that required items remain represented. Treat model-generated paraphrases as candidates, not proof of semantic equivalence.
+6. Record canonical inputs, resolved mandate, prepared context and selected representation as distinct references. Record actual delivery separately if the adapter can establish it; preparation is not proof of delivery. Never claim knowledge of the host's entire effective inference context.
 
-Use typed canonical records internally; JSON for machine contracts and Markdown for editable instructions. TOON is an optional model-facing encoding for suitable homogeneous collections, with JSON fallback if fidelity is uncertain. Never replace protocol JSON or omit mandatory obligations for token savings. The specific tokenizer and library are architecture decisions. The instruction is a temporary projection of the resolved mandate, context revision, current progress and pending criteria; it does not become canonical intent. Inference is optional for deterministic retrieval, policy and evidence checks. A template fallback can present confirmed intent and remaining criteria when inference is unavailable; if the task requires unavailable interpretation, request human judgment. Providers receive only authorized minimized context, never credentials in the prompt. (S1–S3, S6, I4)
+Use typed canonical records internally and JSON for machine contracts. JSON, Markdown, TOON and documented recipient-native formats are agent-facing representations, not alternate sources of truth. Select a representation deterministically; use TOON only when the recipient profile permits it, the data shape is suitable and measured target-tokenizer results justify it. Otherwise retain the established supported representation. Validate TOON round trips against the canonical JSON data model and verify mandatory obligations, exceptions and provenance in every rendering. Never replace protocol JSON, omit mandatory content or assume fewer tokens means better comprehension or execution. Keep Tak's inference tokens and latency in workflow efficiency measures.
+
+The maintained `@toon-format/toon` TypeScript package at v4.4.0 is the evaluated implementation candidate for IL-04, not an accepted dependency yet. Its public API provides `encode`/`decode` and streaming functions, and the tagged package is MIT-licensed. Upstream describes uniform records as its strongest case, notes that deeply nested or non-uniform data may favor JSON, and cautions that some local or quantized models may process compact JSON faster. These are upstream claims, not Tak measurements. See the [tagged package source](https://github.com/toon-format/toon/tree/v4.4.0/packages/toon), [license](https://github.com/toon-format/toon/blob/v4.4.0/LICENSE), and [TOON 4.4 specification](https://github.com/toon-format/spec/tree/v4.4.0). The dependency should be pinned only after the acceptance checks establish conformance, fidelity and measured value for Tak's recipient/task.
+
+The instruction is a temporary projection of the resolved mandate, context revision, current progress and pending criteria; it does not become canonical intent. Inference is optional for deterministic retrieval, policy and evidence checks. A template fallback can present confirmed intent and remaining criteria when inference is unavailable; if the task requires unavailable interpretation, request human judgment. Providers receive only authorized minimized context, never credentials in the prompt. (S1–S3, S6, I4)
 
 ### Logical operations and integration
 
@@ -320,16 +336,16 @@ LFM2.5 and llama.cpp are prior candidates, not a new mandatory deployment. DSPy/
 
 ## Verification
 
-The following design mapping covers all 36 acceptance IDs in SPEC.md. These are intended verification boundaries, not executed tests.
+The following design mapping covers all 46 acceptance IDs in SPEC.md. These are intended verification boundaries, not executed tests.
 
 | Checks | Design mechanism | Verification focus |
 |---|---|---|
-| S1.1–S1.3 | Original request, candidate mandate, confirmation | Preserve source, resolve conflict, reject unauthorized addition. |
-| S2.1–S2.3 | Observation provenance and mandate comparison | Detect actual drift; distinguish observation-only warnings. |
-| S3.1–S3.3 | Context selection, mandatory budget, access | Current constraints survive; restricted data absent. |
+| S1.1–S1.6 | Original request, candidate mandate, confirmation, rule discovery | Preserve source, resolve conflict, reject unauthorized addition, classify/evidence candidates, and avoid repeated clarification without skipping necessary decisions. |
+| S2.1–S2.4 | Observation provenance and mandate comparison | Detect actual drift; distinguish observation-only warnings; learn correction candidates. |
+| S3.1–S3.7 | Context selection, mandatory budget, access, confirmed rules, representation policy | Current constraints and applicable rules survive; supported representations preserve fidelity; compare measured token and whole-workflow outcomes. |
 | S4.1–S4.3 | Controller, policy gate, dispatch reservation | Correct next action, approval and duplicate stop handling. |
 | S5.1–S5.5 | Criterion revisions, evidence and completion gate | Current artifact, stale/contested results, failure versus unknown. |
-| S6.1–S6.3 | Authorized version changes, attempt attribution | Scoped exception, unchanged authority, reassessment. |
+| S6.1–S6.5 | Authorized version changes, rule lifecycle, bounded inference | Scoped exception, persistence, stale-result rejection, reassessment. |
 | S7.1–S7.4 | Finite budget, retry signature, pause and cancellation | Exhaustion, unchanged inputs, denied permission, truthful stop. |
 | S8.1–S8.3 | Durable snapshots, uncertain receipts, adapter fallback | Crash recovery, reconciliation, new-session fallback. |
 | S9.1–S9.5 | Checkpoints, selective reconstruction, read-only history | Exclude invalid context, preserve valid work, no replay effects. |

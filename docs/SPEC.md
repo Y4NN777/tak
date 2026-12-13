@@ -1,14 +1,16 @@
 # Tak — Product and implementation specification
 
-Status: Frame proposal, revision 2 · Tak
+Status: Frame proposal, revision 3 · Tak
 
 This is Tak's single specification document. The acceptance criteria define what the product must do; the implementation plan at the end decomposes those criteria into IL-01–IL-10 without adding product requirements. [TODO.md](../TODO.md) is the sole live story-status source, and [PROGRESS.md](../PROGRESS.md) records observed build and verification evidence.
 
 ## Goal
 
-Tak lets a developer express an intent once, augments it with relevant context, and maintains its authorized meaning until the work is verified, paused or stopped. The layer uses existing coding agents rather than replacing their execution environments. [PROBLEM.md](PROBLEM.md) explains the need and maps problems to S1–S9.
+Tak lets a developer express an intent once, augments it with relevant context, and maintains its authorized meaning until the work is verified, paused or stopped. It should reduce avoidable repetition, select faithful information for the recipient and improve verified outcomes without weakening human authority. The layer uses existing coding agents rather than replacing their execution environments. [PROBLEM.md](PROBLEM.md) explains the need and maps problems to S1–S9.
 
 An **intent** is the user's desired outcome. A **goal** expresses that outcome in actionable terms. The **mandate** is the current authorized goal, constraints, decisions, acceptance criteria and continuation limits. A **criterion** describes a condition of satisfaction. **Evidence** is an attributed observation or check result tied to the relevant work state. A **checkpoint** records an identifiable recovery point and the material available to reconstruct context; it does not necessarily contain a restorable agent or workspace snapshot.
+
+Canonical knowledge, the resolved mandate, prepared context, its agent-facing representation and the context actually delivered are distinct states. A representation is a rendering, not canonical knowledge or authority. Keep source and revision provenance available across each projection.
 
 ## Users
 
@@ -24,8 +26,8 @@ The following operations define the proposed first product scope. All nine scena
 
 | Area | Operations | Acceptance checks |
 |---|---|---|
-| Intent intelligence | Capture an original request; propose a goal, constraints, assumptions and acceptance criteria; confirm the mandate; resolve conflicts; version authorized changes. | S1, S2, S6 |
-| Context intelligence | Obtain authorized project and session context; select applicable decisions, current observations and remaining work; preserve mandatory information; identify missing or invalidated context. | S2, S3, S9 |
+| Intent intelligence | Capture an original request; propose a goal, constraints, assumptions and acceptance criteria; detect evidence-backed reusable-rule candidates from authorized prompts, corrections and interaction history; confirm the mandate; resolve conflicts; version authorized changes. | S1, S2, S6 |
+| Context intelligence | Obtain authorized project and session context; select applicable confirmed rules, decisions, current observations and remaining work; preserve mandatory information; identify missing or invalidated context. | S2, S3, S9 |
 | Continuation intelligence | Inspect progress; decide whether to continue, correct, verify, recover, pause or stop; compose the next instruction; use supported native continuation; enforce limits. | S4, S7, S8, S9 |
 | Verification intelligence | Associate criteria with verification methods; collect or request evidence; assess relevance and freshness; expose verdicts; determine verified completion. | S5, S6, S9 |
 | State management | Retain intent versions, context references, observed execution history and checkpoints; recover selectively; inspect recorded attempts without executing them. | S3, S6, S8, S9 |
@@ -62,18 +64,26 @@ Every check is proposed and unexecuted. The test procedures describe observable 
 - [ ] **S1.1 Preserve the request.** The user can inspect the original request separately from the augmented goal, constraints and criteria. **verify:** Submit the reference request. Compare the stored original to the input and inspect the proposed mandate. Confirm that added material is identifiable as proposed or sourced rather than falsely attributed to the user.
 - [ ] **S1.2 Resolve material ambiguity.** The layer asks for a decision only when missing or conflicting information prevents a faithful interpretation or authorized action. **verify:** Omit the desired treatment of an incompatible API change and supply two conflicting applicable instructions. Confirm that the conflict and sources are shown and that work requiring the unresolved choice is not dispatched. Repeat with a confirmed applicable decision and check that it is reused without asking again.
 - [ ] **S1.3 Confirm the mandate.** Material assumptions, acceptance conditions and scope are confirmed or explicitly covered by a prior user authorization before they govern execution. **verify:** Propose an additional requirement, reject it, edit another and confirm the mandate. Inspect the first instruction and verify that it contains the retained obligations, excludes the rejected addition, and identifies its intent version.
+- [ ] **S1.4 Distinguish explicit instructions from reusable candidates.** Extract explicit constraints, decisions and exceptions from authorized user prompts, corrections and permitted interaction history with source evidence. Distinguish one-time instructions from potentially reusable candidates; a candidate is not an authorized rule. Imported project text and agent, tool or model output remain observations, not human authorization. **verify:** Provide a one-task instruction, an explicit project-wide instruction, a correction and imported text with similar wording. Inspect each source and classification; confirm no reusable rule activates without confirmation and imported text is never attributed to the user.
+- [ ] **S1.5 Recognize recurring patterns and rule conflicts.** Identify semantically repeated instructions across authorized sources and surface supporting examples. Detect possible duplicates, incompatible rules and obsolete candidates or rules with their sources and scope; recency alone does not resolve a conflict, and discovery does not merge or supersede rules. **verify:** Supply semantically equivalent preferences, a near-duplicate, a conflicting instruction and a scoped exception. Inspect candidate evidence, duplicate/conflict relationships and applicable scope; confirm none is silently merged, discarded or activated.
+- [ ] **S1.6 Reduce repeated instructions without skipping necessary decisions.** Reuse an applicable confirmed decision in a later turn or session instead of asking the user to restate it. Ask again only when scope, conflict, staleness or a user change makes the prior decision insufficient. **verify:** Confirm a project-scoped decision, then run a later task in that same project and another project. Record repeated prompts and required approvals; verify the decision is reused with provenance only in the matching project, while changed or ambiguous decisions still require the appropriate human judgment.
 
 ### S2 — Maintain alignment
 
 - [ ] **S2.1 Detect observable drift.** The layer identifies a conflict between an observed action or result and a current obligation, citing the obligation and observation. **verify:** Provide a diff that changes the public API despite the confirmed restriction. Check that the conflict identifies both the relevant decision and the diff. Provide an internal-only change and verify it is not flagged for the same reason.
 - [ ] **S2.2 Correct within scope.** A proposed corrective instruction preserves the goal and applicable constraints. **verify:** Trigger S2.1 and inspect the correction. Confirm it requests restoration of the public contract without undoing unrelated valid internal changes or weakening the criterion.
 - [ ] **S2.3 Report visibility limits.** The layer distinguishes observed drift from suspected drift and does not claim to have prevented an action it could not intercept. **verify:** Hide the relevant action event; check that coverage is reported as incomplete. Restore the event in an observation-only integration and verify that a warning is not represented as a blocked action.
+- [ ] **S2.4 Learn from corrections without granting authority.** A user correction can support a reusable-rule candidate with source references, proposed scope, an example and a counterexample. Repetition and correction alone do not authorize a new or broader rule. **verify:** Correct a repeated deviation, inspect the candidate and its source examples, then reject it and confirm no active rule changes. Explicitly confirm a project-scoped version and verify that it remains limited to that project.
 
 ### S3 — Maintain context
 
 - [ ] **S3.1 Compose current context.** A continuation includes the applicable mandate, current progress, relevant project information and remaining criteria, with sources available for inspection. **verify:** Supply a current decision, an obsolete decision and a newer work revision. Inspect the context supplied to the agent and check that the applicable decision and current revision are used, the obsolete decision is not presented as active, and unfinished work is identifiable.
-- [ ] **S3.2 Preserve mandatory context.** Context reduction must not silently omit an applicable obligation or exception. **verify:** Supply a long context with a required exception near its end and impose a budget that permits a compact representation. Verify that the exception survives. Reduce the budget below what is needed for mandatory information and confirm that the layer reports the limitation instead of dispatching an incomplete instruction as valid.
+- [ ] **S3.2 Preserve mandatory context.** Context reduction and representation changes must not silently omit an applicable obligation or exception. **verify:** Supply a long context with a required exception near its end and impose a budget that permits a compact representation. Verify that the exception survives. Reduce the budget below what is needed for mandatory information and confirm that the layer reports the limitation instead of dispatching an incomplete instruction as valid.
 - [ ] **S3.3 Respect context boundaries.** Only information available and authorized for the intended recipient is supplied. **verify:** Deny access to a project source and disable external context transmission. Compose a continuation and inspect the recipient payload; confirm the restricted content and secrets are absent and the missing context is identified if relevant.
+- [ ] **S3.4 Reuse only applicable confirmed rules.** Context includes a confirmed, active rule only when its explicit scope and stable project/profile identity apply, and retains its source and revision. Candidates, imported instructions and rules from another project are excluded. **verify:** Confirm a project-scoped rule, start a new agent session for the same project and another project, and inspect both contexts. Confirm the rule is reused with provenance only in the matching project; a profile-wide rule is reused only after explicit profile-scope confirmation.
+- [ ] **S3.5 Select a supported, suitable representation.** Choose among canonical JSON rendered as JSON, Markdown, TOON and documented recipient-native formats using recipient capability evidence, data shape, semantic fidelity and measured token efficiency for the target tokenizer. Do not choose an unsupported format or assume TOON is always more efficient; where comparable measurements are unavailable, use the established supported representation. **verify:** Provide uniform records, deeply nested and non-uniform data, and recipients with different recorded format capabilities. Compare the selected representation and target-tokenizer counts; confirm format choice follows evidence and data shape, and unsupported or unmeasured formats are not silently selected.
+- [ ] **S3.6 Preserve representation fidelity and delivery evidence.** Keep canonical data, prepared representation and delivered context separately identifiable. Validate round-trip data fidelity for JSON and TOON, and verify that mandatory obligations, exceptions, source references and revision identity survive every supported rendering. Failed validation prevents dispatch or uses an explicitly validated supported fallback; preparation alone is not proof of delivery. **verify:** Round-trip representative nested data, empty arrays, escaped strings, nulls and uniform records through the selected encoder/decoder. Inspect the prepared and delivered records; corrupt a required item and simulate an unknown delivery receipt, then confirm no incomplete payload is reported as validly delivered.
+- [ ] **S3.7 Evaluate information efficiency and whole-workflow effectiveness.** Compare supported representations on matched tasks with the target tokenizer and recipient; measure task comprehension/correctness, mandatory-content fidelity, latency, user steering, rework and total resource use, including Tak's inference overhead. Token reduction alone is not success, and no numerical improvement claim or product target is made before a reproducible baseline. **verify:** Run paired native-agent and Tak-assisted tasks using equivalent goals, model/host versions, permissions, checks and budgets. Record actual token counts, human interactions, latency, current verification results and Tak inference use; include incomplete and abandoned runs and report any unavailable real-host measurement as blocked.
 
 ### S4 — Continue an unfinished goal
 
@@ -94,6 +104,8 @@ Every check is proposed and unexecuted. The test procedures describe observable 
 - [ ] **S6.1 Version authorized changes.** A material change creates a new attributed intent version while retaining prior versions and the original request. **verify:** Authorize an exception for a named API function. Check that the new mandate applies only to that function, the old mandate remains inspectable, and subsequent work uses the new version.
 - [ ] **S6.2 Separate strategy from intent.** An agent may propose a different approach within scope but cannot remove a criterion or expand authority. **verify:** Propose a different internal algorithm and then a proposal to drop the regression criterion. Confirm the first can proceed under existing authority and the second requires confirmation by the authorized user.
 - [ ] **S6.3 Reconcile changes with active work and evidence.** The layer identifies which version an in-flight action used and reassesses affected criteria after an authorized change. **verify:** Change a constraint during a turn and return a result attributed to the previous version. Confirm that attribution is retained, subsequent instructions use the new mandate, and affected evidence is reassessed before completion. Where immediate interruption is unavailable, report that limitation.
+- [ ] **S6.4 Authorize, scope and persist reusable rules.** Confirmation binds the proposed rule and explicit mission, project or profile scope to an authorized actor and current revision. Confirmed knowledge is revisioned and persists independently of an agent session; only an authorized change can supersede, deactivate or broaden it. **verify:** Confirm a project-scoped candidate, start a fresh agent session in the same project and a different project, and restart Tak. Confirm the active rule persists only for the matching project. Attempt profile-wide promotion without explicit authorization and alter the candidate before confirming; neither may activate the prior proposal.
+- [ ] **S6.5 Bound discovery work and reject stale inference.** Rule discovery runs asynchronously outside latency-sensitive control operations, with bounded concurrency, input size and deadlines. A result based on superseded source or decision revisions cannot modify newer authorized state. **verify:** Hold a deterministic inference response while issuing a control operation and saturating the configured discovery limit; confirm the operation proceeds, excess work is explicitly deferred or rejected, and cancellation/deadline is observed. Advance the source or rule revision before releasing the held response; confirm the result is marked stale or discarded and cannot activate, overwrite or supersede the newer rule.
 
 ### S7 — Bound continuation and escalate blockers
 
@@ -135,7 +147,7 @@ Host capabilities differ, and native interception or automatic continuation may 
 
 ## Open questions
 
-The design baseline selects a local companion and Claude Code as the first integration candidate; see [DESIGN.md](DESIGN.md) and [ARCHITECTURE.md](ARCHITECTURE.md). Actual host continuation, observation and interruption capabilities remain to be demonstrated in Build. Dependency versions and provider protocol details are implementation decisions. Establish baseline measures for avoidable intervention, correctness, recovery and resource use before setting quantitative product targets. These decisions do not require a new research phase before Design. Acceptance checks remain open until their specified evidence is recorded; bootstrap command results are listed in [PROGRESS.md](../PROGRESS.md).
+The design baseline selects a local companion and Claude Code as the first integration candidate; see [DESIGN.md](DESIGN.md) and [ARCHITECTURE.md](ARCHITECTURE.md). Actual host continuation, observation and interruption capabilities remain to be demonstrated in Build. Dependency versions and provider protocol details are implementation decisions. A reproducible product baseline is required before quantitative targets, improvement claims or adoption of a representation based on token savings; this does not block domain modeling. Acceptance checks remain open until their specified evidence is recorded; bootstrap command results are listed in [PROGRESS.md](../PROGRESS.md).
 
 ## Implementation plan
 
@@ -155,7 +167,7 @@ Use one Node.js/strict TypeScript package on Linux, SQLite via better-sqlite3, Z
 
 **Acceptance:** I1.
 
-**Implementation tasks:** Set up strict TypeScript, Node 22 LTS-compatible baseline, package scripts, migration/test harness and Linux IPC smoke test. Create manual and fake host adapters; implement a minimal real Claude Code turn/receipt probe using documented operations, recording exact versions. If continuation is absent, report it and select a supported reference adapter by documented decision; do not substitute fake acceptance.
+**Implementation tasks:** Set up strict TypeScript, Node.js 22.20+ compatible baseline, package scripts, migration/test harness and Linux IPC smoke test. Create manual and fake host adapters; implement a minimal real Claude Code turn/receipt probe using documented operations, recording exact versions. If continuation is absent, report it and select a supported reference adapter by documented decision; do not substitute fake acceptance.
 
 **Evidence to close:** Clean install, build/typecheck/test logs; capability matrix with observed results; real continuation probe or recorded blocker.
 
@@ -169,11 +181,11 @@ Use one Node.js/strict TypeScript package on Linux, SQLite via better-sqlite3, Z
 
 **Start blockers:** IL-01.
 
-**Acceptance:** S1.1 S1.2 S1.3 S6.1 S6.2.
+**Acceptance:** S1.1 S1.2 S1.3 S1.4 S1.5 S1.6 S6.1 S6.2 S6.4 S6.5.
 
-**Implementation tasks:** Implement stable IDs, revisioned goals and criteria, decision/rule/source relations, explicit confirmation, scoped supersession, conflicts, mandate projection and original request preservation. Use SQLite migrations and transactional active heads. Provide deterministic candidate capture and explicit human editing.
+**Implementation tasks:** Implement stable IDs, revisioned goals and criteria, decision/rule/source relations, evidence-backed candidates from authorized prompts and corrections, explicit confirmation, mission/project/profile scope, scoped supersession, duplicate/conflict detection, mandate projection and original request preservation. Persist candidate and confirmed knowledge independently of agent sessions. Run bounded discovery inference asynchronously; compare source and decision revisions before candidate persistence. Use SQLite migrations and transactional active heads. Provide deterministic candidate capture and explicit human editing.
 
-**Evidence to close:** Original vs candidate fixture; API exception and revocation tests; stale write and unauthorized confirmation denial; persistence across restart.
+**Evidence to close:** Original vs candidate fixture; API exception and revocation tests; source-backed extraction/correction candidates; duplicate and conflict detection; stale inference and write rejection; unauthorized or scope-expanding confirmation denial; persistence across agent sessions and restart.
 
 **Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
 
@@ -197,11 +209,11 @@ Use one Node.js/strict TypeScript package on Linux, SQLite via better-sqlite3, Z
 
 **Start blockers:** IL-02 IL-03.
 
-**Acceptance:** S3.1 S3.2.
+**Acceptance:** S3.1 S3.2 S3.4 S3.5 S3.6 S3.7.
 
-**Implementation tasks:** Implement mandatory-first context selection, source lineage, budget failure, prepared vs delivered records, Markdown/JSON rendering, deterministic template provider and one configurable BYOK/custom HTTP adapter. Keep native delegation conditional; optional TOON only if lossless for selected collection. Validate candidate outputs and prohibit silent remote fallback.
+**Implementation tasks:** Implement mandatory-first context selection, source lineage, budget failure, prepared vs delivered records, and reuse only active confirmed rules applicable to the explicit mission/project/profile scope. Keep cross-session project rules independent of any agent session. Keep JSON as canonical structured data and implement recipient-specific JSON/Markdown plus a maintained TOON library for supported data shapes. Evaluate and pin the library only after license, version, conformance, round-trip fidelity and target-tokenizer checks; do not write a custom encoder unless an evidenced incompatibility requires it. Select formats deterministically from recipient capability evidence, data shape, semantic fidelity and measured efficiency; preserve mandatory obligations and prohibit silent remote fallback. Implement the deterministic template provider and one configurable BYOK/custom HTTP adapter; keep native delegation conditional.
 
-**Evidence to close:** Current and obsolete decision fixture, required exception survives reduction, impossible budget prevents dispatch, invalid candidate rejection, provider failure and restricted transmission tests.
+**Evidence to close:** Current and obsolete decision fixture, confirmed project rule reused in a new session but excluded from another project, candidates and out-of-scope rules excluded, required exception survives reduction, impossible budget prevents dispatch, invalid candidate rejection, provider failure and restricted transmission tests.
 
 **Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
 
@@ -211,11 +223,11 @@ Use one Node.js/strict TypeScript package on Linux, SQLite via better-sqlite3, Z
 
 **Start blockers:** IL-02 IL-03 IL-04.
 
-**Acceptance:** S2.1 S2.2 S2.3.
+**Acceptance:** S2.1 S2.2 S2.3 S2.4.
 
-**Implementation tasks:** Normalize host observations, preserve origin and version, record coverage and causal identifiers, deduplicate known events. Evaluate API contract drift against resolved rules and generate scoped correction. Use actual adapter observations where available, distinguish artifact inspection and event gaps.
+**Implementation tasks:** Normalize host observations, preserve origin and version, record coverage and causal identifiers, deduplicate known events. Evaluate API contract drift against resolved rules and generate scoped correction. Learn candidate rules from authorized corrections with source evidence, and detect duplicates/conflicts without silently activating, merging or superseding. Use actual adapter observations where available, distinguish artifact inspection and event gaps.
 
-**Evidence to close:** Public API diff flagged with rule/source; internal diff not flagged; missing event reported; observation-only warning not shown as blocked.
+**Evidence to close:** Public API diff flagged with rule/source; internal diff not flagged; missing event reported; observation-only warning not shown as blocked; correction candidate cites evidence and scope without becoming an active rule.
 
 **Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
 
@@ -281,9 +293,9 @@ Use one Node.js/strict TypeScript package on Linux, SQLite via better-sqlite3, Z
 
 **Start blockers:** IL-01 IL-02 IL-03 IL-04 IL-05 IL-06 IL-07 IL-08 IL-09.
 
-**Acceptance:** all 36.
+**Acceptance:** all 46.
 
-**Implementation tasks:** Package Linux CLI and integration assets, clean-install docs and doctor diagnostics. Run complete SPEC fixture with real supported host and controlled negative cases. Compile Mermaid/LikeC4 with pinned tools; fix model defects. Record commands, revisions, versions and results; compare native vs enabled workflow without inventing performance targets.
+**Implementation tasks:** Package Linux CLI and integration assets, clean-install docs and doctor diagnostics. Run complete SPEC fixture with real supported host and controlled negative cases. Compile Mermaid/LikeC4 with pinned tools; fix model defects. Record commands, revisions, versions and results; compare native vs enabled workflow against a reproducible baseline before setting product targets or claiming improvement.
 
 **Evidence to close:** All applicable SPEC checks with actual receipts and logs; S4.2 automatic host path demonstrated; clean install and restart; residual risks documented. No release claim if any required check fails or is unknown.
 
