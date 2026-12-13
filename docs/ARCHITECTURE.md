@@ -78,8 +78,8 @@ flowchart TD
 | Control gateway | Local transport, schema validation, command routing, attributed event ingress | Access, mission, continuation, verification, recovery, read projections |
 | Access and configuration | Principal, mission grants, provider settings and credential references | Persistence, OS credential boundary |
 | Mission and intent | Mission, intent and goal revisions, decisions, rules, confirmation, lifecycle commands | Access, knowledge, persistence |
-| Knowledge and mandate | Typed graph traversal, scoped supersession, temporal applicability, conflicts, mandate projection | Pure domain rules, persistence |
-| Context composition | Required/optional selection, provenance, budget, encoding, candidate validation, prepared revision | Access, mission, knowledge, inference port, persistence |
+| Knowledge and mandate | Typed graph traversal, evidence-backed candidate status, scoped supersession, temporal applicability, conflicts, mandate projection | Pure domain rules, persistence |
+| Context composition | Required/optional selection, provenance, budget, encoding, confirmed scoped-rule reuse, candidate validation, prepared revision | Access, mission, knowledge, inference port, persistence |
 | Continuation controller | Event evaluation, deduplication of causes, next-action proposals, completion or escalation coordination | Mission, composition, verification, recovery, policy, dispatch, persistence |
 | Continuation policy | Pure decision over current grants, scope, limits, approvals, capability and pause state | Domain types only |
 | Dispatch coordinator | Durable reservations, send boundary, receipt reconciliation and cancellation request | Policy, host port, persistence |
@@ -89,6 +89,8 @@ flowchart TD
 | Host / inference / verification adapters | Concrete external I/O behind ports; capability declaration and result normalization | SDKs, validated contracts; no direct domain writes |
 
 Domain functions must be testable without a model, host or database. Use cases own authorization and transaction decisions. Persistence does not decide business policy. Ports belong to the consuming use cases. Adapters may report observations but may not activate an intent, override a policy or declare a goal complete. The controller routes final transitions through Mission; Verification produces a verdict, not a new intent version. Read projections are derived, not a second source of truth.
+
+Rule discovery is part of the existing Mission, Knowledge and Composition use cases, not a separate memory platform or service. The existing Decision, Rule and Source records distinguish observed evidence, inferred candidates, explicitly confirmed rules and rules active in a resolved mandate. Mission/project/profile scope and source provenance are durable; project rules can cross missions only for the same stable project identity, and profile-wide rules require explicit profile-scope authorization. Imported text and agent, tool or model output never grant authority.
 
 ### Code organization
 
@@ -175,7 +177,7 @@ SQLite is a concrete local store, not a distributed coordination mechanism. Use 
 | Records | Keys / constraints | Owner |
 |---|---|---|
 | missions, sessions, intents, intent_versions, goals, goal_revisions | Stable IDs; unique aggregate/revision; explicit mission links; active-head references; no hierarchy cycles | Mission |
-| decisions, rules, sources, typed_edges | Scope, effective interval, recorded time, provenance; unique relation identity; no supersession cycles | Mission / Knowledge |
+| decisions, rules, sources, typed_edges | Candidate/confirmed status, mission/project/profile scope, effective interval, source revisions and provenance; unique relation identity; no supersession cycles | Mission / Knowledge |
 | criterion_revisions, artifacts, evidence | Criterion and artifact revisions, method, source and observed result; never infer freshness from timestamp alone | Verification |
 | context_revisions, context_items | Mandate version, recipient, inclusion/exclusion, source identity, prepared/delivered status | Composition |
 | attempts, observations | Host/session/turn identities, causal links, producer-event uniqueness where known | Controller |
@@ -184,7 +186,7 @@ SQLite is a concrete local store, not a distributed coordination mechanism. Use 
 | command_receipts, event_journal | Request fingerprint and outcome; per-mission committed sequence; deduplicated event IDs when available | Persistence |
 | settings, grants, deletion_markers | Profile/mission scope, version, credential reference only, non-content deletion marker | Access |
 
-Index mission and active revision, decision scope/effective interval, typed edge endpoints, pending continuation, criterion/artifact identity and event sequence. For each mutation, read the active head and authorization, validate expected revision, append the canonical record and update the derived state in one transaction. No inference or network call inside that transaction. Derived indexes can be rebuilt from retained records, but deleted content must never be resurrected. Store large payloads behind protected references; write and verify payload before referencing it, and clean orphaned payloads separately.
+Index mission and active revision, decision scope/effective interval, typed edge endpoints, pending continuation, criterion/artifact identity and event sequence. For each mutation, read the active head and authorization, validate expected revision, append the canonical record and update the derived state in one transaction. No inference or network call inside that transaction. Discovery inference runs asynchronously through the existing inference port with bounded queue/concurrency, input size and deadline, plus cancellation. A job snapshots source and decision revisions; candidate persistence validates those snapshots and current authorization transactionally, rejecting stale results without changing the active head. Derived indexes can be rebuilt from retained records, but deleted content must never be resurrected. Store large payloads behind protected references; write and verify payload before referencing it, and clean orphaned payloads separately.
 
 ## 4. Dynamic architecture
 
@@ -318,16 +320,16 @@ These are design choices, not installed dependencies. Keep provider credentials 
 | Observability | Structured logs with IDs, state, durations, errors and counts; redact raw prompts/secrets by default |
 | Resource limits | Finite automatic continuation budget; no reset on recovery; cancel inference where supported |
 
-The acceptance criteria are owned by SPEC. The mapping below connects all 36 IDs to architecture owners; test outcomes must be recorded separately during Build/Verify.
+The acceptance criteria are owned by SPEC. The mapping below connects all 42 IDs to architecture owners; test outcomes must be recorded separately during Build/Verify.
 
 | Acceptance IDs | Primary components | Test boundary |
 |---|---|---|
-| S1.1, S1.2, S1.3 | Mission, Knowledge, Composition | Original, ambiguity, authorized confirmation |
-| S2.1, S2.2, S2.3 | Controller, Knowledge, Host adapter | Observed drift and visibility |
-| S3.1, S3.2, S3.3 | Composition, Access | Current mandate, required items, recipient access |
+| S1.1–S1.5 | Mission, Knowledge, Composition | Original, ambiguity, confirmation, evidence-backed rule discovery |
+| S2.1–S2.4 | Controller, Knowledge, Host adapter | Observed drift, visibility and correction candidate |
+| S3.1–S3.4 | Composition, Access, Knowledge | Current mandate, confirmed scoped-rule reuse, required items, recipient access |
 | S4.1, S4.2, S4.3 | Controller, Policy, Dispatch, Host adapter | Continuation, approval, actual host capability |
 | S5.1, S5.2, S5.3, S5.4, S5.5 | Verification, Mission, Controller | Methods, provenance, freshness, completion, correction |
-| S6.1, S6.2, S6.3 | Mission, Verification, Dispatch | Versioning, strategy, in-flight attribution |
+| S6.1–S6.5 | Mission, Knowledge, Inference, Verification, Dispatch | Versioning, rule authority/scope/persistence, stale inference, in-flight attribution |
 | S7.1, S7.2, S7.3, S7.4 | Policy, Controller, Dispatch | Limits, retry detection, authorization, pause |
 | S8.1, S8.2, S8.3 | Persistence, Dispatch, Recovery | Restart, unknown effect, resume |
 | S9.1, S9.2, S9.3, S9.4, S9.5 | Recovery, Composition, Verification | Checkpoints, selective reconstruction, no replay effects |
