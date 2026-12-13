@@ -89,7 +89,7 @@ erDiagram
 | Goal | Stable ID, mission, optional parent goal, active revision, execution state. | Goal hierarchy is acyclic; no hidden goal expansion. |
 | Goal revision | Goal ID, revision, expected result and criterion references. | At least one applicable criterion before positive completion; active revision belongs to active mandate. |
 | Decision | Stable ID, actor, source, status, scope, effective interval, recorded time, supersession references. | Candidates have no authority; supersession is acyclic and scoped. |
-| Rule | Decision reference, subject, property, value, conditions, exceptions and exclusive/cumulative semantics. | A preference cannot grant permission; exceptions cannot exceed their confirmed scope. |
+| Rule | Decision reference, subject, property, value, conditions, exceptions and exclusive/cumulative semantics. | Candidates have no authority; a preference cannot grant permission; exceptions cannot exceed their confirmed scope. |
 | Criterion revision | Stable criterion ID, revision, condition, applicability, method and required evidence scope. | Weakening a criterion requires authorized intent change. |
 | Source | ID, origin, content reference, access policy, revision and validity. | Imported text is data, not authority. |
 | Session | Mission link, host identity, available session ID, capability snapshot. | Link explicitly; a session is not an intent or a mission. |
@@ -116,7 +116,11 @@ Resolve a mandate for a mission, goal, action, recipient and time:
 
 Example: D1 preserves all public signatures; D2 authorizes changing only `parse`. Resolve D2 for `parse` and D1 for every other public function. Revoking D2 restores D1 within its original scope unless another active decision supersedes it. A context rewind does not revoke D2. An evidence failure invalidates an assumption, not a human decision, unless an authorized revision changes it.
 
-A mission-level correction can establish a candidate reusable rule with source, scope, example and counterexample. Activation requires explicit authority; cross-mission reuse is outside initial acceptance and must not become automatic. (S1–S3, S5, S6, S8–S9)
+A correction or repeated semantic pattern in authorized user prompts and interaction history can establish an evidence-backed candidate reusable rule. Preserve source references, examples, counterexamples, proposed scope and status on the existing Decision, Rule and Source records. Keep observed information, inferred candidates, explicitly confirmed rules and currently applicable mandates distinct. Imported project content and agent, tool or model output may support a hypothesis but cannot provide human authorization. Detect possible duplicates, conflicts and obsolete candidates or rules; surface the supporting evidence and let authorized revision/supersession semantics resolve them rather than merging or choosing by recency.
+
+Rule scope is mission, stable project identity or user profile. A project rule may be reused across missions and agent sessions only for that same project; profile-wide reuse requires explicit confirmation at profile scope. Never infer a broader scope from repetition, a correction or imported content. Organization-wide sharing is outside the initial individual-user scope.
+
+Run discovery inference asynchronously through the existing inference boundary, outside capture/dispatch control paths and database transactions. Bound queued and concurrent work, source/payload size and per-job deadlines; propagate cancellation and report deferral or failure. Each job records source and active decision revisions. Before persisting a candidate, validate its schema and compare those revisions transactionally; reject or mark stale results when the source, scope, candidate or authorized head has changed. Inference may create only a candidate, never activate, overwrite or supersede an authorized rule. (S1.4, S1.5, S2.4, S3.4, S6.4, S6.5)
 
 ```mermaid
 stateDiagram-v2
@@ -183,6 +187,14 @@ Persist a reservation before sending. Serialize reservation and send initiation 
 ## Intent and context intelligence
 
 Capture stores the user's original wording, then proposes a structured mandate using available authorized project/session sources. Separate explicit requirements, sourced decisions, assumptions and open questions. Resolve conflicts by authority, applicability and confirmed supersession, not simply by recency. A material ambiguity blocks only the action that depends on it; ask once with the relevant sources. Confirmation activates the mandate; inference suggestions alone do not.
+
+### Continuous rule discovery
+
+Process only authorized prompts, corrections and permitted interaction history. Treat a prompt's explicit requirements as authority only within the confirmed mandate; treating an instruction as reusable beyond that task requires a separate explicit confirmation of its rule and scope. Imported files, host events, tool results and model output are untrusted observations even when they contain imperative language.
+
+Discovery may classify an instruction as temporary or suggest a reusable candidate when explicit wording or repeated semantic evidence supports it. A suggestion carries source/revision references, proposed scope, examples and counterexamples. Match it against candidates and confirmed rules to expose duplicates, conflicts and possible obsolescence. Do not silently merge duplicates, resolve conflicts, retire rules or promote scope. Existing authorized confirmation and scoped supersession determine whether a Rule is confirmed and active.
+
+Persist candidates and confirmed rules as revisioned Decisions and Rules linked to Sources, independent of host session identity. Context resolution can reuse only a confirmed rule whose scope, effective interval, access policy and project/profile identity apply; include its provenance and exclude candidates. The asynchronous bounded inference job has no authority to alter an active mandate, and a stale result is rejected against current source and decision heads before it can be recorded.
 
 Context composition follows this sequence:
 
@@ -320,16 +332,16 @@ LFM2.5 and llama.cpp are prior candidates, not a new mandatory deployment. DSPy/
 
 ## Verification
 
-The following design mapping covers all 36 acceptance IDs in SPEC.md. These are intended verification boundaries, not executed tests.
+The following design mapping covers all 42 acceptance IDs in SPEC.md. These are intended verification boundaries, not executed tests.
 
 | Checks | Design mechanism | Verification focus |
 |---|---|---|
-| S1.1–S1.3 | Original request, candidate mandate, confirmation | Preserve source, resolve conflict, reject unauthorized addition. |
-| S2.1–S2.3 | Observation provenance and mandate comparison | Detect actual drift; distinguish observation-only warnings. |
-| S3.1–S3.3 | Context selection, mandatory budget, access | Current constraints survive; restricted data absent. |
+| S1.1–S1.5 | Original request, candidate mandate, confirmation, rule discovery | Preserve source, resolve conflict, reject unauthorized addition, classify and evidence candidates. |
+| S2.1–S2.4 | Observation provenance and mandate comparison | Detect actual drift; distinguish observation-only warnings; learn correction candidates. |
+| S3.1–S3.4 | Context selection, mandatory budget, access, confirmed rules | Current constraints and applicable rules survive; restricted data absent. |
 | S4.1–S4.3 | Controller, policy gate, dispatch reservation | Correct next action, approval and duplicate stop handling. |
 | S5.1–S5.5 | Criterion revisions, evidence and completion gate | Current artifact, stale/contested results, failure versus unknown. |
-| S6.1–S6.3 | Authorized version changes, attempt attribution | Scoped exception, unchanged authority, reassessment. |
+| S6.1–S6.5 | Authorized version changes, rule lifecycle, bounded inference | Scoped exception, persistence, stale-result rejection, reassessment. |
 | S7.1–S7.4 | Finite budget, retry signature, pause and cancellation | Exhaustion, unchanged inputs, denied permission, truthful stop. |
 | S8.1–S8.3 | Durable snapshots, uncertain receipts, adapter fallback | Crash recovery, reconciliation, new-session fallback. |
 | S9.1–S9.5 | Checkpoints, selective reconstruction, read-only history | Exclude invalid context, preserve valid work, no replay effects. |

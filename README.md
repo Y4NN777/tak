@@ -38,7 +38,7 @@ Run `npm run benchmark:ipc` to measure sequential local `hosts.list` socket late
 ## Documentation
 
 1. [Problem](docs/PROBLEM.md) — users, problems, goals and success criteria.
-2. [Specification](docs/SPEC.md) — nine scenarios, 36 acceptance checks and the IL-01–IL-10 implementation plan.
+2. [Specification](docs/SPEC.md) — nine scenarios, 42 acceptance checks and the IL-01–IL-10 implementation plan.
 3. [System design](docs/DESIGN.md) — mission, intent, mandate, context, continuation, verification and recovery.
 4. [Software architecture](docs/ARCHITECTURE.md) — component boundaries, contracts, stack and deployment.
 5. [LikeC4 models](docs/architecture/) — structure, interactions and deployment.
