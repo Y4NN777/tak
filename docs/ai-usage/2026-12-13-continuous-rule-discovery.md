@@ -18,7 +18,7 @@ tests_or_evidence:
   - "Documentation scope is limited to the requested existing specification, design, architecture and corresponding README/review references; no separate memory service or new domain entity was introduced."
   - "Node.js 22.20.0 npm run quality: PASS; 3 test files, 21 tests, build, and package dry-run with 37 files."
   - "git diff --check: PASS."
-  - "Pull request CI: NOT RUN yet."
+  - "GitHub Actions on PR #8: PASS; Node.js 22.20.0 (21s) and Node.js 24 (17s), run https://github.com/Y4NN777/tak/actions/runs/49152456028."
   - "No rule-discovery implementation or acceptance result is claimed."
 open_risks:
   - "Implementation and acceptance remain for IL-02, IL-04 and IL-05 in dependency order."
