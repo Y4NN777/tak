@@ -1,10 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 import { noHostCapabilities, type HostReport } from "./types.js";
+
+const MAX_COMMAND_OUTPUT_BYTES = 256 * 1024;
+const DEFAULT_KILL_GRACE_MS = 250;
+const LIVE_COMMAND_TIMEOUT_MS = 90_000;
+const LIVE_PROBE_TIMEOUT_MS = 180_000;
 
 const claudeResponseSchema = z.object({
   session_id: z.string().min(1),
@@ -12,34 +17,172 @@ const claudeResponseSchema = z.object({
   is_error: z.boolean().optional(),
 });
 
+export type CommandErrorCode =
+  | "SPAWN_FAILED"
+  | "TIMEOUT"
+  | "CANCELLED"
+  | "OUTPUT_LIMIT"
+  | "NON_ZERO_EXIT";
+
+export interface CommandErrorOptions {
+  systemCode?: string;
+  exitCode?: number | null;
+  signal?: NodeJS.Signals | null;
+}
+
+export class CommandError extends Error {
+  readonly code: CommandErrorCode;
+  readonly systemCode?: string;
+  readonly exitCode?: number | null;
+  readonly signal?: NodeJS.Signals | null;
+
+  constructor(code: CommandErrorCode, message: string, options: CommandErrorOptions = {}) {
+    super(message);
+    this.name = "CommandError";
+    this.code = code;
+    if (options.systemCode !== undefined) this.systemCode = options.systemCode;
+    if (options.exitCode !== undefined) this.exitCode = options.exitCode;
+    if (options.signal !== undefined) this.signal = options.signal;
+  }
+}
+
+export interface CommandOptions {
+  cwd: string;
+  timeoutMs: number;
+  signal?: AbortSignal;
+  maxOutputBytes?: number;
+  killGraceMs?: number;
+}
+
 export interface CommandResult {
   status: number | null;
   stdout: string;
   stderr: string;
-  error?: Error;
+  signal: NodeJS.Signals | null;
 }
 
 export type CommandRunner = (
   executable: string,
   args: string[],
-  options: { cwd: string; timeoutMs: number },
-) => CommandResult;
+  options: CommandOptions,
+) => Promise<CommandResult>;
 
-const runCommand: CommandRunner = (executable, args, options) => {
-  const result = spawnSync(executable, args, {
+function commandErrorFromSignal(signal: AbortSignal): CommandError {
+  if (signal.reason instanceof CommandError) return signal.reason;
+  return new CommandError("CANCELLED", "The host command was cancelled.");
+}
+
+export const runCommand: CommandRunner = (executable, args, options) => {
+  const maxOutputBytes = options.maxOutputBytes ?? MAX_COMMAND_OUTPUT_BYTES;
+  const killGraceMs = options.killGraceMs ?? DEFAULT_KILL_GRACE_MS;
+  if (!Number.isSafeInteger(options.timeoutMs) || options.timeoutMs <= 0) {
+    return Promise.reject(new RangeError("Command timeout must be a positive integer."));
+  }
+  if (!Number.isSafeInteger(maxOutputBytes) || maxOutputBytes <= 0) {
+    return Promise.reject(new RangeError("Command output limit must be a positive integer."));
+  }
+  if (!Number.isSafeInteger(killGraceMs) || killGraceMs < 0) {
+    return Promise.reject(new RangeError("Command kill grace must be a non-negative integer."));
+  }
+  if (options.signal?.aborted) {
+    return Promise.reject(commandErrorFromSignal(options.signal));
+  }
+
+  const child = spawn(executable, args, {
     cwd: options.cwd,
-    encoding: "utf8",
-    maxBuffer: 1024 * 1024,
-    timeout: options.timeoutMs,
     shell: false,
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
   });
 
-  return {
-    status: result.status,
-    stdout: result.stdout ?? "",
-    stderr: result.stderr ?? "",
-    ...(result.error ? { error: result.error } : {}),
-  };
+  return new Promise<CommandResult>((resolve, reject) => {
+    let settled = false;
+    let pendingFailure: CommandError | undefined;
+    let timeout: NodeJS.Timeout | undefined;
+    let killTimer: NodeJS.Timeout | undefined;
+    let outputBytes = 0;
+    const stdout: Buffer[] = [];
+    const stderr: Buffer[] = [];
+
+    const cleanup = () => {
+      if (timeout) clearTimeout(timeout);
+      if (killTimer) clearTimeout(killTimer);
+      options.signal?.removeEventListener("abort", onAbort);
+    };
+
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(error);
+    };
+
+    const terminate = (error: CommandError) => {
+      if (settled || pendingFailure) return;
+      pendingFailure = error;
+      if (child.exitCode !== null || child.signalCode !== null) {
+        fail(error);
+        return;
+      }
+
+      child.kill("SIGTERM");
+      killTimer = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) {
+          child.kill("SIGKILL");
+        }
+      }, killGraceMs);
+      killTimer.unref();
+    };
+
+    const onAbort = () => {
+      if (options.signal) terminate(commandErrorFromSignal(options.signal));
+    };
+
+    const collect = (target: Buffer[], chunk: Buffer) => {
+      if (settled || pendingFailure) return;
+      if (outputBytes + chunk.byteLength > maxOutputBytes) {
+        terminate(
+          new CommandError("OUTPUT_LIMIT", "The host command exceeded its output limit."),
+        );
+        return;
+      }
+      target.push(chunk);
+      outputBytes += chunk.byteLength;
+    };
+
+    child.stdout.on("data", (chunk: Buffer) => collect(stdout, chunk));
+    child.stderr.on("data", (chunk: Buffer) => collect(stderr, chunk));
+    child.once("error", (error: NodeJS.ErrnoException) => {
+      fail(
+        new CommandError("SPAWN_FAILED", "The host command could not be started.", {
+          ...(error.code ? { systemCode: error.code } : {}),
+        }),
+      );
+    });
+    child.once("close", (status, signal) => {
+      if (pendingFailure) {
+        fail(pendingFailure);
+        return;
+      }
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve({
+        status,
+        stdout: Buffer.concat(stdout).toString("utf8"),
+        stderr: Buffer.concat(stderr).toString("utf8"),
+        signal,
+      });
+    });
+
+    timeout = setTimeout(
+      () => terminate(new CommandError("TIMEOUT", "The host command exceeded its deadline.")),
+      options.timeoutMs,
+    );
+    timeout.unref();
+    options.signal?.addEventListener("abort", onAbort, { once: true });
+    if (options.signal?.aborted) onAbort();
+  });
 };
 
 function commandText(result: CommandResult): string {
@@ -50,24 +193,52 @@ function hasOption(help: string, option: string): boolean {
   return new RegExp(`(^|\\s)${option}(?=\\s|,|$)`, "m").test(help);
 }
 
-function runSuccessful(
+async function runSuccessful(
   runner: CommandRunner,
   executable: string,
   args: string[],
   cwd: string,
+  timeoutMs: number,
   operation: string,
-): CommandResult {
-  const result = runner(executable, args, { cwd, timeoutMs: 90_000 });
-  if (result.error) {
-    throw new Error(`${operation} could not run: ${result.error.message}`);
+  signal?: AbortSignal,
+): Promise<CommandResult> {
+  let result: CommandResult;
+  try {
+    result = await runner(executable, args, {
+      cwd,
+      timeoutMs,
+      ...(signal ? { signal } : {}),
+    });
+  } catch (error) {
+    if (error instanceof CommandError) {
+      throw new CommandError(error.code, `${operation} failed (${error.code}).`, {
+        ...(error.systemCode ? { systemCode: error.systemCode } : {}),
+        ...(error.exitCode !== undefined ? { exitCode: error.exitCode } : {}),
+        ...(error.signal !== undefined ? { signal: error.signal } : {}),
+      });
+    }
+    throw error;
   }
   if (result.status !== 0) {
-    const detail = result.stderr.trim();
-    throw new Error(
-      `${operation} exited with status ${String(result.status)}${detail ? `: ${detail}` : ""}`,
-    );
+    throw new CommandError("NON_ZERO_EXIT", `${operation} exited unsuccessfully.`, {
+      exitCode: result.status,
+      signal: result.signal,
+    });
   }
   return result;
+}
+
+function unavailableReport(): HostReport {
+  return {
+    id: "claude-code",
+    label: "Claude Code",
+    availability: "unavailable",
+    detail: "The `claude` executable was not found on PATH.",
+    capabilities: noHostCapabilities(),
+    advertisedCapabilities: noHostCapabilities(),
+    experimentallyVerifiedCapabilities: noHostCapabilities(),
+    evidence: ["claude --version: executable not found"],
+  };
 }
 
 export function parseClaudeResponse(output: string, operation = "Claude Code probe") {
@@ -91,38 +262,38 @@ export function parseClaudeResponse(output: string, operation = "Claude Code pro
   return response.data;
 }
 
-export function inspectClaudeCode(
+export async function inspectClaudeCode(
   executable = "claude",
   runner: CommandRunner = runCommand,
-): HostReport {
-  const versionResult = runner(executable, ["--version"], {
-    cwd: process.cwd(),
-    timeoutMs: 10_000,
-  });
-  const errorCode =
-    versionResult.error && "code" in versionResult.error ? versionResult.error.code : undefined;
-  if (errorCode === "ENOENT") {
-    return {
-      id: "claude-code",
-      label: "Claude Code",
-      availability: "unavailable",
-      detail: "The `claude` executable was not found on PATH.",
-      capabilities: noHostCapabilities(),
-      evidence: ["claude --version: executable not found"],
-    };
+  signal?: AbortSignal,
+): Promise<HostReport> {
+  let versionResult: CommandResult;
+  try {
+    versionResult = await runSuccessful(
+      runner,
+      executable,
+      ["--version"],
+      process.cwd(),
+      10_000,
+      "Claude Code version inspection",
+      signal,
+    );
+  } catch (error) {
+    if (error instanceof CommandError && error.systemCode === "ENOENT") {
+      return unavailableReport();
+    }
+    throw error;
   }
-  if (versionResult.error) {
-    throw new Error(`Could not inspect Claude Code: ${versionResult.error.message}`);
-  }
-  if (versionResult.status !== 0) {
-    throw new Error(`claude --version exited with status ${String(versionResult.status)}.`);
-  }
-
   const version = commandText(versionResult);
-  const helpResult = runner(executable, ["--help"], {
-    cwd: process.cwd(),
-    timeoutMs: 10_000,
-  });
+  const helpResult = await runSuccessful(
+    runner,
+    executable,
+    ["--help"],
+    process.cwd(),
+    10_000,
+    "Claude Code help inspection",
+    signal,
+  );
   const help = commandText(helpResult);
   const print = hasOption(help, "--print") || hasOption(help, "-p");
   const jsonOutput = hasOption(help, "--output-format");
@@ -130,23 +301,24 @@ export function inspectClaudeCode(
   const tools = hasOption(help, "--tools");
   const canSubmit = helpResult.status === 0 && print && jsonOutput && tools;
   const canResume = canSubmit && resume;
-  const capabilities = noHostCapabilities();
-  capabilities.submitTurn = canSubmit;
-  capabilities.resume = canResume;
-  capabilities.nativeInference = canSubmit;
+  const advertisedCapabilities = noHostCapabilities();
+  advertisedCapabilities.submitTurn = canSubmit;
+  advertisedCapabilities.resume = canResume;
+  advertisedCapabilities.nativeInference = canSubmit;
 
   return {
     id: "claude-code",
     label: "Claude Code",
     availability: "available",
     detail: canResume
-      ? "Print-mode submission and session resume flags are present; a live probe is still required."
+      ? "Print-mode submission and session resume are advertised; a live probe is still required."
       : "Installed, but the documented safe print/JSON/resume path was not fully observed in --help.",
-    capabilities,
+    capabilities: noHostCapabilities(),
+    advertisedCapabilities,
+    experimentallyVerifiedCapabilities: noHostCapabilities(),
     evidence: [
       `claude --version: ${version}`,
-      `claude --help exited with status ${String(helpResult.status)}`,
-      `Observed flags: ${
+      `Capabilities advertised by claude --help: ${
         [
           print ? "print" : undefined,
           jsonOutput ? "JSON output" : undefined,
@@ -161,64 +333,125 @@ export function inspectClaudeCode(
   };
 }
 
-export function runClaudeLiveProbe(
+function createDeadlineSignal(
+  parentSignal: AbortSignal | undefined,
+  timeoutMs: number,
+): { signal: AbortSignal; dispose: () => void } {
+  const deadline = new AbortController();
+  const timer = setTimeout(
+    () => deadline.abort(new CommandError("TIMEOUT", "The live host probe exceeded its deadline.")),
+    timeoutMs,
+  );
+  timer.unref();
+  return {
+    signal: parentSignal
+      ? AbortSignal.any([parentSignal, deadline.signal])
+      : deadline.signal,
+    dispose: () => clearTimeout(timer),
+  };
+}
+
+export interface ClaudeLiveProbeResult {
+  host: "claude-code";
+  version: string;
+  status: "passed";
+  advertisedCapabilities: HostReport["advertisedCapabilities"];
+  experimentallyVerifiedCapabilities: HostReport["experimentallyVerifiedCapabilities"];
+  turnReceipt: boolean;
+  resumeReceipt: boolean;
+}
+
+export async function runClaudeLiveProbe(
   executable = "claude",
   runner: CommandRunner = runCommand,
-): { host: string; version: string; status: "passed"; turnReceipt: boolean; resumeReceipt: boolean } {
-  const report = inspectClaudeCode(executable, runner);
-  if (report.availability !== "available" || !report.capabilities.submitTurn || !report.capabilities.resume) {
-    throw new Error(`Claude Code live probe is blocked: ${report.detail}`);
-  }
-
-  const workDirectory = mkdtempSync(join(tmpdir(), "tak-claude-probe-"));
+  signal?: AbortSignal,
+): Promise<ClaudeLiveProbeResult> {
+  const deadline = createDeadlineSignal(signal, LIVE_PROBE_TIMEOUT_MS);
   try {
-    const token = `TAK_PROBE_${randomUUID().replaceAll("-", "")}`;
-    const first = parseClaudeResponse(
-      runSuccessful(
-        runner,
-        executable,
-        ["--print", "--output-format", "json", "--tools", "", "--bare", `Reply with exactly this token and nothing else: ${token}`],
-        workDirectory,
+    const report = await inspectClaudeCode(executable, runner, deadline.signal);
+    if (
+      report.availability !== "available" ||
+      !report.advertisedCapabilities.submitTurn ||
+      !report.advertisedCapabilities.resume
+    ) {
+      throw new Error(`Claude Code live probe is blocked: ${report.detail}`);
+    }
+
+    const workDirectory = await mkdtemp(join(tmpdir(), "tak-claude-probe-"));
+    try {
+      const token = `TAK_PROBE_${randomUUID().replaceAll("-", "")}`;
+      const first = parseClaudeResponse(
+        (
+          await runSuccessful(
+            runner,
+            executable,
+            [
+              "--print",
+              "--output-format",
+              "json",
+              "--tools",
+              "",
+              "--bare",
+              `Reply with exactly this token and nothing else: ${token}`,
+            ],
+            workDirectory,
+            LIVE_COMMAND_TIMEOUT_MS,
+            "Claude Code turn probe",
+            deadline.signal,
+          )
+        ).stdout,
         "Claude Code turn probe",
-      ).stdout,
-      "Claude Code turn probe",
-    );
-    if (first.result.trim() !== token) {
-      throw new Error("Claude Code turn probe did not return the expected response.");
-    }
+      );
+      if (first.result.trim() !== token) {
+        throw new Error("Claude Code turn probe did not return the expected response.");
+      }
 
-    const second = parseClaudeResponse(
-      runSuccessful(
-        runner,
-        executable,
-        [
-          "--resume",
-          first.session_id,
-          "--print",
-          "--output-format",
-          "json",
-          "--tools",
-          "",
-          "--bare",
-          `Reply with exactly this token and nothing else: ${token}`,
-        ],
-        workDirectory,
+      const second = parseClaudeResponse(
+        (
+          await runSuccessful(
+            runner,
+            executable,
+            [
+              "--resume",
+              first.session_id,
+              "--print",
+              "--output-format",
+              "json",
+              "--tools",
+              "",
+              "--bare",
+              `Reply with exactly this token and nothing else: ${token}`,
+            ],
+            workDirectory,
+            LIVE_COMMAND_TIMEOUT_MS,
+            "Claude Code resume probe",
+            deadline.signal,
+          )
+        ).stdout,
         "Claude Code resume probe",
-      ).stdout,
-      "Claude Code resume probe",
-    );
-    if (second.session_id !== first.session_id || second.result.trim() !== token) {
-      throw new Error("Claude Code did not return a matching receipt for the resumed session.");
-    }
+      );
+      if (second.session_id !== first.session_id || second.result.trim() !== token) {
+        throw new Error("Claude Code did not return a matching receipt for the resumed session.");
+      }
 
-    return {
-      host: "claude-code",
-      version: report.version ?? "unknown",
-      status: "passed",
-      turnReceipt: true,
-      resumeReceipt: true,
-    };
+      return {
+        host: "claude-code",
+        version: report.version ?? "unknown",
+        status: "passed",
+        advertisedCapabilities: report.advertisedCapabilities,
+        experimentallyVerifiedCapabilities: {
+          ...noHostCapabilities(),
+          submitTurn: true,
+          resume: true,
+          nativeInference: true,
+        },
+        turnReceipt: true,
+        resumeReceipt: true,
+      };
+    } finally {
+      await rm(workDirectory, { recursive: true, force: true });
+    }
   } finally {
-    rmSync(workDirectory, { recursive: true, force: true });
+    deadline.dispose();
   }
 }

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-import { statSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { inspectClaudeCode, runClaudeLiveProbe } from "./hosts/claude-code.js";
 import { listHostReports } from "./hosts/index.js";
-import { startIpcServer } from "./ipc/server.js";
+import { closeIpcServer, startIpcServer } from "./ipc/server.js";
 
 const help = `Tak — Your intent. Unbroken.
 
@@ -29,11 +29,15 @@ function socketOption(args: string[]): string {
 
 async function serve(socketPath: string): Promise<void> {
   const server = await startIpcServer(socketPath, listHostReports);
-  const socketStat = statSync(socketPath);
+  let socketStat: Awaited<ReturnType<typeof stat>>;
+  try {
+    socketStat = await stat(socketPath);
+  } catch (error) {
+    await closeIpcServer(server, socketPath);
+    throw error;
+  }
   if (!socketStat.isSocket()) {
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
-    );
+    await closeIpcServer(server, socketPath);
     throw new Error(`IPC path is not a Unix socket: ${socketPath}`);
   }
   console.log(`Tak IPC listening at ${socketPath}`);
@@ -41,7 +45,8 @@ async function serve(socketPath: string): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const stop = () => {
       process.removeListener("SIGTERM", stop);
-      server.close((error) => (error ? reject(error) : resolve()));
+      process.removeListener("SIGINT", stop);
+      void closeIpcServer(server, socketPath).then(resolve, reject);
     };
     process.once("SIGINT", stop);
     process.once("SIGTERM", stop);
@@ -57,7 +62,7 @@ export async function runCli(args: string[]): Promise<number> {
   switch (args[0]) {
     case "hosts":
       if (args.length !== 1) throw new Error("Usage: tk hosts");
-      printJson(listHostReports());
+      printJson(await listHostReports());
       return 0;
     case "host": {
       if (args[1] !== "probe" || args[2] !== "claude" || args.length > 4) {
@@ -65,7 +70,7 @@ export async function runCli(args: string[]): Promise<number> {
       }
       const live = args[3] === "--live";
       if (args.length === 4 && !live) throw new Error("Unknown host probe option.");
-      printJson(live ? runClaudeLiveProbe() : inspectClaudeCode());
+      printJson(await (live ? runClaudeLiveProbe() : inspectClaudeCode()));
       return 0;
     }
     case "ipc":
