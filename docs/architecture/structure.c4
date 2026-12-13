@@ -1,0 +1,92 @@
+specification {
+  element person { style { shape person } }
+  element system
+  element container
+  element datastore { style { shape storage } }
+  element component
+  deploymentNode environment
+  deploymentNode host
+}
+model {
+  developer = person 'Developer'
+  agent = system 'Coding agent and harness'
+  workspace = system 'Workspace and tools'
+  provider = system 'Optional model provider'
+  checks = system 'Verification sources and CI'
+  layer = system 'Tak' {
+    cli = container 'CLI and native bridge'
+    companion = container 'Tak companion' {
+      technology 'TypeScript / Node.js'
+      gateway = component 'Control gateway'
+      access = component 'Access and configuration'
+      mission = component 'Mission and intent'
+      knowledge = component 'Knowledge and mandate'
+      composition = component 'Context composition'
+      controller = component 'Continuation controller'
+      policy = component 'Continuation policy'
+      dispatch = component 'Dispatch coordinator'
+      verification = component 'Verification'
+      recovery = component 'Recovery'
+      storage = component 'Persistence'
+      hostAdapter = component 'Host adapter'
+      inferenceAdapter = component 'Inference adapter'
+      checkAdapter = component 'Verification adapter'
+    }
+    database = datastore 'SQLite and protected payloads'
+  }
+  developer -> layer.cli 'Captures, confirms and controls'
+  developer -> agent 'Works with coding agent'
+  layer.cli -> layer.companion.gateway 'Local authenticated JSON'
+  agent -> layer.companion.gateway 'Supported native events'
+  layer.companion.gateway -> layer.companion.access 'Checks principal and scope'
+  layer.companion.gateway -> layer.companion.mission 'Routes intent commands'
+  layer.companion.gateway -> layer.companion.controller 'Routes observations and control'
+  layer.companion.gateway -> layer.companion.verification 'Routes evidence'
+  layer.companion.gateway -> layer.companion.recovery 'Routes recovery request'
+  layer.companion.controller -> layer.companion.mission 'Reads mandate and requests lifecycle transition'
+  layer.companion.controller -> layer.companion.composition 'Requests context proposal'
+  layer.companion.controller -> layer.companion.verification 'Evaluates criteria'
+  layer.companion.controller -> layer.companion.policy 'Checks limits and authority'
+  layer.companion.controller -> layer.companion.recovery 'Requests recovery proposal'
+  layer.companion.controller -> layer.companion.dispatch 'Requests approved operation'
+  layer.companion.mission -> layer.companion.knowledge 'Resolves applicable rules'
+  layer.companion.composition -> layer.companion.mission 'Reads current intent'
+  layer.companion.composition -> layer.companion.knowledge 'Resolves mandate and sources'
+  layer.companion.composition -> layer.companion.inferenceAdapter 'Requests validated candidate'
+  layer.companion.composition -> layer.companion.access 'Checks recipient rights'
+  layer.companion.recovery -> layer.companion.mission 'Reads current authority'
+  layer.companion.recovery -> layer.companion.composition 'Reconstructs context'
+  layer.companion.recovery -> layer.companion.verification 'Reassesses evidence'
+  layer.companion.dispatch -> layer.companion.policy 'Rechecks send authority'
+  layer.companion.dispatch -> layer.companion.hostAdapter 'Submits or reconciles operation'
+  layer.companion.verification -> layer.companion.checkAdapter 'Collects authorized results'
+  layer.companion.hostAdapter -> agent 'Supported host operation'
+  layer.companion.inferenceAdapter -> provider 'Authorized inference'
+  layer.companion.inferenceAdapter -> agent 'Native inference if supported'
+  layer.companion.checkAdapter -> checks 'Obtains checks'
+  layer.companion.checkAdapter -> workspace 'Identifies artifact'
+  agent -> workspace 'Executes work'
+  layer.companion.storage -> layer.database 'Commits transactions'
+  layer.companion.access -> layer.companion.storage 'Reads or commits authorized records'
+  layer.companion.mission -> layer.companion.storage 'Reads or commits authorized records'
+  layer.companion.knowledge -> layer.companion.storage 'Reads or commits authorized records'
+  layer.companion.composition -> layer.companion.storage 'Reads or commits authorized records'
+  layer.companion.controller -> layer.companion.storage 'Reads or commits authorized records'
+  layer.companion.dispatch -> layer.companion.storage 'Reads or commits authorized records'
+  layer.companion.verification -> layer.companion.storage 'Reads or commits authorized records'
+  layer.companion.recovery -> layer.companion.storage 'Reads or commits authorized records'
+}
+views {
+  view context {
+    title 'System context'
+    include developer, layer, agent, workspace, provider, checks
+  }
+  view containers of layer {
+    title 'Containers and durable state'
+    include *
+  }
+  view components of layer.companion {
+    title 'Companion components'
+    include *
+  }
+}

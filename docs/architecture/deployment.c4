@@ -1,0 +1,21 @@
+deployment {
+  environment initial 'Initial local deployment' {
+    host workstation 'Linux workstation' {
+      instanceOf layer.cli
+      instanceOf layer.companion
+      instanceOf layer.database
+      instanceOf agent
+      instanceOf workspace
+    }
+    host external 'Optional external services' {
+      instanceOf provider
+      instanceOf checks
+    }
+  }
+}
+views {
+  deployment view initialDeployment {
+    title 'Initial local deployment'
+    include initial.*
+  }
+}

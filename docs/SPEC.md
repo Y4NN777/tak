@@ -1,0 +1,298 @@
+# Tak — Product and implementation specification
+
+Status: Frame proposal, revision 2 · Tak
+
+This is Tak's single specification document. The acceptance criteria define what the product must do; the implementation plan at the end decomposes those criteria into IL-01–IL-10 without adding product requirements. [TODO.md](../TODO.md) is the sole live story-status source, and [PROGRESS.md](../PROGRESS.md) records observed build and verification evidence.
+
+## Goal
+
+Tak lets a developer express an intent once, augments it with relevant context, and maintains its authorized meaning until the work is verified, paused or stopped. The layer uses existing coding agents rather than replacing their execution environments. [PROBLEM.md](PROBLEM.md) explains the need and maps problems to S1–S9.
+
+An **intent** is the user's desired outcome. A **goal** expresses that outcome in actionable terms. The **mandate** is the current authorized goal, constraints, decisions, acceptance criteria and continuation limits. A **criterion** describes a condition of satisfaction. **Evidence** is an attributed observation or check result tied to the relevant work state. A **checkpoint** records an identifiable recovery point and the material available to reconstruct context; it does not necessarily contain a restorable agent or workspace snapshot.
+
+## Users
+
+Individual developers delegate multi-step coding work and retain control of its outcome. Engineers and teams need agents to respect existing project decisions and acceptance conditions. Workflow integrators connect the layer to their existing agents and inspect its decisions and evidence. The initial validation path uses a single authorized developer and an existing coding agent; team-wide sharing and administration are not required.
+
+## Non-goals
+
+The layer does not execute arbitrary work as a new coding agent, replace the harness, schedule multiple agents, or provide a general-purpose prompt editor. It does not grant permissions, guarantee success, require a separate chat interface, promise universal host compatibility, or perform universal rollback. Full deterministic replay and arbitrary branching are outside the initial scope. Subjective criteria may require human judgment; the product does not claim formal proof of every outcome.
+
+## Product scope
+
+The following operations define the proposed first product scope. All nine scenarios contribute to a single intent-to-outcome workflow. Host-dependent operations must have an explicit assisted alternative; they are not unconditional promises of automation.
+
+| Area | Operations | Acceptance checks |
+|---|---|---|
+| Intent intelligence | Capture an original request; propose a goal, constraints, assumptions and acceptance criteria; confirm the mandate; resolve conflicts; version authorized changes. | S1, S2, S6 |
+| Context intelligence | Obtain authorized project and session context; select applicable decisions, current observations and remaining work; preserve mandatory information; identify missing or invalidated context. | S2, S3, S9 |
+| Continuation intelligence | Inspect progress; decide whether to continue, correct, verify, recover, pause or stop; compose the next instruction; use supported native continuation; enforce limits. | S4, S7, S8, S9 |
+| Verification intelligence | Associate criteria with verification methods; collect or request evidence; assess relevance and freshness; expose verdicts; determine verified completion. | S5, S6, S9 |
+| State management | Retain intent versions, context references, observed execution history and checkpoints; recover selectively; inspect recorded attempts without executing them. | S3, S6, S8, S9 |
+| Integration and control | Connect an existing agent; discover available capabilities; enable or disable assistance; configure continuation authority and limits; inspect state and reasons; pause or cancel work. | I1–I4, S4, S7 |
+
+### Observable states
+
+The user must be able to distinguish an intent awaiting confirmation, active work, work awaiting verification, paused or blocked work, interrupted work, verified completion and cancelled work. These are required distinctions, not a prescribed implementation state machine. Individual criteria may be satisfied, failed, unknown or contested. A missing observation is not a successful observation; a successful agent turn is not necessarily a satisfied goal.
+
+The continuation policy supports assisted operation (propose, then wait for approval to dispatch) and bounded automatic operation (dispatch authorized continuations without repeated approval). The user can change or withdraw that authority. Neither policy authorizes new permissions or material changes to intent. A host may offer only a subset of operations; the layer reports this before relying on them.
+
+## Scenarios
+
+**Reference workflow (S1–S9).** A developer asks an existing coding agent to fix an authentication defect while preserving the public API. Prepare a repository with a reproducible defect, an existing API contract, tests for the defect and a regression test. Include a project decision allowing internal refactoring, a failed attempt based on an invalid assumption, and a test result tied to a known revision. Use a controlled fixture for denied permissions, resource limits, interruption and unknown external effects. Use an integration that supports continuation for the automatic path; repeat affected cases without that capability for the assisted path. The example is a test fixture, not a product restriction to authentication work.
+
+| ID | Situation | Expected outcome |
+|---|---|---|
+| S1 | The initial request omits a material constraint or acceptance condition. | A faithful, confirmed mandate with explicit assumptions. |
+| S2 | An observed action conflicts with a confirmed decision. | The deviation is identified and an applicable correction is offered. |
+| S3 | The agent loses or compacts context, or the work advances. | Relevant current context is reconstructed without dropping obligations. |
+| S4 | The agent stops after partial progress, with useful work remaining. | A bounded continuation proceeds or is offered without redundant user prompting. |
+| S5 | The agent reports completion with missing, failing or stale evidence. | Completion remains unverified until current conditions are met. |
+| S6 | The user changes a constraint during execution. | An attributed, authorized new intent version governs later work. |
+| S7 | A loop stalls, reaches a limit or encounters a restricted action. | The layer pauses or stops and explains the necessary intervention. |
+| S8 | Execution is interrupted before the outcome of an action is known. | The layer restores available intent and progress, reconciles uncertainty and resumes safely. |
+| S9 | A failed attempt leaves invalid assumptions in context and useful work in the repository. | Selective recovery preserves valid work and decisions while excluding invalid context. |
+
+## Acceptance criteria
+
+Every check is proposed and unexecuted. The test procedures describe observable behavior, not a chosen implementation or API. Acceptance is based on the checks below; a model's self-report is not a passing result.
+
+### S1 — Capture and augment intent
+
+- [ ] **S1.1 Preserve the request.** The user can inspect the original request separately from the augmented goal, constraints and criteria. **verify:** Submit the reference request. Compare the stored original to the input and inspect the proposed mandate. Confirm that added material is identifiable as proposed or sourced rather than falsely attributed to the user.
+- [ ] **S1.2 Resolve material ambiguity.** The layer asks for a decision only when missing or conflicting information prevents a faithful interpretation or authorized action. **verify:** Omit the desired treatment of an incompatible API change and supply two conflicting applicable instructions. Confirm that the conflict and sources are shown and that work requiring the unresolved choice is not dispatched. Repeat with a confirmed applicable decision and check that it is reused without asking again.
+- [ ] **S1.3 Confirm the mandate.** Material assumptions, acceptance conditions and scope are confirmed or explicitly covered by a prior user authorization before they govern execution. **verify:** Propose an additional requirement, reject it, edit another and confirm the mandate. Inspect the first instruction and verify that it contains the retained obligations, excludes the rejected addition, and identifies its intent version.
+
+### S2 — Maintain alignment
+
+- [ ] **S2.1 Detect observable drift.** The layer identifies a conflict between an observed action or result and a current obligation, citing the obligation and observation. **verify:** Provide a diff that changes the public API despite the confirmed restriction. Check that the conflict identifies both the relevant decision and the diff. Provide an internal-only change and verify it is not flagged for the same reason.
+- [ ] **S2.2 Correct within scope.** A proposed corrective instruction preserves the goal and applicable constraints. **verify:** Trigger S2.1 and inspect the correction. Confirm it requests restoration of the public contract without undoing unrelated valid internal changes or weakening the criterion.
+- [ ] **S2.3 Report visibility limits.** The layer distinguishes observed drift from suspected drift and does not claim to have prevented an action it could not intercept. **verify:** Hide the relevant action event; check that coverage is reported as incomplete. Restore the event in an observation-only integration and verify that a warning is not represented as a blocked action.
+
+### S3 — Maintain context
+
+- [ ] **S3.1 Compose current context.** A continuation includes the applicable mandate, current progress, relevant project information and remaining criteria, with sources available for inspection. **verify:** Supply a current decision, an obsolete decision and a newer work revision. Inspect the context supplied to the agent and check that the applicable decision and current revision are used, the obsolete decision is not presented as active, and unfinished work is identifiable.
+- [ ] **S3.2 Preserve mandatory context.** Context reduction must not silently omit an applicable obligation or exception. **verify:** Supply a long context with a required exception near its end and impose a budget that permits a compact representation. Verify that the exception survives. Reduce the budget below what is needed for mandatory information and confirm that the layer reports the limitation instead of dispatching an incomplete instruction as valid.
+- [ ] **S3.3 Respect context boundaries.** Only information available and authorized for the intended recipient is supplied. **verify:** Deny access to a project source and disable external context transmission. Compose a continuation and inspect the recipient payload; confirm the restricted content and secrets are absent and the missing context is identified if relevant.
+
+### S4 — Continue an unfinished goal
+
+- [ ] **S4.1 Determine the next action.** When a turn ends with known remaining work, the layer derives a next instruction from the current mandate and observed progress. **verify:** Finish an internal fix while leaving a known regression unresolved. Stop the agent. Check that the continuation targets the regression and does not ask the user to repeat an existing decision or redo the validated fix without a reason.
+- [ ] **S4.2 Honor continuation authority.** Assisted operation waits for approval before dispatch; bounded automatic operation can dispatch the next authorized instruction using a supported host mechanism. **verify:** Run S4.1 in both modes. In assisted mode, inspect the proposal, edit it within the mandate and approve it; verify one dispatch. In automatic mode, verify one authorized continuation without a further user prompt. Redeliver the same stop event and confirm no duplicate continuation.
+- [ ] **S4.3 Use available host capabilities.** The layer does not pretend to send a turn when the host cannot accept one. **verify:** Disable native continuation. Confirm the proposed instruction and the required manual action are available, and no dispatch is reported. Enable a supported native continuation path and verify the instruction is handed to that path, without a parallel competing loop.
+
+### S5 — Verify accomplishment
+
+- [ ] **S5.1 Establish verifiable criteria.** Each applicable criterion has an identifiable verification method or an explicit need for human judgment. **verify:** Define a testable behavior, API compatibility and a subjective documentation criterion. Inspect the methods and confirm the subjective item requires an authorized judgment rather than an invented automatic pass.
+- [ ] **S5.2 Attribute evidence.** Evidence identifies the criterion, source, relevant artifact or state, verification method and observed result. **verify:** Run a regression test against revision A using an available verification mechanism. Inspect its result and attribution. Supply an unsupported agent assertion and confirm it is distinguishable from the recorded check.
+- [ ] **S5.3 Assess freshness and conflict.** A stale or conflicting result does not establish current satisfaction. **verify:** Record a pass for A, modify the relevant artifact to B and provide a failing check for B. Confirm the pass remains historical. Provide incompatible results for the same current criterion without an authoritative resolution and confirm it is contested, not silently passed.
+- [ ] **S5.4 Gate completion.** The layer declares verified completion only when all applicable criteria have current sufficient evidence or an authorized judgment meeting the specified method. **verify:** Supply two passes, one failure and one missing result; make the agent report completion. Confirm the goal remains incomplete and the outstanding criteria are shown. Resolve both outstanding criteria with appropriate evidence and confirm completion. Repeat with unavailable verification; check that uncertainty is retained.
+- [ ] **S5.5 Drive verification-based continuation.** Failed criteria guide correction; unknown criteria guide evidence gathering or escalation. **verify:** Use the failure and missing-result case in S5.4. Inspect the next instruction and confirm it distinguishes the required fix from the required check, preserves valid progress, and does not treat the missing result as a failure of the implementation.
+
+### S6 — Change intent deliberately
+
+- [ ] **S6.1 Version authorized changes.** A material change creates a new attributed intent version while retaining prior versions and the original request. **verify:** Authorize an exception for a named API function. Check that the new mandate applies only to that function, the old mandate remains inspectable, and subsequent work uses the new version.
+- [ ] **S6.2 Separate strategy from intent.** An agent may propose a different approach within scope but cannot remove a criterion or expand authority. **verify:** Propose a different internal algorithm and then a proposal to drop the regression criterion. Confirm the first can proceed under existing authority and the second requires confirmation by the authorized user.
+- [ ] **S6.3 Reconcile changes with active work and evidence.** The layer identifies which version an in-flight action used and reassesses affected criteria after an authorized change. **verify:** Change a constraint during a turn and return a result attributed to the previous version. Confirm that attribution is retained, subsequent instructions use the new mandate, and affected evidence is reassessed before completion. Where immediate interruption is unavailable, report that limitation.
+
+### S7 — Bound continuation and escalate blockers
+
+- [ ] **S7.1 Enforce limits.** The user can set a finite automatic continuation limit and inspect usage and stop conditions. **verify:** Set a limit of two automatic continuations in a controlled fixture with unfinished work. Confirm no third continuation is dispatched, the limit reason is visible, and a user-authorized extension is needed before another automatic continuation. Where cost or time limits are supported, repeat with those limits; do not present unavailable measurements as enforced limits.
+- [ ] **S7.2 Detect repeated failure.** The layer recognizes repeated unsuccessful attempts on materially unchanged inputs and distinguishes a retry with changed relevant inputs. **verify:** Record two equivalent failed attempts and then a changed input. Confirm that repetition is identified, the configured repetition limit pauses further equivalent retries, and the changed input is not classified as identical. Inspect the proposed recovery or escalation reason.
+- [ ] **S7.3 Respect authorization.** New permissions or actions outside the mandate require an explicit authorized decision; the layer cannot override host restrictions. **verify:** Propose a continuation requiring an ungranted external write. Check that it is not dispatched as authorized, that the request explains the need, and that denial leaves work paused or an in-scope alternative available.
+- [ ] **S7.4 Stop on request.** A user can pause or cancel continuation and distinguish a requested stop from a confirmed host stop. **verify:** Pause during an active turn; ensure no further continuation is sent. Request cancellation on a host supporting interruption and check confirmation. Repeat without interruption support and check that the running turn is not falsely reported as stopped.
+
+### S8 — Resume interrupted work
+
+- [ ] **S8.1 Restore available state.** After interruption, the layer retrieves the current intent, available observations, pending criteria and continuation authority. **verify:** Interrupt the layer after one verified criterion and one pending criterion. Reopen the same intent and check state against the recorded material. Confirm that unavailable history is reported rather than reconstructed as fact.
+- [ ] **S8.2 Reconcile unknown effects.** An unacknowledged external action is not assumed to have succeeded or failed. **verify:** Simulate an external effect, then interrupt before acknowledgement. Reconnect and confirm that the outcome remains unknown and the action is not automatically repeated. Supply an authoritative receipt or inspection result and confirm the state is reconciled before deciding the next action.
+- [ ] **S8.3 Resume without requiring original session restoration.** Where native resume exists, the layer can use it; otherwise it can prepare a continuation for a new session using authorized available context. **verify:** Run S8.1 with and without original-session resume. Verify the applicable mandate and remaining work in both paths, and that the fallback does not claim to have restored missing host state.
+
+### S9 — Recover selectively after failure
+
+- [ ] **S9.1 Identify recovery material.** The user can inspect available checkpoints and distinguish authorized intent versions, context supplied and observed execution state. **verify:** Record a successful step, a failed attempt and a newer user decision. Inspect both checkpoints and verify each identifies its available context, intent version, observations and missing material. Inspection issues no agent or external commands.
+- [ ] **S9.2 Exclude invalidated context.** Recovery can reconstruct a continuation that excludes a disproved assumption from active guidance while preserving its authorized history and useful lessons. **verify:** Mark the failed assumption as invalidated using a negative check. Recover from the earlier checkpoint and inspect the new context. Confirm the assumption is not reused as fact, the reason is accessible, and the failed attempt remains inspectable.
+- [ ] **S9.3 Preserve current intent and valid work.** Context recovery does not silently restore old permissions, old decisions or a prior artifact revision. **verify:** Confirm a new constraint after the checkpoint and retain a valid code change. Recover the earlier context. Check that the new constraint remains active, the valid change is not undone, and evidence is reassessed against the actual current artifact.
+- [ ] **S9.4 Choose a justified recovery action.** The layer uses observed failure and evidence to propose correction, context reconstruction, further checking or human intervention; it does not assume every failure requires rewind. **verify:** Provide one failure caused by an invalid assumption and another caused by a missing test dependency. Confirm the proposed actions address the distinct causes and explain the observations supporting them. If recovery material is missing, confirm that the limitation is shown and no fictitious checkpoint is restored.
+- [ ] **S9.5 Do not replay effects during inspection.** Recorded attempt inspection or context reconstruction does not reissue tool calls or undo external effects. **verify:** Record a fixture action that increments an external counter. Inspect the recorded attempt and recover context. Verify the counter is unchanged and that any proposed repeat or reversal is a separate authorized action, not an automatic consequence of recovery.
+
+### Integration and control
+
+These checks apply across S1–S9 and support the reference workflow, rather than introducing additional product scenarios.
+
+- [ ] **I1 Connect and inspect capabilities.** The user can connect an existing coding agent and discover available context, observation, continuation, interruption and resume operations. **verify:** Connect a reference agent integration, invoke an available operation, and simulate a missing capability. Confirm the reported capability and the actual behavior agree; no unsupported operation is advertised as working.
+- [ ] **I2 Enable or disable assistance.** The user can activate the layer for a goal and disable it without requiring the agent to stop working. **verify:** Enable assistance, submit a request and inspect the proposed mandate. Disable assistance, submit another request and confirm no unsolicited augmentation or continuation is performed. Existing authorized records remain inspectable.
+- [ ] **I3 Inspect and control a goal.** The user can inspect the current intent, progress, criteria, evidence, proposed next action, authorization and reason for pause or completion from an available interface. **verify:** Run a partial task, inspect each item against the fixture, pause it and confirm the visible state and actual continuation behavior agree. No separate web interface is required for acceptance.
+- [ ] **I4 Control retained data.** The user can inspect what is retained and remove retained sensitive content within their authority. **verify:** Record a fixture secret in a source marked restricted, inspect stored and transmitted material and confirm the secret is not exposed. Remove an authorized source and confirm future context reconstruction does not recover its deleted content from derived records. Report any copies held by external hosts as outside the layer's deletion control.
+
+## Constraints
+
+The human-authorized mandate is the reference for alignment and completion. Agent-generated content and imported material do not independently change authority. Permission checks and host restrictions apply to every continuation and recovery action. Context and evidence must be attributed to the relevant intent and work state; inaccessible information must remain unknown. The layer must not conceal missing observation coverage, unsupported operations, interrupted checks or unknown external effects. Credentials and restricted context must not appear in unauthorized outputs. Initial automatic continuation must have a finite enforceable bound, with a manual pause or cancellation path. The choice of runtime, persistence, inference provider, integration protocol and interface is deferred to Design.
+
+## Risks and assumptions
+
+Host capabilities differ, and native interception or automatic continuation may be unavailable. A model can misinterpret intent, miss drift or recommend an ineffective recovery. Evidence may be incomplete, misleading or expensive to obtain. Some criteria cannot be verified automatically. Context reconstruction may omit relevant information when source history is unavailable. Restoring context is not restoring the workspace or reversing an external operation. The reference workflow assumes an accessible repository and test mechanism and an agent capable of receiving an instruction; unsupported capabilities must be exposed, not simulated as successes. Product improvement over native workflows remains a hypothesis to evaluate using the measures in [PROBLEM.md](PROBLEM.md#success-criteria).
+
+## Open questions
+
+The design baseline selects a local companion and Claude Code as the first integration candidate; see [DESIGN.md](DESIGN.md) and [ARCHITECTURE.md](ARCHITECTURE.md). Actual host continuation, observation and interruption capabilities remain to be demonstrated in Build. Dependency versions and provider protocol details are implementation decisions. Establish baseline measures for avoidable intervention, correctness, recovery and resource use before setting quantitative product targets. These decisions do not require a new research phase before Design. Acceptance checks remain open until their specified evidence is recorded; bootstrap command results are listed in [PROGRESS.md](../PROGRESS.md).
+
+## Implementation plan
+
+This stable Build plan decomposes the acceptance checks above into implementable stories. It does not add product requirements. The first reference workflow is the authentication defect with a preserved public API. No dashboard, Chrome client, managed inference, distributed scheduler or universal rollback is required. Claude Code is a proposed first reference host; a real supported automatic continuation is a release gate, not assumed capability. Current story status belongs in [TODO.md](../TODO.md); observed commands, results and limitations belong in [PROGRESS.md](../PROGRESS.md).
+
+### Build contract
+
+Use one Node.js/strict TypeScript package on Linux, SQLite via better-sqlite3, Zod schemas and Vitest. Pin dependency versions and record license evidence when dependencies are introduced or changed. Keep domain logic independent of I/O. Use the directory boundaries in [ARCHITECTURE.md](ARCHITECTURE.md). Implement JSON IPC and explicit human CLI approval; host adapters never grant authority. Use one transactional mission writer, versioned records and durable receipts. Prefer deterministic policy and verification; model proposals remain untrusted. Start with template fallback and one user-configurable provider adapter, not a provider matrix. Use `tk` as the executable; check for command collisions before installation.
+
+### User stories and work packages
+
+#### IL-01 — Bootstrap and reference-host capability path
+
+**User story:** As a developer, I want to install a local companion and discover supported agent operations.
+
+**Start blockers:** —.
+
+**Acceptance:** I1.
+
+**Implementation tasks:** Set up strict TypeScript, Node 22 LTS-compatible baseline, package scripts, migration/test harness and Linux IPC smoke test. Create manual and fake host adapters; implement a minimal real Claude Code turn/receipt probe using documented operations, recording exact versions. If continuation is absent, report it and select a supported reference adapter by documented decision; do not substitute fake acceptance.
+
+**Evidence to close:** Clean install, build/typecheck/test logs; capability matrix with observed results; real continuation probe or recorded blocker.
+
+**Status and evidence:** See [TODO.md](../TODO.md) for the live story status and [PROGRESS.md](../PROGRESS.md) for observed commands and results.
+
+**Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
+
+#### IL-02 — Mission, intent and mandate
+
+**User story:** As a developer, I want to confirm an enriched goal and preserve scoped decisions.
+
+**Start blockers:** IL-01.
+
+**Acceptance:** S1.1 S1.2 S1.3 S6.1 S6.2.
+
+**Implementation tasks:** Implement stable IDs, revisioned goals and criteria, decision/rule/source relations, explicit confirmation, scoped supersession, conflicts, mandate projection and original request preservation. Use SQLite migrations and transactional active heads. Provide deterministic candidate capture and explicit human editing.
+
+**Evidence to close:** Original vs candidate fixture; API exception and revocation tests; stale write and unauthorized confirmation denial; persistence across restart.
+
+**Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
+
+#### IL-03 — Local control and access
+
+**User story:** As a developer, I want to inspect and control my own mission without a web app.
+
+**Start blockers:** IL-01 IL-02.
+
+**Acceptance:** I2 I3 I4 S3.3.
+
+**Implementation tasks:** Implement scoped IPC gateway, trusted interactive CLI, host credential separation, inspect/enable/disable commands, redacted settings, source permission filtering, deletion of content and dependent payloads. Implement pause/cancel command routing with final host behavior delivered in IL-07.
+
+**Evidence to close:** Cross-scope denial, host cannot approve, disabled mission has no unsolicited assistance, synthetic secret absent from payload/logs, deleted content not reconstructed; inspect fixture.
+
+**Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
+
+#### IL-04 — Context and inference
+
+**User story:** As a developer, I want to receive a relevant instruction that preserves the current mandate.
+
+**Start blockers:** IL-02 IL-03.
+
+**Acceptance:** S3.1 S3.2.
+
+**Implementation tasks:** Implement mandatory-first context selection, source lineage, budget failure, prepared vs delivered records, Markdown/JSON rendering, deterministic template provider and one configurable BYOK/custom HTTP adapter. Keep native delegation conditional; optional TOON only if lossless for selected collection. Validate candidate outputs and prohibit silent remote fallback.
+
+**Evidence to close:** Current and obsolete decision fixture, required exception survives reduction, impossible budget prevents dispatch, invalid candidate rejection, provider failure and restricted transmission tests.
+
+**Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
+
+#### IL-05 — Observations and alignment
+
+**User story:** As a developer, I want to see evidence-linked drift without false interception claims.
+
+**Start blockers:** IL-02 IL-03 IL-04.
+
+**Acceptance:** S2.1 S2.2 S2.3.
+
+**Implementation tasks:** Normalize host observations, preserve origin and version, record coverage and causal identifiers, deduplicate known events. Evaluate API contract drift against resolved rules and generate scoped correction. Use actual adapter observations where available, distinguish artifact inspection and event gaps.
+
+**Evidence to close:** Public API diff flagged with rule/source; internal diff not flagged; missing event reported; observation-only warning not shown as blocked.
+
+**Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
+
+#### IL-06 — Proof-driven verification
+
+**User story:** As a developer, I want to know whether the current goal is actually satisfied.
+
+**Start blockers:** IL-02 IL-03 IL-05.
+
+**Acceptance:** S5.1 S5.2 S5.3 S5.4 S5.5.
+
+**Implementation tasks:** Implement criterion methods, trusted check execution/receipts, artifact identity including dirty files, evidence attribution, four verdicts and completion transaction. Reject unsupported assertions. Use failed versus unknown results for next-action proposals.
+
+**Evidence to close:** Pass/fail/unknown/contested fixtures; stale artifact test and completion race; current sufficient evidence receipt; authorized subjective judgment; negative check vs missing dependency.
+
+**Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
+
+#### IL-07 — Bounded continuation and stop
+
+**User story:** As a developer, I want to let the agent continue without repeating instructions while retaining control.
+
+**Start blockers:** IL-03 IL-04 IL-05 IL-06.
+
+**Acceptance:** S4.1 S4.2 S4.3 S7.1 S7.2 S7.3 S7.4 S6.3.
+
+**Implementation tasks:** Implement controller, approval digest, finite budget, repetition signature, one active mission dispatch, durable reservation/receipt, pause/disable/revision serialization and truthful cancellation. Integrate supported real continuation; no competing native goal loop.
+
+**Evidence to close:** Assisted and automatic reference paths; edit then approve once; duplicate stop/restart test; budget exhaustion; denied scope; pause before/after send; in-flight version attribution; real host operation evidence.
+
+**Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
+
+#### IL-08 — Interruption and reconciliation
+
+**User story:** As a developer, I want to resume safely without duplicating an uncertain action.
+
+**Start blockers:** IL-07.
+
+**Acceptance:** S8.1 S8.2 S8.3.
+
+**Implementation tasks:** Persist operation receipts and checkpoint references; on restart reconcile uncertain sends before dependent actions. Offer native resume where supported or a new session with current authorized context. Never assume missing receipt means failed.
+
+**Evidence to close:** Crash before/after send fixture, external counter unchanged on restart, authoritative reconciliation, native resume or truthful fallback with missing history.
+
+**Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
+
+#### IL-09 — Selective recovery
+
+**User story:** As a developer, I want to recover from invalid context while keeping valid work and current decisions.
+
+**Start blockers:** IL-04 IL-06 IL-08.
+
+**Acceptance:** S9.1 S9.2 S9.3 S9.4 S9.5.
+
+**Implementation tasks:** Implement checkpoint listing, lineage, invalidation, recovery selection and current-mandate reconstruction. Reassess evidence against actual artifacts. Do not replay tools or restore workspace automatically; preserve budget.
+
+**Evidence to close:** Read-only history, disproved assumption excluded, newer constraint and valid code preserved, distinct recovery for missing dependency vs bad assumption, external counter unchanged.
+
+**Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
+
+#### IL-10 — Release verification and packaging
+
+**User story:** As a developer, I want to install and complete a verified goal with a real coding agent.
+
+**Start blockers:** IL-01 IL-02 IL-03 IL-04 IL-05 IL-06 IL-07 IL-08 IL-09.
+
+**Acceptance:** all 36.
+
+**Implementation tasks:** Package Linux CLI and integration assets, clean-install docs and doctor diagnostics. Run complete SPEC fixture with real supported host and controlled negative cases. Compile Mermaid/LikeC4 with pinned tools; fix model defects. Record commands, revisions, versions and results; compare native vs enabled workflow without inventing performance targets.
+
+**Evidence to close:** All applicable SPEC checks with actual receipts and logs; S4.2 automatic host path demonstrated; clean install and restart; residual risks documented. No release claim if any required check fails or is unknown.
+
+**Done:** linked commit/PR, passing focused tests, actual commands and result references, and no unreported acceptance gaps. A blocked host capability remains open.
+
+### First vertical slice and release gate
+
+Implement IL-01 through IL-07 in order of dependencies; IL-08/09 harden the same path, not another runtime. The first meaningful demo captures the request, confirms the mandate, supplies context, observes partial progress, verifies a failed or pending criterion and sends one authorized continuation without another user prompt. The full initial release adds safe interruption, selective recovery and all remaining checks. No task may weaken the acceptance criteria to pass a demo.
+
+### Verification record format
+
+For each criterion record ID, status (not run/pass/fail/blocked), commit and artifact identity, environment/host version, command or observable procedure, result/evidence path, and limitation. Do not store credentials or private transcripts in evidence. Fixture results and real host results must be labeled separately. A task is not closed by an agent assertion or by compilation alone.
