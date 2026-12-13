@@ -1,0 +1,54 @@
+views {
+  dynamic view capture {
+    title 'Capture'
+    developer -> layer.cli 'Expresses intent'
+    layer.cli -> layer.companion.gateway 'Submits capture'
+    layer.companion.gateway -> layer.companion.access 'Authenticates actor'
+    layer.companion.gateway -> layer.companion.mission 'Records original'
+    layer.companion.mission -> layer.companion.storage 'Persists candidate identity'
+    layer.companion.gateway -> layer.companion.controller 'Requests preparation'
+    layer.companion.controller -> layer.companion.composition 'Prepares candidate'
+    layer.companion.composition -> layer.companion.inferenceAdapter 'Requests interpretation when enabled'
+    developer -> layer.cli 'Confirms candidate'
+    layer.cli -> layer.companion.gateway 'Submits confirmation'
+    layer.companion.gateway -> layer.companion.mission 'Routes confirmation'
+    layer.companion.mission -> layer.companion.storage 'Commits active revision'
+  }
+  dynamic view continuation {
+    title 'Continuation'
+    agent -> layer.companion.gateway 'Reports observed stop'
+    layer.companion.gateway -> layer.companion.controller 'Routes validated event'
+    layer.companion.controller -> layer.companion.storage 'Loads state and records cause'
+    layer.companion.controller -> layer.companion.verification 'Assesses criteria'
+    layer.companion.controller -> layer.companion.composition 'Requests next instruction if useful'
+    layer.companion.controller -> layer.companion.policy 'Evaluates authority and budget'
+    layer.companion.controller -> layer.companion.dispatch 'Requests approved operation'
+    layer.companion.dispatch -> layer.companion.policy 'Rechecks current authority'
+    layer.companion.dispatch -> layer.companion.storage 'Commits reservation'
+    layer.companion.dispatch -> layer.companion.hostAdapter 'Submits operation'
+    layer.companion.hostAdapter -> agent 'Requests next turn'
+    layer.companion.dispatch -> layer.companion.storage 'Records receipt or unknown'
+  }
+  dynamic view recovery {
+    title 'Recovery'
+    developer -> layer.cli 'Requests recovery'
+    layer.cli -> layer.companion.gateway 'Sends authorized command'
+    layer.companion.gateway -> layer.companion.recovery 'Prepares recovery'
+    layer.companion.recovery -> layer.companion.storage 'Reads checkpoint lineage'
+    layer.companion.recovery -> layer.companion.mission 'Reads current intent'
+    layer.companion.recovery -> layer.companion.verification 'Reassesses evidence'
+    layer.companion.recovery -> layer.companion.composition 'Reconstructs context'
+    layer.companion.composition -> layer.companion.knowledge 'Resolves current rules'
+    layer.companion.composition -> layer.companion.storage 'Records new context revision'
+  }
+  dynamic view completion {
+    title 'Completion'
+    agent -> layer.companion.gateway 'Reports turn stop'
+    layer.companion.gateway -> layer.companion.controller 'Routes observation'
+    layer.companion.controller -> layer.companion.verification 'Assesses applicable criteria'
+    layer.companion.verification -> layer.companion.checkAdapter 'Collects authorized evidence'
+    layer.companion.verification -> layer.companion.storage 'Records verdicts'
+    layer.companion.controller -> layer.companion.mission 'Requests completion if all satisfied'
+    layer.companion.mission -> layer.companion.storage 'Commits completion receipt'
+  }
+}
