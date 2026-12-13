@@ -28,3 +28,11 @@ The supplied baseline records a static review of the product documents and model
 | Acceptance I1 / real continuation | Blocked, open | The opt-in `node dist/src/main.js host probe claude --live` stopped with exit 1 because Claude Code is not installed. No real turn or resume receipt was fabricated; fake-host tests are not acceptance evidence. |
 
 The live Claude Code probe sends two fixed-token prompts with tools disabled and runs in an empty temporary working directory. It does not store prompts or model responses in Tak, but Claude Code may retain session history. The probe command was invoked but blocked before any model request because the CLI is absent.
+
+## CI quality workflow
+
+- Added a GitHub Actions quality workflow for pull requests to `develop` and `main`, pushes to `develop`, and manual runs. It uses read-only repository permissions, pinned Actions, PR-run concurrency cancellation, and no deployment or secrets.
+- The workflow runs the local `npm run quality` definition: typecheck, tests, build, and package dry-run.
+- `npm run quality` — PASS on Node.js v24.22.2 and npm 11.19.1; typecheck passed, 3 test files and 8 tests passed, build passed, and package dry-run included 33 files.
+- GitHub Actions execution — NOT RUN; the workflow has not yet been pushed.
+- Vercel integration — NOT REMOVED. The Tak source tree has no Vercel workflow or project configuration; the failing deployment check is managed by the external Vercel project. Listing repository webhooks through GitHub returned HTTP 403, so the integration could not be disconnected from this environment.
