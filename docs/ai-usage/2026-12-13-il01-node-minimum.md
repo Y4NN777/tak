@@ -22,7 +22,6 @@ tests_or_evidence:
   - "Node.js 24.22.2 npm run quality: PASS; 3 test files, 21 tests, build, and package dry-run with 35 files."
   - "node dist/src/main.js host probe claude --live: BLOCKED before model request; claude executable absent from PATH."
   - "git diff --check: PASS."
-  - "Updated GitHub Actions Node.js 22.20.0/24 matrix: pending remote CI."
+  - "GitHub Actions on PR #7: PASS; Node.js 22.20.0 (17s) and Node.js 24 (18s), run https://github.com/Y4NN777/tak/actions/runs/49152161729."
 open_risks:
   - "Real Claude Code turn/resume and native capability verification remain blocked because the host CLI is not installed."
-  - "The updated remote CI matrix result is pending."
