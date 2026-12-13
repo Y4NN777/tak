@@ -17,7 +17,7 @@ The supplied baseline records a static review of the product documents and model
 
 | Check | Result | Evidence |
 |---|---|---|
-| Implementation branch | Pass | Runtime work is on `feature/il-01-runtime-bounds`, based on `origin/develop`; runtime implementation is committed as `b978262`, followed by benchmark cleanup in `317c600`. |
+| Implementation branch | Pass | Runtime work is on `feature/il-01-runtime-bounds`; implementation and benchmark cleanup are separate commits (`b978262`, `317c600`), followed by evidence (`85d809d`). The branch now includes the CI workflow merged to `develop`. |
 | `tk` PATH collision check | Pass | `type -a tk` reported not found before installation; no global installation performed. |
 | Clean dependency install | Pass | `npm ci` completed; 0 vulnerabilities. npm install scripts are approved only for pinned `better-sqlite3@13.2.0` and `esbuild@0.28.2`. |
 | Typecheck and tests | Pass | `npm run check` on Node 24.22.2; 3 test files and 8 tests passed. |
@@ -57,11 +57,22 @@ The live Claude Code probe sends two fixed-token prompts with tools disabled and
 | `npm run check` | Pass | Typecheck passed; 3 test files and 21 tests passed. |
 | `npm run build` | Pass | Strict TypeScript build completed. |
 | CLI smoke test | Pass | `node dist/src/main.js --help` and `node dist/src/main.js hosts`; missing Claude Code was reported unavailable with all real capabilities false. |
-| `npm pack --dry-run` | Pass | Package dry-run completed with 34 files. |
+| `npm pack --dry-run` | Pass | Package dry-run completed with 34 files before the CI record was merged; the combined tree packages 35 files. |
 | `npm run benchmark:ipc` | Pass | One isolated post-change, 1,000-request run on Linux 6.8.0-1070-azure / Node.js v24.22.2: p50/p95/p99 0.138/0.664/2.836 ms, event-loop delay p99 4.104 ms, throughput 3,802.8 requests/s, CPU 310,862 µs (user + system), RSS 101,842,944 bytes after workload. |
+| `npm run quality` after CI merge | Pass | On Node.js v24.22.2: typecheck and all 21 tests passed, build passed, and package dry-run included 35 files. |
 
 The post-change benchmark is not an apples-to-apples comparison with the baseline: the first request primes the new 30-second host-discovery cache, so most samples measure cached `hosts.list` over IPC; the baseline spawned the missing executable on every request. It is an observation, not an acceptance result. The sample is sequential, CPU excludes child-process usage, RSS is measured after the workload, and no soak test was run.
 
 A separate benchmark invocation overlapped the TypeScript build and reported higher tail latency (p95 3.585 ms, p99 8.550 ms); it is excluded from the isolated measurement above because build contention affected the run.
 
 The real Claude Code turn/resume acceptance remains blocked because `claude` is not installed in this environment. No live model request or native continuation claim was made during this runtime implementation.
+
+## CI quality workflow
+
+- Added a GitHub Actions quality workflow for pull requests to `develop` and `main`, pushes to `develop`, and manual runs. It uses read-only repository permissions, pinned Actions, PR-run concurrency cancellation, and no deployment or secrets.
+- The workflow runs the local `npm run quality` definition: typecheck, tests, build, and package dry-run.
+- `npm run quality` — PASS locally on Node.js v24.22.2 and npm 11.19.1; typecheck passed, 3 test files and 8 tests passed, build passed, and package dry-run included 33 files.
+- GitHub Actions first run — FAIL on Node.js 22.12.0: the Vitest worker running `tests/database.test.ts` exited with SIGSEGV. The workflow now selects Node.js 24; see the successful updated run below.
+- GitHub Actions updated run — PASS on Node.js v24.22.3 and npm 11.19.1; `npm ci` succeeded, 3 test files and 8 tests passed, build passed, and package dry-run included 33 files.
+- Minimum-runtime compatibility — NOT VERIFIED on Node.js 22.12.0. The package engine range still starts at 22.12.0; the native SQLite test crash needs separate investigation before claiming that minimum is verified.
+- Vercel integration — BLOCKED. The Tak source tree has no Vercel workflow or project configuration to remove. A Vercel deployment status appeared on PR #4, but listing repository webhooks returned HTTP 403, so the external integration could not be verified or disconnected from this environment.
