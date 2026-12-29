@@ -31,7 +31,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "build:artifacts": "node scripts/release.mjs",
+    "build:artifacts": "git diff --quiet HEAD -- scripts/artifacts.mjs scripts/release.mjs && node scripts/release.mjs",
     "verify:artifacts": "node scripts/verify-release.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/*.test.ts",
