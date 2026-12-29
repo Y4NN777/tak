@@ -28,6 +28,7 @@
     "test:package": "bash scripts/test-package.sh"
   },
   "dependencies": {
+    "@toon-format/toon": "4.4.0",
     "better-sqlite3": "13.2.0",
     "zod": "4.6.7"
   },
