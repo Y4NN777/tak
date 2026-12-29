@@ -29,3 +29,14 @@ it("S8.1 S8.3 reopens current work with a native option or a clean handoff", asy
     expect(sends).toBe(0);
   } finally { l.close(); f.close(); }
 });
+
+it("withholds handoff while a material revision awaits review", async () => {
+  const f = await fixture();
+  try {
+    f.m.propose(f.ref, { ...f.m.inspect(f.id).active!.goal, constraints: ["Review new scope"] });
+    const c = new Controller(f.local.knowledge, f.local.observations, {
+      refresh: async () => null, interruptible: false, start() { throw Error(); },
+    });
+    expect((await c.restart(f.id, "new")).context).toBeNull();
+  } finally { f.close(); }
+});
