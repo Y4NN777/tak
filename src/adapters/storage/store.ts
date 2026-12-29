@@ -9,6 +9,10 @@ export class SqliteStore implements Store {
     db.pragma("secure_delete = ON");
   }
 
+  snapshot<T>(read: () => T): T {
+    return this.db.inTransaction ? read() : this.db.transaction(read).deferred();
+  }
+
   load({ owner, project }: Boundary, id: string): unknown {
     const row = this.db.prepare("SELECT state FROM missions WHERE owner=? AND project=? AND id=?")
       .get(owner, project, id) as { state: string } | undefined;

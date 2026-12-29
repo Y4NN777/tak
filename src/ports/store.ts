@@ -13,6 +13,7 @@ export interface Receipt {
 }
 
 export interface Store {
+  snapshot<T>(read: () => T): T;
   sources(mission: string): Source[];
   decisions(scope: Boundary, mission: string): Decision[];
   forget(mission: string, source: string, revision: number): void;

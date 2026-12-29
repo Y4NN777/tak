@@ -22,6 +22,10 @@ export class Knowledge {
   }
 
   view(id: string, subject = "*") {
+    return this.missions.store.snapshot(() => this.readView(id, subject));
+  }
+
+  private readView(id: string, subject: string) {
     const mission = this.missions.inspect(id);
     const decisions = this.records(id);
     const sources = this.missions.store.sources(id);

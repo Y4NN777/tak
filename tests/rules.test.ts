@@ -77,3 +77,34 @@ it("S1.2 blocks incompatible decisions without choosing by recency", () => {
   expect(k.view(b.id).instruction).toBeNull();
   expect(k.view(b.id).rules.map(r => r.source)).toEqual([a.source,b.source]);
 });
+
+it("uses one snapshot when another writer revokes a rule mid-inspection", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tak-read-"));
+  const path = join(dir, "db");
+  const db = openDatabase(path);
+  const second = openDatabase(path);
+  try {
+    db.pragma("journal_mode = WAL");
+    applyMigrations(db, "migrations");
+    const store = new SqliteStore(db);
+    const m = new Missions(store, "alice", "tak");
+    const k = new Knowledge(m);
+    const writer = new Knowledge(new Missions(new SqliteStore(second), "alice", "tak"));
+    const candidate = k.capture(m.prepare("fix"), prompt, keep);
+    const ref = k.decide(candidate, candidate.digest!, "project");
+    const load = store.load.bind(store);
+    store.load = (scope, id) => {
+      const state = load(scope, id);
+      store.load = load;
+      writer.revoke(ref, candidate.decision!);
+      return state;
+    };
+    expect(k.view(ref.id).rules).toHaveLength(1);
+    expect(k.view(ref.id).rules).toHaveLength(0);
+    expect(db.inTransaction).toBe(false);
+  } finally {
+    second.close();
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

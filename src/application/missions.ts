@@ -33,8 +33,10 @@ export class Missions {
   }
 
   inspect(id: string) {
-    const state = this.read(id);
-    return { ...state, active: state.versions.at(-1), ...this.receipt(state) };
+    return this.store.snapshot(() => {
+      const state = this.read(id);
+      return { ...state, active: state.versions.at(-1), ...this.receipt(state) };
+    });
   }
 
   private receipt(state: Mission): Receipt {
