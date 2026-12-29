@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
-import {dirname, join, resolve} from "node:path";
+import {dirname, join, relative, resolve} from "node:path";
 import {tmpdir} from "node:os";
-import {inspect, inventory, packages} from "./artifacts.mjs";
+import {inspect, inventory, packages, runtimeFiles} from "./artifacts.mjs";
 
 const run=(cmd,args,cwd=process.cwd())=>execFileSync(cmd,args,{cwd,timeout:60000,maxBuffer:16000000});
 const git=(...args)=>run("git",args).toString().trimEnd();
@@ -33,8 +33,12 @@ function snapshot(dir) {
   const root=JSON.parse(readFileSync(join(dir,"package.json")));
   const manifests=packages(root,revision,migrations);
   symlinkSync(resolve("node_modules"),join(dir,"node_modules"));
-  run(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"-p",dir,"--sourceMap","false"],dir);
-  return {manifests,runtime:[...sources.map(p=>"dist/"+p.replace(/\.ts$/,".js")),
+  // Follow static and dynamic imports from the CLI instead of shipping all of src.
+  writeFileSync(join(dir,"release.json"),json({extends:"./tsconfig.json",include:["src/main.ts"]}));
+  const emitted=run(process.execPath,[resolve("node_modules/typescript/bin/tsc"),"-p",join(dir,"release.json"),
+    "--sourceMap","false","--listEmittedFiles"],dir).toString().trimEnd().split("\n")
+    .map(line=>relative(dir,line.replace(/^TSFILE: /,"")));
+  return {manifests,runtime:[...runtimeFiles(sources,emitted),
     ...migrations.map(p=>"migrations/"+p),...fixtures]};
 }
 

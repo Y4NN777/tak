@@ -29,3 +29,9 @@ export function inspect(path,text) {
 export function inventory(expected,actual) {
   assert.deepEqual([...actual].sort(),[...expected].sort(),"Archive member mismatch");
 }
+
+export function runtimeFiles(sources,emitted) {
+  const tracked=new Set(sources.map(p=>"dist/"+p.replace(/\.ts$/,".js")));
+  assert(emitted.includes("dist/src/main.js") && emitted.every(p=>tracked.has(p)),"Unexpected compiler output");
+  return emitted;
+}

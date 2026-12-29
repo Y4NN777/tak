@@ -32,3 +32,10 @@ it("rejects private material, absolute paths and archive drift",async()=>{
   expect(()=>inventory(files,["LICENSE","LICENSE"])).toThrow();
   expect(()=>inventory(files,["NOTICE"])).toThrow();
 });
+
+it("excludes unrelated source files even if Git tracks them",async()=>{
+  const {runtimeFiles}=await import(modulePath);
+  const emitted=["dist/src/main.js","dist/src/hook.js"];
+  expect(runtimeFiles(["src/main.ts","src/hook.ts","src/local-notes.ts"],emitted)).toEqual(emitted);
+  expect(()=>runtimeFiles(["src/main.ts"],["dist/src/unknown.js"])).toThrow();
+});
