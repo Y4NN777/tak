@@ -131,3 +131,17 @@ At 3ae7ab0, installed a packed archive into an isolated prefix, shared one priva
 3. From a different project directory with the same store, mission list returned an empty array and inspect returned UNAUTHORIZED with no stdout. PASS.
 
 Interaction: one explicit user mandate decision, two separate CLI confirmations, one candidate edit and zero restatements during the second session. Information: no missing obligations in the comparison. Execution: two externally checked outcomes, one warm local inspect process took 216 ms wall time. Tak correctly still reports unknown criterion evidence pending IL-06. Session labels are local links, not a second native agent integration. No Tak inference model calls for this mission. No paired native run, target-tokenizer counts or efficiency gain inferred. IL-04 remains unimplemented.
+
+## Pre-Landing Review — PR #11 at 4dfa57c, 2026-12-29
+
+EDGE-CASE AUDIT (inline): five confirmed functional defects, all fixed in separate passing commits. Gate edits were checked against the original source and focused failing cases before each correction.
+
+| Original location | Reproduction and correction | Evidence |
+|---|---|---|
+| src/domain/rules.ts:45 | Whole-mission view lost parse and login exceptions. Preserve both and check overlapping subjects for conflicts. | d209c2b, rules + discovery |
+| src/application/missions.ts:51 | Cancelling the originating mission prevented project rule revocation. Permit revocation while keeping the mission terminal. | 0244061, control + rules |
+| src/application/missions.ts:75 | An intermediate draft dropping a criterion made its active ID invalid on restore. Consult active and draft IDs. | 307ae02, mission |
+| src/application/control.ts:27 | A new dependent decision could be removed after a stale preview. Recheck the reviewed set and revisions inside the write transaction. | 62ce15d, control |
+| src/application/discovery.ts:15 | Three negative API instructions and one compound exception were misread. Match complete supported phrases and keep ambiguous content verbatim. | 0cb6179, discovery |
+
+At 0cb6179, npm run quality passed (49 tests, strict build, installed package) and npm run benchmark:ipc completed 1,000 requests. No live model calls repeated. The local classifier remains deliberately limited. No independent external model review.
