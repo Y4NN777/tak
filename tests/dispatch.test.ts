@@ -97,3 +97,48 @@ it("S7.2 stops equivalent retries but admits a materially changed failing input"
     expect(c.history(f.id)).toHaveLength(3);
   } finally { f.close(); }
 });
+
+it("S7.4 serializes pause before start and distinguishes supported cancellation", async () => {
+  const f = await fixture();
+  const other = openLocal(f.home, f.dir);
+  try {
+    const stop = await f.stop();
+    let starts = 0;
+    const c = controller(f.local, { ...fake(), interruptible: true, start({ session }, signal) {
+      starts++;
+      return new Promise(resolve => signal.addEventListener("abort", () => resolve({ status: "cancelled", session })));
+    } });
+    await expect(c.send(f.id, stop, async () => { other.control.transition(f.ref, "pause"); })).rejects.toThrow("DISABLED");
+    expect(starts).toBe(0);
+    const resumed = other.control.transition(other.missions.inspect(f.id), "resume");
+    const task = c.send(f.id, stop, approve);
+    await new Promise(resolve => setImmediate(resolve));
+    expect(starts).toBe(1);
+    other.control.transition(resumed, "cancel");
+    expect(other.control.status(f.id).hostStop).toBe("requested");
+    expect(await task).toMatchObject({ status: "cancelled" });
+    expect(other.control.status(f.id).hostStop).toBe("confirmed");
+  } finally { other.close(); f.close(); }
+});
+
+it("S6.3 retains the originating version and never claims unsupported interruption", async () => {
+  const f = await fixture();
+  try {
+    const cause = await f.stop();
+    let finish!: () => void;
+    const c = controller(f.local, fake(({ session }) => new Promise(resolve => {
+      finish = () => resolve({ status: "finished", session, event: "old", response: "previous mandate" });
+    })));
+    const task = c.send(f.id, cause, approve);
+    await new Promise(resolve => setImmediate(resolve));
+    const draft = f.m.propose(f.ref, { ...f.m.inspect(f.id).active!.goal, constraints: ["new"] });
+    const next = f.m.confirm(draft, draft.digest!);
+    f.local.control.transition(next, "pause");
+    expect(f.local.control.status(f.id).hostStop).toBe("unsupported");
+    finish();
+    await task;
+    expect(c.history(f.id)[0]).toMatchObject({ revision: 1, status: "finished" });
+    expect(f.m.inspect(f.id).active?.revision).toBe(2);
+    await expect(c.send(f.id, await f.stop(undefined, 2), approve)).rejects.toThrow("DISABLED");
+  } finally { f.close(); }
+});

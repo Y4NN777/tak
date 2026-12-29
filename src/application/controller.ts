@@ -26,6 +26,25 @@ export class Controller {
     });
   }
 
+  private async awaitReceipt(id: string, operation: string, result: Promise<TurnResult>, abort: AbortController) {
+    const poll = this.host.interruptible ? setInterval(() => {
+      try {
+        if (this.history(id).find(a => a.operation === operation)?.stopRequested) abort.abort();
+      } catch { abort.abort(); }
+    }, 50) : undefined;
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const deadline = new Promise<TurnResult>(resolve => {
+        timer = setTimeout(() => {
+          abort.abort();
+          resolve({ status: "unknown" });
+        }, 95_000);
+      });
+      return await Promise.race([result, deadline]);
+    } catch { return { status: "unknown" } as const; }
+    finally { clearInterval(poll); clearTimeout(timer); }
+  }
+
   private review(plan: Proposal, recipient: string): Review {
     return { plan, recipient, approval: digest([this.k.missions.scope, plan, recipient]) };
   }
@@ -95,7 +114,7 @@ export class Controller {
       this.policy(m, grant, review);
       const { session, revision, mandate, target, signature } = validate();
       (m.attempts ??= []).push({ operation, cause, recipient, session, revision, mandate, target, signature,
-        ...(grant && { grant: grant.authorization }), approval, reserved: new Date().toISOString(), status: "unknown" });
+        ...(grant && { grant: grant.authorization }), approval, interruptible: this.host.interruptible, reserved: new Date().toISOString(), status: "unknown" });
     });
 
     // Commit uncertainty first. Serialize only the start with control and mandate mutations.
@@ -117,8 +136,8 @@ export class Controller {
       } catch { result = Promise.resolve({ status: "unknown" }); }
     });
     if (denied) throw denied;
-    const receipt = await result!.catch((): TurnResult => ({ status: "unknown" }));
-    if (receipt.status === "unknown" || receipt.session !== plan.session ||
+    const receipt = await this.awaitReceipt(id, operation, result!, abort);
+    if (receipt.status === "unknown" || (receipt.status === "cancelled" && !this.host.interruptible) || receipt.session !== plan.session ||
         (receipt.status === "finished" && !receipt.event)) return { operation, status: "unknown" as const };
     this.write(id, operation, m => {
       const attempt: Attempt = m.attempts!.find(a => a.operation === operation)!;

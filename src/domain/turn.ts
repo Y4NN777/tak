@@ -1,5 +1,7 @@
 export interface Attempt {
   grant?: string;
+  interruptible: boolean;
+  stopRequested?: string;
   operation: string;
   cause: string;
   session: string;
