@@ -76,14 +76,17 @@ export class Interactive {
         this.sessions.remove(agent,session);
         return {};
       }
-      if (!item) {
-        if (kind !== "Stop" && this.list().length < 64) this.sessions.save({
+      if (!item || (kind === "SessionStart" && !event.compact)) {
+        if (kind !== "Stop" && (item || this.list().length < 64)) this.sessions.save({
           agent,session,generation:randomUUID(),expires:Date.now()+8*3600_000,
         });
         return {};
       }
       if (!item.binding || kind === "SessionStart") return {};
       const { mission,revision,ruleSet,approval } = item.binding;
+      let plan;
+      try { plan = this.plan(mission,item); } catch { return {}; }
+      if (approval !== plan.binding.approval) return {};
       const base = { schemaVersion:1 as const,mission,intentId:this.k.missions.read(mission).intentId,
         intentRevision:revision,ruleSet,sessionId:session,producerId:agent,receivedAt:new Date().toISOString() };
       if (kind === "Stop") {
@@ -95,9 +98,6 @@ export class Interactive {
         this.sessions.save(item);
         return {};
       }
-      let plan;
-      try { plan = this.plan(mission,item); } catch { return {}; }
-      if (approval !== plan.binding.approval) return {};
       const id = randomUUID();
       const eventId = "prompt:"+digest([session,turn ?? id]);
       if (this.log.known(mission,agent,eventId)) return {};

@@ -50,3 +50,30 @@ it.each(["pause","detach","stale"])("withholds context on %s", async mode => {
     expect(s.handle("claude",{session,turn:null,kind:"UserPromptSubmit"})).toEqual({});
   } finally { f.close(); }
 });
+
+it("requires new approval when a host restarts under an old ID after a lost end event", async () => {
+  const f = await fixture();
+  try {
+    const s = f.local.interactive;
+    const start = { session:"old",turn:null,kind:"SessionStart" as const };
+    s.handle("codex",start);
+    await s.attach(f.id,"codex","old",yes);
+    s.handle("codex",start);
+    expect(s.handle("codex",{...start,kind:"UserPromptSubmit",turn:"new"})).toEqual({});
+  } finally { f.close(); }
+});
+
+it("does not pair a stale unnumbered stop with an earlier authorized prompt", async () => {
+  const f = await fixture();
+  try {
+    const s = f.local.interactive;
+    const start = { session:"fresh",turn:null,kind:"SessionStart" as const };
+    s.handle("claude",start);
+    await s.attach(f.id,"claude","fresh",yes);
+    s.handle("claude",{...start,kind:"UserPromptSubmit"});
+    f.local.control.transition(f.ref,"pause");
+    s.handle("claude",{...start,kind:"UserPromptSubmit"});
+    s.handle("claude",{...start,kind:"Stop"});
+    expect(f.local.observations.list(f.id)).toHaveLength(1);
+  } finally { f.close(); }
+});
