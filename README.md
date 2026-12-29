@@ -30,6 +30,32 @@ Set `TAK_CLAUDE_BIN` to a trusted executable path or command name to select a Cl
 
 Send one newline-terminated JSON request per connection. Keep the client open until the server ends the response. Closing the client early cancels pending discovery.
 
+## Try a local mission
+
+Use the same working directory across sessions. Tak uses its real path as the project identity and the local OS account as the operator. The private database defaults to `~/.local/share/tak/tak.sqlite`. Set `TAK_HOME` to a private directory to isolate a trial. Worktrees with different paths are distinct projects.
+
+After installing the archive in a dedicated project, run the following commands from the project you want to manage. Replace the ID with the one returned by create. Each mutation returns a new `head`. Use that number for the next change. If a write is stale, inspect the current state and review the change again.
+
+```sh
+printf '%s' 'Fix authentication without breaking the API' | tk mission create
+id='<returned mission UUID>'
+printf '%s' '{"result":"Fix authentication","constraints":["Keep the API"],"criteria":[{"condition":"Regression passes","method":"npm test"}]}' |
+  tk mission propose "$id" 1
+tk mission inspect "$id"
+tk mission confirm "$id" 2
+tk mission status "$id"
+tk mission link "$id" 3 review-session
+```
+
+Use `mission list` to find local IDs. Propose again to edit or replace a goal, retaining IDs for existing criteria. Only a reviewed confirmation activates the revision. The operator types the requested phrase in a terminal after reviewing the exact change. No human approval commands are exposed to the host socket. This relies on a trusted terminal and OS account. It cannot isolate hostile processes running as that user.
+
+- Use `mission pause|resume|disable|enable|cancel ID HEAD` to control assistance. Cancel ends local assistance. Host interruption, evidence collection and automatic dispatch remain unavailable.
+- Pipe a JSON source such as `{"origin":"correction","content":"Preserve the public API in this project"}` to `mission capture ID HEAD`. Use `mission discover ID HEAD SOURCE_ID` for a local suggestion. Review the source, candidate and conflicts with `mission inspect ID [subject]`. The local interpreter recognizes a limited set of API phrases and otherwise preserves text for editing. Treat suggestions as untrusted.
+- Pipe a complete rule such as `{"key":"api.signature","value":"preserve","scope":"mission"}` to `mission edit ID HEAD DECISION_ID`. A named exception can set `subject` and `supersedes` to a function name and an existing decision ID respectively. Review and authorize with `mission decide ID HEAD DECISION_ID`, or reject a candidate or revoke a decision with `mission revoke ID HEAD DECISION_ID` in its originating mission. Project and profile scopes require explicit confirmation.
+- Mark sensitive sources with `"restricted":true` at capture. Only a placeholder is retained. Keep secrets out of ordinary requests, rules, labels and goals. External context transmission is disabled. `mission forget ID HEAD SOURCE_ID` removes the source content and dependent decisions. Independently entered text, copies in backups and external host histories are outside this operation.
+
+To allow a host to inspect one mission, start `tk ipc serve --socket PATH --mission ID` and review the interactive grant. The private file `PATH.grant` holds a temporary credential. Supply it only to the intended local client. A newline-terminated request with schemaVersion 1, command `mission.inspect`, mission ID in `mission` and credential in `token` returns only state, enabled and head. The grant expires with the server. Normal shutdown removes the file. Without this option only `hosts.list` is available.
+
 ## Status
 
 Tak is pre-release. [TODO.md](TODO.md) is the source of live story status and blockers; [PROGRESS.md](PROGRESS.md) records observed checks, results and limitations. Do not infer native host capability or release readiness from fixtures or documentation.
