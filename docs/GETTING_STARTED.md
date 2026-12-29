@@ -17,7 +17,7 @@ Use a local disk that permits execution, private permissions, SQLite locking and
 
 ## 1. Install in a private trial directory
 
-Run each block in the same Bash terminal. Stop on any unexpected error. Start in the folder containing this guide and SHA256SUMS. All paths below may contain spaces.
+Use the same Bash terminal. Enter commands individually around interactive prompts. Do not paste the next command while a prompt is open. Stop on any unexpected error. Start in the folder containing this guide and SHA256SUMS. All paths below may contain spaces.
 
 ```bash
 node -v
@@ -25,6 +25,7 @@ npm -v
 sha256sum -c SHA256SUMS
 kit="$PWD"
 trial=$(mktemp -d)
+printf 'Save this private path locally to resume: %s\n' "$trial"
 export TAK_HOME="$trial/state"
 prefix="$trial/tools"
 npm install --prefix "$prefix" --ignore-scripts --no-audit --no-fund "$kit/core/they4nn777-tak-0.2.0-alpha.1.tgz"
@@ -101,7 +102,7 @@ Success means the last command shows `state` as `verified`, two verified criteri
 
 ## 5. Optional agent handoff
 
-Use an active mission, for example the one paused at step 4 before the manual edit. The local walkthrough needs no agent. Starting a client may contact its provider, consume quota and save history. Use a dedicated test profile with no previous Tak installation. Keep the kit in place until you remove the marketplaces. Review the commands in each plugin's hooks/hooks.json. They run the absolute TAK_CLI you exported. Do not add project hooks on top of a plugin.
+Use an active mission, for example the one at step 4 before the manual edit. The local walkthrough needs no agent. Starting a client may contact its provider, consume quota and save history. Use a dedicated test profile with no previous Tak installation. Keep the kit in place until you remove the marketplaces. Review the commands in each plugin's hooks/hooks.json. They run the absolute TAK_CLI you exported. Do not add project hooks on top of a plugin.
 
 ### Claude Code
 
@@ -128,7 +129,7 @@ Restart Codex inside the trial project. Open `/hooks`. Review the four commands.
 
 ### Move from Claude Code to Codex
 
-For a manual handoff, run the following two commands in the original shell. Review the goal, constraints and remaining checks. Share only the part you approve with the other host. Ask for advice on equality without tools or edits. The operator applies the change and returns to step 4. Never rely on a host's claim of success.
+For a manual handoff, run the following two commands in the original shell. Review the goal, constraints and remaining checks. No model call is needed for the manual handoff. For the offline trial, inspect the new-session preview locally and return to step 4. If you choose to use a client, share only the part you approve. Ask for advice on equality without tools or edits. The operator applies the change and returns to step 4. Never rely on a host's claim of success.
 
 ```bash
 "$TAK_CLI" mission status "$id"
@@ -145,15 +146,16 @@ The trial's local SQLite database holds goals, decisions, approvals, evidence, c
 
 Only remove what you installed. Close the sessions first. For Claude use `claude plugin uninstall tak@tak-local` then `claude plugin marketplace remove tak-local`. For Codex use `codex plugin remove tak@tak-local` then `codex plugin marketplace remove tak-local`. Neither operation erases the shared store. Keep the CLI until you finish reviewing your records.
 
-For an individual source, inspect its ID and mission head and review `"$TAK_CLI" mission forget "$id" HEAD SOURCE_ID`. This removes the authorized local source content and dependent material. It cannot recall copies already shared. To uninstall this trial CLI run `npm uninstall --prefix "$prefix" @they4nn777/tak`. Print `printf '%s\n' "$trial"` before closing the shell. Keep the private trial directory for later inspection or remove that specific directory yourself when you no longer want any of its contents.
+For an individual source, inspect its ID and mission head and review `"$TAK_CLI" mission forget "$id" HEAD SOURCE_ID`. This removes the authorized local source content and dependent material. It cannot recall copies already shared. To uninstall this trial CLI run `npm uninstall --prefix "${prefix:?}" @they4nn777/tak`. Print `printf '%s\n' "$trial"` before closing the shell. Keep the private trial directory for later inspection or remove that specific directory yourself when you no longer want any of its contents.
 
 ## Troubleshooting and support
 
+- **NOT_APPROVED** — A blank or incorrect answer does not authorize the action. Inspect mission evidence. If you intended to run both checks, enter `check_pair` again and approve each prompt individually.
 - **No interactive approval** — Use a real terminal for confirmation and checks. Run one command at a time. Do not pipe confirmation phrases.
 - **Storage unavailable** — Check Node, private directory ownership, free space and native module support. Avoid synchronized folders and filesystems that forbid executable mappings. Do not delete a failing store.
 - **Check unavailable** — Verify the working directory, test filenames, installed Vitest and scope. Inspect the latest evidence reason. Never replace an automated failure with a human pass.
 - **Stale decision or receipt** — Reopen status and evidence. Review the latest head and rerun affected checks. Never replay an unknown external action.
 - **No session** — Check the plugin, executable path, shared environment and host trust. Reinstall matching versions if incompatible. Use the manual handoff if discovery fails.
-- **Lost shell** — Re-export the two absolute paths, reopen the same project and run `"$TAK_CLI" mission list`. Recover the ID locally. Do not start a duplicate mission.
+- **Lost shell** — Set `trial` to the saved trial directory and repeat the TAK_HOME, prefix and TAK_CLI assignments from step 1. Reopen the same project and run `"$TAK_CLI" mission list`. Recover the ID locally. Do not start a duplicate mission.
 
 Report reproducible problems to [Tak support](https://github.com/Y4NN777/tak/issues). Include OS, Node, client version, step and sanitized error. Never upload your database, raw prompt, IDs, keys or full terminal log. For this trial, return the short FEEDBACK.md form privately to the person who gave you the kit.
