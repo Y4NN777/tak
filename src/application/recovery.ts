@@ -1,3 +1,4 @@
+import { compose } from "./context.js";
 import { randomUUID } from "node:crypto";
 import { digest } from "./missions.js";
 import { assess } from "./verification.js";
@@ -64,5 +65,36 @@ export async function invalidate(k: Knowledge, id: string, index: number, eviden
       actor: service.scope.owner, confirmedAt: new Date().toISOString(), decisions: service.confirmed(id) });
     delete m.grant;
     delete m.progressSource;
+  });
+}
+
+export function recover(k: Knowledge, log: Observations, id: string, selected?: string) {
+  return k.missions.store.snapshot(() => {
+    const m = k.missions.read(id);
+    const view = assess(k, id);
+    if (!view.enabled || view.unresolved || view.completion) throw Error("RECOVERY_BLOCKED");
+    const points = timeline(k, log, id);
+    const invalid = m.invalidations?.at(-1);
+    const retired = invalid && m.versions[invalid.revision - 1]?.goal.assumptions[invalid.index];
+    const safe = points.filter(p => !retired ||
+      !m.versions[p.revision - 1]?.goal.assumptions.includes(retired));
+    const point = selected ? points.find(p => p.id === selected) :
+      safe.filter(p => p.outcome === "pass" && (!invalid || p.revision < invalid.revision)).at(-1)
+        ?? safe.filter(p => p.kind === "intent").at(-1);
+    if (!point) throw Error("UNKNOWN_POINT");
+    const { context, missing } = compose(k, id);
+    const target = view.criteria.find(c => c.action === view.next);
+    const last = view.evidence.find(e => e.id === target?.evidence.at(-1));
+    const dependency = last && ["missing-dependency", "missing-runner", "missing-runner-or-report"].includes(last.reason);
+    const reconstruct = invalid && view.next === "collect-evidence" && !last;
+    const action = dependency ? "restore-dependency" : reconstruct ? "reconstruct" : view.next;
+    const reason = reconstruct ? "Retired assumption after " + invalid.evidence :
+      last ? last.reason + " " + last.id : "Current assessment " + view.fingerprint;
+    // Carry only references that still support the current artifact and mandate.
+    const reusable = new Set(view.criteria.filter(c => c.status === "satisfied").flatMap(c => c.evidence));
+    const retained = points.slice(points.indexOf(point)).filter(p => reusable.has(p.id)).map(p => p.id);
+    return { id, head: m.head, point, action, reason, context, retained,
+      missing: [...point.missing, ...missing], assessment: view.fingerprint,
+      dispatched: false, workspaceRestored: false };
   });
 }
