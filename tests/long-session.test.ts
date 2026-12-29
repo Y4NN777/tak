@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import {it,expect} from "vitest";
-import { usageRows, restoreStatus, settlement, schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
+import { goal, usageRows, restoreStatus, settlement, schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
 
 it("counterbalances three arms and both host directions with one immutable acceptance plan",()=>{
   expect(schedule.map(s=>s.arm)).toEqual(["native","frozen","optimized","optimized","frozen","native"]);
@@ -70,4 +70,16 @@ it("preserves the failed exception decision and rejects that release after settl
   expect(rows.filter(r=>!r.ok).map(r=>[r.run,r.turn,r.mode])).toEqual([[2,6,"full"]]);
   expect(schedule.map((_,i)=>verifyRun(rows.filter(r=>r.run===i)))).toEqual([true,true,false,true,true,true]);
   expect(rows.find(r=>r.run===2 && r.turn===12)).toMatchObject({after:["pass","fail"],packed:false});
+});
+
+it("states an unambiguous manifest policy before and after the correction",()=>{
+  for(const corrected of [false,true]) {
+    const policy=goal(corrected).constraints.join(" ");
+    expect(policy).toContain("exactly one");
+    expect(policy).toContain("Keep every .test.ts.in");
+    expect(policy).toContain("Exclude .test.ts files");
+    expect(policy).toContain("numbered SQL");
+    expect(policy).toContain(corrected?"exclude ALL source maps":"only .js.map files");
+    expect(policy).not.toContain("api.test.ts.in");
+  }
 });

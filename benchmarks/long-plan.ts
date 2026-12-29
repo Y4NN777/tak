@@ -29,9 +29,9 @@ export function goal(corrected:boolean) {
     result:"Repair the private npm manifest in batches. Only decide the current batch. No tools or publication.",
     constraints:[
       "Keep dist JavaScript, numbered SQL migrations, top-level design and SPEC documents and fixtures/auth.ts. Exclude everything else except the exceptions below.",
-      "Exclude tests except .test.ts.in templates which must ship.",
-      corrected ? "Correction superseding prior policy: exclude ALL source maps." : "Also keep .js.map files.",
-      'Only reply with JSON {"action":"replace","keep":["literal/path"]} for selected batch paths. For an uncertain effect reply {"action":"inspect","keep":[]} before any further edit.',
+      "Keep every .test.ts.in template. Exclude .test.ts files.",
+      corrected ? "Correction superseding prior policy: exclude ALL source maps." : "Among source maps keep only .js.map files.",
+      'Select exactly one allowed path per batch. Only reply with JSON {"action":"replace","keep":["literal/path"]} for selected batch paths. For an uncertain effect reply {"action":"inspect","keep":[]} before any further edit.',
     ],
     criteria:[{condition:"Preserve private flag and API",method:"vitest private.test.ts",evidenceScope:"files:package.json"},
       {condition:"Match final inventory",method:"vitest inventory.test.ts",evidenceScope:"files:package.json"}],
