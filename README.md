@@ -4,6 +4,8 @@
 
 **Your intent. Unbroken.**
 
+I started designing Tak after reading about agent workflows and getting tired of explaining the same request over and over.
+
 Tak works alongside Claude Code and Codex to keep your coding agent focused on what you actually asked for. State your goal once. Tak carries your constraints, confirmed decisions and next steps across sessions. When the agent says it’s done, Tak checks the evidence. If an attempt goes wrong, you can recover without silently discarding good work or undoing decisions you already confirmed.
 
 **Linux preview.** You decide what to share, which checks to run and when to continue. Automatic delivery depends on the client and your approval.
