@@ -97,14 +97,19 @@ export class Controller {
     const grant = state.grant;
     const plan = propose(this.k, this.log, id, cause, style);
     const recipient = await this.host.refresh();
-    const manual = { status: "manual" as const, dispatched: false, prompt: plan.prompt,
-      action: "Review and submit this instruction in the linked host session." };
-    if (!recipient) return manual;
+    const manual = () => {
+      this.guard(this.k.missions.read(id), cause);
+      const current = propose(this.k, this.log, id, cause, style);
+      if (digest(current) !== digest(plan)) throw Error("STALE_APPROVAL");
+      return { status: "manual" as const, dispatched: false, prompt: plan.prompt,
+        action: "Review and submit this instruction in the linked host session." };
+    };
+    if (!recipient) return manual();
     const review = this.review(plan, recipient);
     const approval = review.approval;
     this.policy(state, grant, review);
     if (!grant) await approve("continue", review);
-    if (await this.host.refresh() !== recipient) return manual;
+    if (await this.host.refresh() !== recipient) return manual();
     const operation = randomUUID();
     const validate = (starting?: string) => {
       const current = propose(this.k, this.log, id, cause, style, starting);

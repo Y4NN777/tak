@@ -190,3 +190,15 @@ it("S6.3 refuses to relabel a known response when a newer mandate is active", as
     });
   } finally { f.close(); }
 });
+
+it("rechecks pause before returning a manual handoff after capability loss", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local, { ...fake(), refresh: async () => {
+      f.local.control.transition(f.ref, "pause");
+      return null;
+    } });
+    await expect(c.send(f.id, await f.stop(), approve)).rejects.toThrow("DISABLED");
+    expect(c.history(f.id)).toEqual([]);
+  } finally { f.close(); }
+});
