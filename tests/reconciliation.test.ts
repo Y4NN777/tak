@@ -19,6 +19,8 @@ it("S8.2 requires an operation-bound inspected outcome and never refunds or repl
     await expect(c.reconcile(f.id, { ...proof, session: crypto.randomUUID() }, approve)).rejects.toThrow("MISMATCH");
     await expect(c.reconcile(f.id, proof, async () => { throw Error("DENIED"); })).rejects.toThrow("DENIED");
     expect(f.v.inspect(f.id).next).toBe("reconcile");
+    await expect(f.v.check(f.id, f.b, approve)).rejects.toThrow("UNRESOLVED");
+    expect((await c.restart(f.id, "new")).context).toBeNull();
     await c.reconcile(f.id, proof, approve);
     expect(c.history(f.id)[0]).toMatchObject({ status: "finished", inspection: { reference: "counter-1" } });
     expect(f.v.inspect(f.id).next).toBe("correct");
@@ -27,5 +29,21 @@ it("S8.2 requires an operation-bound inspected outcome and never refunds or repl
     await expect(c.reconcile(f.id, proof, approve)).rejects.toThrow("RESOLVED");
     await expect(c.send(f.id, cause, approve)).rejects.toThrow("DUPLICATE");
     expect(count).toBe(1);
+  } finally { f.close(); }
+});
+
+it("keeps the inspected outcome if a late transport receipt disagrees", async () => {
+  const f = await fixture();
+  try {
+    const c = new Controller(f.local.knowledge, f.local.observations, {
+      interruptible: false, refresh: async () => "fixture",
+      async start({ operation, session }) {
+        await new Promise(resolve => setImmediate(resolve));
+        await c.reconcile(f.id, { operation, session, outcome: "failed", reference: "audit-2" }, approve);
+        return { status: "finished", session, response: "late", event: crypto.randomUUID() };
+      },
+    });
+    await c.send(f.id, await f.stop(), approve);
+    expect(c.history(f.id)[0]?.status).toBe("failed");
   } finally { f.close(); }
 });
