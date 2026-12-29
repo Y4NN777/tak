@@ -308,3 +308,7 @@ Implement IL-01 through IL-07 in order of dependencies; IL-08/09 harden the same
 ### Verification record format
 
 For each criterion record ID, status (not run/pass/fail/blocked), commit and artifact identity, environment/host version, command or observable procedure, result/evidence path, and limitation. Do not store credentials or private transcripts in evidence. Fixture results and real host results must be labeled separately. A task is not closed by an agent assertion or by compilation alone.
+
+### P0-A — Native CLI integration
+
+Extend I1, S4 and S7–S8 to Tak-launched Claude Code and Codex sessions. With one reviewed authorization, observe a fresh tool-free turn and optionally one review of its response. Persist causal receipt metadata without operator import. Demonstrate both hosts on synthetic input and reopen state. Reject duplicate or incomplete results, block on unknown effects and revalidate authority before a follow-up. Keep the operator-fed path available.

@@ -122,6 +122,14 @@ Each check requires approval in a trusted terminal. Review the exact project, cr
 - `evidence` lists historical results and each criterion's current evidence IDs. A failed criterion calls for correction. An unknown one calls for a check, a method or human judgment. Incompatible current results remain contested until resolved by a reviewed revision or changed inputs and fresh evidence. A new unavailable run withdraws a prior pass. After an interrupted check the operator can start a fresh check after 95 seconds.
 - When every criterion is satisfied, use the latest fingerprint to record completion. New completion receipts and recovery plans cite passing evidence. Inconclusive attempts remain inspectable in the evidence history. Tak rechecks the current assessment inside the mission transaction. A later relevant edit moves the receipt out of current status while preserving history. `mission context` separates pending actions from criteria to preserve. Verification alone grants no dispatch authority.
 
+## Start a native turn
+
+Run `tk mission native "$id" claude` or `tk mission native "$id" codex review` for an active mission with a correction or evidence gap. Use `mission assisted` first if a prior automatic grant exists. Choose a trusted executable with `TAK_CLAUDE_BIN` or `TAK_CODEX_BIN` (defaults are `claude` and `codex` on PATH). Inspect the recipient and outgoing context before typing `native`. Host accounts, fees and local policies apply. Use a trusted temporary directory outside the project.
+
+Tak starts one fresh CLI session in a disposable directory with editing disabled. Optional `review` authorizes a second fresh session with the same agent and includes the first reply as untrusted input. Each call has a 90-second deadline. Tak records terminal events directly in `mission observations` and `mission attempts`. Replies go to stdout. Only their digests go into Tak storage. A lost receipt blocks dispatch pending operator reconciliation. The operation UUID serves as the session placeholder until receipt. A pause requests local process termination. Remote cancellation is not guaranteed.
+
+This path observes only sessions launched by that command. For an existing session use the handoff below. Use `mission restart "$id" new` for a manual handoff.
+
 ## Continue a stopped turn
 
 The reference integration resumes one existing Claude Code print session for tool-free advice. It never launches a competing agent loop. Use a trusted local terminal and executable. Each real turn may incur charges and create host history. Leave `TAK_CLAUDE_BIN` unset for a manual handoff. A missing or unsupported executable also leaves submission to the operator.

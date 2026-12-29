@@ -428,3 +428,12 @@ Use the [IL-10 evidence table](#acceptance-evidence) above for individual test f
 | recovery | native | 0.0 | 5029.7 | 5040 | 5 | 0.008155 |
 
 The pinned diagram check (bash scripts/diagrams.sh with TAK_DIAGRAM_TOOLS) validated three LikeC4 sources, built the site and rendered twelve Mermaid charts. Vite reported a large chunk warning.
+
+## P0-A — Native CLI integration
+
+[I1, S4 and S7–S8 implementation](https://github.com/Y4NN777/tak/commit/e26bb12), Linux x64, Node 24.21, npm 11.19. One reviewed request starts a fresh CLI turn and optionally reviews the answer once. Existing Claude resume remains separate.
+
+- Red first with Vitest on native-protocol, native-host and native-run before the adapters and dispatch existed. Adversarial review reproduced two failures in native-run at 3a3dec3. A synchronous pause could be overwritten by the launch transaction and a reused session accepted as fresh. Both regressions passed after e26bb12. Lost, duplicate, stale and denied turns also covered.
+- Installed the npm archive. In separate temporary expiry projects, removed the obsolete equality assumption, confirmed the goal, ran `tk mission native ID claude review` via aclaude (Claude Code 2.1.358) and `tk mission native ID codex review` (0.177.4). Both recorded two causal results across process reload and left evidence pending. Three of four replies matched GT exactly in the repeat run. Claude's review did not match that exact string. No semantic success inferred from prose.
+- Scope is Tak-launched ephemeral sessions. No external editor listener, native session restoration, remote cancellation guarantee or efficiency claim. Local history and billing depend on the provider.
+- npm run quality passed with 159 tests, type checking, build and installed CLI smoke. Tak tracked the actual development mission and verified the three native suites through mission check and complete (423cecd1-46bf-48c8-8ca3-cfaa05935747).
