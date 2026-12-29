@@ -41,6 +41,14 @@ export class SqliteStore implements Store {
     this.db.prepare("INSERT INTO evidence(id,mission,data) VALUES(?,?,?)").run(item.id, item.mission, JSON.stringify(item));
   }
 
+  finishCheck(item: Evidence) {
+    if (!this.db.inTransaction) throw Error("TRANSACTION_REQUIRED");
+    const update = this.db.prepare(`
+      UPDATE evidence SET data=? WHERE id=? AND mission=? AND json_extract(data,'$.reason')='check-started'
+    `).run(JSON.stringify(item), item.id, item.mission);
+    if (!update.changes) throw Error("UNKNOWN_CHECK");
+  }
+
   sources(mission: string): Source[] {
     const rows = this.db.prepare("SELECT * FROM sources WHERE mission=? AND content IS NOT NULL")
       .all(mission) as Array<Omit<Source, "evidence"> & { evidence: string | null }>;

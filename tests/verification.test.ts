@@ -151,3 +151,25 @@ it("keeps evidence inspection read-only and denies unattended check and judgment
     expect(local.verification.inspect(ref.id).evidence).toEqual([]);
   } finally { local.close(); vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true }); }
 });
+
+it("blocks completion on another connection while a fresh check is running", async () => {
+  const { local, ref, id, close, dir } = fixture();
+  const other = openLocal(join(dir, "state"), dir);
+  try {
+    const green = new Verification(local.knowledge, async () => ({ outcome: "pass", reason: "fixture" }));
+    for (const i of [0, 1, 2]) await green.check(ref.id, id(i), async () => {});
+    await green.judge(ref.id, id(3), "pass", async () => {});
+    const prior = green.inspect(ref.id).fingerprint;
+    let attempt = "";
+    const rerun = new Verification(local.knowledge, async () => {
+      try { other.verification.complete(ref.id, prior); attempt = "completed"; }
+      catch (error) { attempt = (error as Error).message; }
+      return { outcome: "fail", reason: "assertion" };
+    });
+    await rerun.check(ref.id, id(0), async () => {});
+    expect(attempt).toBe("STALE_REVISION");
+    const current = other.verification.inspect(ref.id);
+    expect(current.history).toEqual([]);
+    expect(current.criteria[0]?.status).toBe("contested");
+  } finally { other.close(); close(); }
+});

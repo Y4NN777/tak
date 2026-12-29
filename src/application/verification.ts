@@ -84,11 +84,27 @@ export class Verification {
     if (check.kind !== "vitest") throw Error("METHOD_MISMATCH");
     if (!artifact) throw Error("ARTIFACT_UNAVAILABLE");
     await approve("check", target);
-    if (digest(target) !== digest(this.target(id, criterion))) throw Error("STALE_APPROVAL");
-    const result = await this.run(target.project, check.file);
-    const after = this.k.missions.measure(target.project, target.item.evidenceScope, check.file);
-    return this.record(target, "vitest", after === artifact ? result :
-      { outcome: "unavailable", reason: "artifact-changed" });
+    const pending = this.record(target, "vitest", { outcome: "unavailable", reason: "check-started" });
+    // A durable unknown result prevents closure even across a process crash.
+    let result: Result;
+    try {
+      result = await this.run(target.project, check.file);
+    } catch {
+      result = { outcome: "unavailable", reason: "runner-error" };
+    }
+    const m = this.k.missions;
+    const after = m.measure(target.project, target.item.evidenceScope, check.file);
+    const entry: Evidence = { ...pending, ...result, recorded: new Date().toISOString() };
+    if (after !== artifact) {
+      entry.outcome = "unavailable";
+      entry.reason = "artifact-changed";
+    }
+    m.store.write(m.scope, randomUUID(), ["finish", entry], () => {
+      const { head } = m.read(id);
+      m.store.finishCheck(entry);
+      return { id, head };
+    });
+    return entry;
   }
 
   async judge(id: string, criterion: string, outcome: string, approve: Approve) {
@@ -108,8 +124,14 @@ export class Verification {
     const m = this.k.missions;
     m.store.write(m.scope, entry.id, ["evidence", entry], () => {
       const { head } = m.read(mission);
-      if (source === "human" && digest(target) !== digest(this.target(mission, entry.criterion))) {
+      if (digest(target) !== digest(this.target(mission, entry.criterion))) {
         throw Error("STALE_APPROVAL");
+      }
+      if (source === "vitest") {
+        const latest = m.store.evidence(mission).find(e => e.id === item.evidence.at(-1));
+        if (latest?.reason === "check-started" && Date.now() - Date.parse(latest.recorded) < 95_000) {
+          throw Error("CHECK_RUNNING");
+        }
       }
       m.store.attach(entry);
       return { id: mission, head };

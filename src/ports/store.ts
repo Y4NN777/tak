@@ -16,6 +16,7 @@ export interface Receipt {
 export interface Store {
   evidence(mission: string): Evidence[];
   attach(item: Evidence): void;
+  finishCheck(item: Evidence): void;
   snapshot<T>(read: () => T): T;
   sources(mission: string): Source[];
   decisions(scope: Boundary, mission: string): Decision[];
