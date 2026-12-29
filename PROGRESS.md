@@ -474,3 +474,31 @@ The pinned diagram check (bash scripts/diagrams.sh with TAK_DIAGRAM_TOOLS) valid
 Documentation only, based on develop 576b947. Compared the SPEC and TODO against that revision using Python. All 46 baseline checks and 14 existing backlog rows were unchanged. Resolved 54 local Markdown links, matched 18 new story IDs to unique SPEC headings and checked the dependency graph with graphlib.TopologicalSorter. No cycles found. `git diff --check` passed. No builds, host trials, submissions or releases were performed for this review.
 
 The owner approved the roadmap for implementation and requested integration into develop. This approval does not publish a release.
+
+## P1-A — Verified repair loop
+
+[Code 9f19671](https://github.com/Y4NN777/tak/commit/9f19671) on Linux x64, Node 24.21.0. See [the approved scope](docs/SPEC.md#p1-a--verified-repair-loop) and [operator instructions](README.md#run-a-bounded-repair).
+
+### Controlled checks and adversarial review
+
+- S4 and S7. Added failing policy, focused workspace, loop, CLI and counter tests before each implementation. Fixed unsupported TypeScript usage during compilation. Exercised missing evidence, an unavailable result after failure, non-target drift, lost host reply, pause during checks, repetition, cycles, regression, inconclusive checks, exact exhaustion and fresh approval. The first regression test returned inconclusive on contradictory results. The loop now records the regression while the underlying verdict stays contested.
+- S7.2. A second failed assertion in the same suite used to exhaust the repetition limit even when the failing test changed. Reproduced with a three-turn run and a threshold of two. Compared failed test positions without forwarding test messages (73f8e74). Reordering tests can affect this signal.
+- S5.5 and S8. Injecting loss of acknowledgement immediately after completion produced a verified mission with an inspection stop. Bound the check IDs and stop to the same transaction as completion (9f19671). The stored status retains the verified decision. The fixture cannot dispatch again.
+- Used the installed CLI on the Tak checkout to check repair-policy, repair-focus and repair-loop against the scoped development inputs. Reopened 3/3 verified, receipt `003e4cc0-0f9a-4d1d-abc7-bce4347f2a9d`. The developer edited Tak. The two native agents received only synthetic booking work.
+
+### Installed host trials and recovery (S7–S9)
+
+Used separate temporary projects. Each had four scoped boundary checks (inclusive opening, exclusive closing, positive duration, adjacent reservations) and a fifth check for valid bookings across all sources. Changed only comparison operators. Ran the checks before dispatch and compared exact final files.
+
+1. Approved four turns with a repetition threshold of two. An external Node preload exited the Tak process after the first replacement and before saving the receipt. Reopened the mission, checked the changed file and backup, observed a refused replay, confirmed reconciliation and reran all five checks. The first operation has operator inspection in place of a host receipt.
+2. Approved two turns with threshold two. One approval covered both edits and ten checks. At exhaustion the run showed 2/2 spent and three cumulative dispatches. The remaining boundary still failed.
+3. Approved a new 1/1 allowance. Verified five passes, four distinct targets across four dispatches and a cumulative count of four. Checked the preservation result on every completed suite. The operator supplied approvals and inspection through a terminal harness. Other stop conditions were forced with controlled hosts.
+
+| Host | Final installed trial receipt |
+|---|---|
+| Claude Code 2.1.358 via aclaude | `d55f8b67-fb6c-4299-892b-c0cc27a50421` |
+| Codex CLI 0.177.4 | `0937be9c-36e4-4c07-9b2b-473f252a04c1` |
+
+Reran both trials after the review fixes. Reading separate evidence and attempt snapshots during active checks initially encountered pending results and a newer check ID. After both processes exited, each project had 25 settled checks, including five passing preservation checks. The filesystem and SQLite still require separate recovery after interruption.
+
+`TMPDIR=/dev/shm taskset -c 0-1 npm run quality` passed locally with type checking, 234 tests across 50 files, build and installed CLI smoke. These trials cover the scoped TypeScript and Vitest workflow. No plugin, publication, elapsed-time guarantee or comparative performance claim.

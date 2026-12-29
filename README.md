@@ -203,6 +203,23 @@ tk mission status "$id"
 - Each check must cover at least one target and the checks together must cover all of them. A named directory covers its descendants. Other scoped inputs, including sibling files, stay local and are checked for drift. Include relevant configuration and dependency inputs in your scopes.
 - One approval covers one native turn and all listed checks. Claude Code uses one Edit per source. Codex may group updates. Tak requires every requested file to change and rejects unexpected files. A failed or inconclusive check leaves the installed changes for review. A successful model reply alone cannot close the mission.
 
+### Run a bounded repair
+
+Keep `work` for a single turn. To let Tak choose successive targets, confirm either editable form above. Run `mission check` for **every** criterion. Resolve unknown or conflicting results first. Use a separate criterion per defect with the narrowest accurate scope. For example, `files:src/start.ts` selects just the start boundary. A scope covering both files requires a change to both.
+
+```sh
+tk mission repair "$id" codex 4 2  # or claude
+tk mission status "$id"
+tk mission attempts "$id"
+tk mission evidence "$id"
+```
+
+Review the executable, goal, sources, target mapping, checks and limits before typing `repair`. The first number authorizes 1–8 turns including the first. The second is the consecutive repetition threshold, from 1 through the first number. Use a trusted, exclusive workspace. Each round can spend host quota and run **all** approved tests, including generated code, with local permissions.
+
+Tak sends the first failing criterion's target sources, the mission context, the failure category, up to 32 failed test positions and the previous round's changed paths and digests. It checks for a repeated workspace state and counts consecutive failures of the same target with the same reason and failing test positions. Positions assume stable test order. A passing check that fails stops the run for inspection. Changes stay on disk.
+
+Inspect `status.repair` for the latest run's `used`, `max`, `repeat`, `reason` and the mission's cumulative repair `total`. Unknown dispatches count. Only a current completion receipt proves success. Use `tk mission pause "$id" HEAD` from a second terminal with the current head to request a stop. An in-flight local check may finish. After interruption, inspect attempts and follow the recovery steps below. A recorded `continue` describes the last round's decision. Reopening never starts another turn. Recheck missing evidence and approve a fresh run to extend the budget.
+
 ### Inspect an interrupted replacement
 
 Use an exclusive workspace on one filesystem supporting hard links. File replacements and SQLite cannot commit as one atomic operation. Tak stages all files first. On a detected installation error it tries to restore originals where its replacement is still intact. A crash or competing writer can leave a partial change or a private `.tak-edit-<operation>` directory. Do not commit that directory.
