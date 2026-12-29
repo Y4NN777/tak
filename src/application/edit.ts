@@ -20,16 +20,17 @@ export function prepareEdit(k: Knowledge, v: Verification, id: string, requested
   const tests = criteria.map(c => {
     if (c.check.kind !== "vitest" || !c.evidenceScope.startsWith("files:")) throw Error("UNSCOPED_CHECK");
     const paths = c.evidenceScope.slice(6).split(",");
-    if (!paths.some(p => files.includes(p))) throw Error("UNSCOPED_CHECK");
+    const targets = files.filter(file => paths.some(p => file === p || file.startsWith(p+"/")));
+    if (!targets.length || paths.includes(".")) throw Error("UNSCOPED_CHECK");
+    for (const target of targets) covered.add(target);
     for (const path of paths) {
-      if (files.includes(path)) covered.add(path);
-      else inputs.add(path);
+      if (!files.includes(path)) inputs.add(path);
     }
     inputs.add(c.check.file);
     return { id:c.id!, method:c.method, path:c.check.file };
   });
   if (covered.size !== files.length) throw Error("UNSCOPED_CHECK");
-  const measure = () => m.measure(root, "files:" + [...inputs].join(","));
+  const measure = () => m.measure(root, "files:" + [...inputs].join(","), undefined, files);
   const identity = measure();
   if (!identity) throw Error("UNSCOPED_CHECK");
   const workspace = batch(root,files);
