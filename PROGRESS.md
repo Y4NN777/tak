@@ -703,3 +703,5 @@ Built the test marketplace with `node scripts/plugin.mjs claude NEW_DIRECTORY`. 
 A separate profile disabled the installed plugin before startup. The prompt produced neither the marker nor a registered session or observations. The subsequent change was skill guidance only. An early harness read head at the wrong level and was rerun using status. Review found that the host suggested sending shell output into chat. After the instruction change the same skill requested a separate terminal. Guidance cannot enforce client behavior.
 
 Focused tests failed first for the absent builder, event file, explicit invocation guard and operator guidance. The local Tak development mission verified tests/interactive.test.ts and tests/plugin.test.ts again on f31c1a9. No live marketplace publication or persistent client configuration.
+
+The first full suite exposed an intermittent EPIPE writing unused input to an already exited shell in the routing test. Removed that artificial write and exercised a spaced executable path. The actual hook input contract is tested separately in hook-cli.

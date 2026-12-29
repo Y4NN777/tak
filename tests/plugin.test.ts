@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { symlinkSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -36,14 +36,16 @@ it("routes Claude events through an explicit executable across spaces or stays s
     execFileSync(process.execPath,["scripts/plugin.mjs","claude",out]);
     const { hooks } = JSON.parse(readFileSync(join(out,"plugins/tak/hooks/hooks.json"),"utf8"));
     expect(Object.keys(hooks)).toEqual(["SessionStart","UserPromptSubmit","Stop","SessionEnd"]);
-    for (const [event,group] of Object.entries<any>(hooks)) {
+    const cli = join(dir,"Tak CLI");
+    symlinkSync("/bin/echo", cli);
+    for (const group of Object.values<any>(hooks)) {
       const {command} = group[0].hooks[0];
       const run = (TAK_CLI:string) => execFileSync("/bin/sh",["-c",command],{
-        cwd:dir,env:{TAK_CLI},input:event,encoding:"utf8",
+        cwd:dir,env:{TAK_CLI},encoding:"utf8",
       });
       expect(run("tk")).toBe("");
       expect(run("")).toBe("");
-      expect(run("/bin/echo")).toBe("hook claude\n");
+      expect(run(cli)).toBe("hook claude\n");
     }
   } finally { rmSync(dir,{recursive:true}); }
 });
