@@ -36,7 +36,7 @@ export function propose(k: Knowledge, observations: Observations, id: string, ca
       target: target.id, condition: target.condition, context,
     });
     if (Buffer.byteLength(prompt) > 65536) throw Error("INSUFFICIENT_CONTEXT");
-    return { id, cause, session, head: view.head, revision: view.intentRevision, mandate: view.mandate,
+    return { id, cause, event: stop.eventId, session, head: view.head, revision: view.intentRevision, mandate: view.mandate,
       assessment: view.fingerprint, missing, target: target.id!, action: view.next, prompt, style,
       signature: signature(view)! };
   });

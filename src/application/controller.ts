@@ -73,7 +73,7 @@ export class Controller {
     const { plan } = review;
     return this.k.missions.change({ id, head: plan.head }, randomUUID(), ["automatic", authorization], m => {
       if (digest(proposal()) !== authorization) throw Error("STALE_APPROVAL");
-      m.grant = { authorization, recipient, head: m.head + 1, mandate: plan.mandate,
+      m.grant = { initial: cause, authorization, recipient, head: m.head + 1, mandate: plan.mandate,
         session: plan.session, limit: review.ceiling, repeat };
     });
   }
@@ -86,6 +86,8 @@ export class Controller {
     const { plan, recipient } = review;
     if (grant.head !== m.head || plan.session !== grant.session || recipient !== grant.recipient ||
         plan.mandate !== grant.mandate || plan.style !== "brief") throw Error("REAUTHORIZE");
+    const previous = m.attempts?.filter(a => a.grant === grant.authorization && a.status !== "not-sent").at(-1);
+    if (previous ? previous.event !== plan.event : grant.initial !== plan.cause) throw Error("UNRELATED_STOP");
     if (limits.used >= grant.limit) throw Error("BUDGET_EXHAUSTED");
   }
 

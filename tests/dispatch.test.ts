@@ -68,8 +68,8 @@ it("S7.1 authorizes a finite session budget once and requires explicit extension
     await c.authorize(f.id, trigger, 2, 4, approve);
     await c.send(f.id, trigger, noPrompt);
     const reopened = controller(other);
-    await reopened.send(f.id, await f.stop(), noPrompt);
-    const third = await f.stop();
+    await reopened.send(f.id, await f.stop(c.history(f.id).at(-1)!.event), noPrompt);
+    const third = await f.stop(c.history(f.id).at(-1)!.event);
     await expect(reopened.send(f.id, third, noPrompt)).rejects.toThrow("BUDGET_EXHAUSTED");
     expect(other.control.status(f.id).continuation).toMatchObject({ used: 2, limit: 2, reason: "budget-exhausted" });
     await reopened.authorize(f.id, third, 1, 4, approve);
@@ -85,8 +85,8 @@ it("S7.2 stops equivalent retries but admits a materially changed failing input"
     const first = await f.stop();
     await c.authorize(f.id, first, 4, 2, approve);
     await c.send(f.id, first, approve);
-    await c.send(f.id, await f.stop(), approve);
-    const third = await f.stop();
+    await c.send(f.id, await f.stop(c.history(f.id).at(-1)!.event), approve);
+    const third = await f.stop(c.history(f.id).at(-1)!.event);
     await expect(c.send(f.id, third, approve)).rejects.toThrow("REPETITION_LIMIT");
     expect(f.local.control.status(f.id).continuation.reason).toBe("repetition-limit");
     const { writeFileSync } = await import("node:fs");
@@ -157,5 +157,20 @@ it("does not certify completion with an unresolved external turn", async () => {
     expect(() => v.complete(f.id, view.fingerprint)).toThrow("UNRESOLVED_TURN");
     expect(view.next).toBe("reconcile");
     expect(view.history).toEqual([]);
+  } finally { f.close(); }
+});
+
+it("restricts automatic authority to the reviewed stop and its actual host successors", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local);
+    const initial = await f.stop();
+    await c.authorize(f.id, initial, 4, 4, approve);
+    await c.send(f.id, initial, approve);
+    await expect(c.send(f.id, await f.stop(), approve)).rejects.toThrow("UNRELATED_STOP");
+    expect(c.history(f.id)).toHaveLength(1);
+    const fromHost = c.history(f.id)[0]!.event!;
+    await c.send(f.id, await f.stop(fromHost), approve);
+    expect(c.history(f.id)).toHaveLength(2);
   } finally { f.close(); }
 });

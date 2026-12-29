@@ -19,6 +19,7 @@ export interface Attempt {
 }
 
 export interface Grant {
+  initial: string;
   authorization: string;
   session: string;
   recipient: string;
