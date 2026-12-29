@@ -20,6 +20,7 @@ export type Rule = z.output<typeof ruleSchema>;
 export interface Decision {
   id: string;
   source: string;
+  sourceRevision: number;
   mission: string;
   revision: number;
   status: "candidate" | "confirmed" | "revoked" | "rejected";
