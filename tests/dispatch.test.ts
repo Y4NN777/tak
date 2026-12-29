@@ -213,3 +213,28 @@ it("treats a replayed host terminal receipt as uncertain instead of a new succes
     expect(c.history(f.id)[0]?.status).toBe("unknown");
   } finally { f.close(); }
 });
+
+it("a pause committed between reservation and launch prevents the send and spends no slot", async () => {
+  const f = await fixture();
+  const other = openLocal(f.home, f.dir);
+  try {
+    let starts = 0;
+    const c = controller(f.local, fake(async () => { starts++; return { status: "unknown" }; }));
+    const cause = await f.stop();
+    await c.authorize(f.id, cause, 1, 2, approve);
+    const original = f.m.store.write.bind(f.m.store);
+    let paused = false;
+    f.m.store.write = (...args) => {
+      const receipt = original(...args);
+      if (!paused && c.history(f.id).length) {
+        paused = true;
+        other.control.transition(other.missions.inspect(f.id), "pause");
+      }
+      return receipt;
+    };
+    await expect(c.send(f.id, cause, approve)).rejects.toThrow("DISABLED");
+    expect(starts).toBe(0);
+    expect(c.history(f.id)[0]?.status).toBe("not-sent");
+    expect(other.control.status(f.id).continuation.used).toBe(0);
+  } finally { other.close(); f.close(); }
+});
