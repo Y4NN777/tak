@@ -36,7 +36,7 @@ export interface Grant {
 
 export function usage(attempts: Attempt[] = [], grant?: Grant, signature?: string | null) {
   const used = attempts.filter(a => a.grant && a.status !== "not-sent").length;
-  const equivalent = attempts.filter(a => a.signature === signature && a.status === "finished").length;
+  const equivalent = attempts.filter(a => a.signature === signature && (a.status === "finished" || a.status === "failed")).length;
   const repeat = grant?.repeat ?? 2;
   const reason = attempts.some(a => a.status === "unknown") ? "unresolved-turn" :
     grant && used >= grant.limit ? "budget-exhausted" : equivalent >= repeat ? "repetition-limit" : null;

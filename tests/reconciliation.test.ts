@@ -64,3 +64,22 @@ it("S8.2 blocks outgoing context and invalidates saved packets during uncertaint
     expect(f.local.control.payload(f.id, "local").instruction).toBeNull();
   } finally { f.close(); }
 });
+
+it("S7.2 counts inspected failures towards the equivalent retry limit", async () => {
+  const f = await fixture();
+  try {
+    let calls = 0;
+    const c = new Controller(f.local.knowledge, f.local.observations, {
+      interruptible: false, refresh: async () => "fixture",
+      async start() { calls++; return { status: "unknown" }; },
+    });
+    for (let i = 0; i < 2; i++) {
+      await c.send(f.id, await f.stop(), approve);
+      const { operation, session } = c.history(f.id)[i]!;
+      await c.reconcile(f.id, { operation, session, outcome: "failed", reference: "check-" + i }, approve);
+    }
+    expect(f.local.control.status(f.id).continuation.reason).toBe("repetition-limit");
+    await expect(c.send(f.id, await f.stop(), approve)).rejects.toThrow("REPETITION_LIMIT");
+    expect(calls).toBe(2);
+  } finally { f.close(); }
+});
