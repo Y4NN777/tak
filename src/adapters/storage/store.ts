@@ -1,3 +1,4 @@
+import type { Evidence } from "../../domain/verification.js";
 import type { Decision, Source } from "../../domain/rules.js";
 import type Database from "better-sqlite3";
 import { createHash } from "node:crypto";
@@ -28,6 +29,24 @@ export class SqliteStore implements Store {
       WHERE owner=excluded.owner AND project=excluded.project
     `).run(id, owner, project, JSON.stringify(state));
     if (!result.changes) throw Error("UNAUTHORIZED");
+  }
+
+  evidence(mission: string) {
+    const rows = this.db.prepare("SELECT data FROM evidence WHERE mission=? ORDER BY rowid").pluck().all(mission) as string[];
+    return rows.map(row => JSON.parse(row) as Evidence);
+  }
+
+  attach(item: Evidence) {
+    if (!this.db.inTransaction) throw Error("TRANSACTION_REQUIRED");
+    this.db.prepare("INSERT INTO evidence(id,mission,data) VALUES(?,?,?)").run(item.id, item.mission, JSON.stringify(item));
+  }
+
+  finishCheck(item: Evidence) {
+    if (!this.db.inTransaction) throw Error("TRANSACTION_REQUIRED");
+    const update = this.db.prepare(`
+      UPDATE evidence SET data=? WHERE id=? AND mission=? AND json_extract(data,'$.reason')='check-started'
+    `).run(JSON.stringify(item), item.id, item.mission);
+    if (!update.changes) throw Error("UNKNOWN_CHECK");
   }
 
   sources(mission: string): Source[] {

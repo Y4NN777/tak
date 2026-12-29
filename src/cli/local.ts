@@ -1,3 +1,6 @@
+import { identity } from "../adapters/identity.js";
+import { runVitest } from "../adapters/check.js";
+import { Verification } from "../application/verification.js";
 import { alignment } from "../application/alignment.js";
 import { Observations } from "../application/observations.js";
 import { SqliteObservations } from "../adapters/storage/observations.js";
@@ -30,13 +33,14 @@ export function openLocal(
     const migrations = import.meta.url.endsWith(".ts") ? "../../migrations/" : "../../../migrations/";
     applyMigrations(db, fileURLToPath(new URL(migrations, import.meta.url)));
     const owner = `uid:${stat.uid}`;
-    const missions = new Missions(new SqliteStore(db), owner, project);
+    const missions = new Missions(new SqliteStore(db), owner, project, identity);
     const knowledge = new Knowledge(missions);
     const control = new Control(knowledge);
     const contexts = new Contexts(knowledge, new SqliteJournal(db));
     const observations = new Observations(knowledge, contexts, new SqliteObservations(db));
     return {
       missions, knowledge, control,
+      verification: new Verification(knowledge, runVitest),
       contexts, observations,
       alignment: (mission: string, id: string) => alignment(knowledge, observations, mission, id),
       list: () => db.prepare("SELECT id FROM missions WHERE owner=? AND project=? ORDER BY rowid")

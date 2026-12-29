@@ -12,7 +12,8 @@ export function digest(value: unknown) {
 // Construct only with a trusted operator boundary. Host operations never get this interface.
 export class Missions {
   readonly scope: Boundary;
-  constructor(readonly store: Store, owner: string, project: string) {
+  constructor(readonly store: Store, owner: string, project: string,
+    readonly measure: (root: string, scope: string, test?: string) => string | null = () => null) {
     this.scope = { owner: text.parse(owner), project: text.parse(project) };
   }
 

@@ -219,3 +219,30 @@ Reviewed 9146541 against develop. Gate edits for five reproduced findings, with 
 - npm ci passed. Under local disk load, npm run quality first hit the five-second limit in observed and preparation tests. A focused rerun with a longer diagnostic timeout exposed the multi-edit assertion before its fix. At 04ef41b, `TMPDIR=/dev/shm npm run quality` passed with unchanged test timeouts, 85 tests in 18 files, typecheck, compilation and installed package smoke. No separate lint script.
 - Installed the npm pack archive in an isolated prefix. In a temporary fixture, used mission create, propose, confirm, link, capture, discover, decide, observe and align in separate CLI processes. No active rule before confirmation. A changed signature produced an observed warning and missing-action gap, the later matching event cleared that gap and interception remained false. The internal change produced no warning.
 - Used the earlier installed CLI to confirm a separate authorized IL-05 mission, link a session, capture progress at 9146541 and prepare a local context. The new CLI migrated the state and returned the identical context. Imported the actual src/domain/rules.ts snapshots at 369f40b and 298ee35 twice, yielding one observation. The report correctly exposed missing-action and partial-api. This trial had no API preservation rule and cannot demonstrate a positive drift finding. No global rule was added.
+
+## IL-06 proof-driven verification — 2026-12-29
+
+[PR #14](https://github.com/Y4NN777/tak/pull/14) from develop cad6798. Each code commit passed TypeScript compilation and focused Vitest checks, including incremental builds. Added migration 007 without changing previous migrations or dependencies.
+
+- S5.1 — 44992a0 and 99d6a35. tests/verdicts.test.ts first lacked the domain module. tests/verification.test.ts initially lacked judge. The operator can use a named Vitest file or an explicitly human method. Unsupported labels stay unknown. Rejected wrong-method, denied and stale judgments.
+- S5.2–S5.3 — 481ea96, feaaa88, 9d6cb83 and d1daa09. The new identity, check and verification tests first failed on missing modules. Exercised dirty and added files, missing inputs, edits during review and execution, prior mandates, current contradictions and restart. The real Vitest 5.1.2 runner on three isolated files returned pass/all-passed (exit 0), fail/assertion (exit 1) and unavailable/missing-dependency (exit 1) after review. No host assertion is imported as proof.
+- S5.4 — 4529af9. The closure fixture first lacked complete. Two passing checks, one failure, one missing judgment and a positive agent message could not close the mission. Fresh evidence after correction and an authorized judgment enabled closure. A changed input invalidated the reviewed fingerprint. A later edit made the stored receipt historical.
+- S5.5 — 9c632eb and 96b2c1e. Status initially ignored verified results and CLI evidence returned INVALID_INPUT. The context now preserves satisfied criteria and distinguishes fixes from missing checks, judgments and contested results. Noninteractive checks and judgments are denied.
+
+### Pre-Landing Review and EDGE-CASE AUDIT (inline)
+
+Reviewed 96b2c1e against develop. Gate edits for three reproduced findings, each with a regression in its own fix. No independent external model review.
+
+| Location before review | Observed failure | Fix |
+|---|---|---|
+| domain/verification.ts L12 | Pass followed by unavailable still yielded satisfied. | 461a7b4 withdraws stale success without hiding contradictory outcomes. |
+| application/verification.ts L88 | A second SQLite connection committed completion during a rerun. | 789e62e reserves an unavailable result before execution, releases the transaction and finalizes the same record. |
+| adapters/check.ts L23 | An import failure with zero tests lost its dependency category. | bc61d96 recognizes missing modules and rejects contradictory pending or snapshot coverage. |
+
+### Verification with Tak
+
+At d1daa09 on Linux, Node 24.21.0 and npm 11.19.0, npm ci and `TMPDIR=/dev/shm npm run quality` passed (99 tests in 22 files, typecheck, build and installed package smoke). No separate lint script.
+
+Confirmed a dedicated local mission using the previous CLI. Installed the new npm pack archive in an isolated prefix. The operator approved the local Vitest checks for tests/verdicts.test.ts, tests/identity.test.ts and tests/verification.test.ts. Each exited 0. Scope included src, tests, migrations, both package manifests and tsconfig.json. The installed CLI moved from 0/3 to 3/3, accepted the current fingerprint and returned the same verified completion after restart. This receipt covers those checks only. PR review and CI are separate.
+
+The reference path assumes trusted local project code, a trusted operator and explicit scope. Hashes sample files before and after execution and on assessment. They cannot freeze the filesystem, attest undeclared inputs or establish remote CI identity. No automatic continuation or live host calls.

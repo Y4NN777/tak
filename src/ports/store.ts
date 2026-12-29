@@ -1,3 +1,4 @@
+import type { Evidence } from "../domain/verification.js";
 import type { Decision, Source } from "../domain/rules.js";
 export interface Boundary {
   owner: string;
@@ -13,6 +14,9 @@ export interface Receipt {
 }
 
 export interface Store {
+  evidence(mission: string): Evidence[];
+  attach(item: Evidence): void;
+  finishCheck(item: Evidence): void;
   snapshot<T>(read: () => T): T;
   sources(mission: string): Source[];
   decisions(scope: Boundary, mission: string): Decision[];
