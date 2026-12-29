@@ -51,12 +51,40 @@ Run `tk mission context ID 8192` to preview the confirmed local mandate. The byt
 
 Use `mission list` to find local IDs. Propose again to edit or replace a goal, retaining IDs for existing criteria. Only a reviewed confirmation activates the revision. The operator types the requested phrase in a terminal after reviewing the exact change. No human approval commands are exposed to the host socket. This relies on a trusted terminal and OS account. It cannot isolate hostile processes running as that user.
 
-- Use `mission pause|resume|disable|enable|cancel ID HEAD` to control assistance. Cancel ends local assistance. Host interruption, evidence collection and automatic dispatch remain unavailable.
+- Use `mission pause|resume|disable|enable|cancel ID HEAD` to control assistance. Cancel ends local assistance. Host interruption and automatic dispatch remain unavailable.
 - Pipe a JSON source such as `{"origin":"correction","content":"Preserve the public API in this project"}` to `mission capture ID HEAD`. Use `mission discover ID HEAD SOURCE_ID` for a local suggestion. Review the source, candidate and conflicts with `mission inspect ID [subject]`. The local interpreter recognizes a limited set of API phrases and otherwise preserves text for editing. Treat suggestions as untrusted.
 - Pipe a complete rule such as `{"key":"api.signature","value":"preserve","scope":"mission"}` to `mission edit ID HEAD DECISION_ID`. A named exception can set `subject` and `supersedes` to a function name and an existing decision ID respectively. Review and authorize with `mission decide ID HEAD DECISION_ID`, or reject a candidate or revoke a decision with `mission revoke ID HEAD DECISION_ID` in its originating mission. Project and profile scopes require explicit confirmation.
 - Mark sensitive sources with `"restricted":true` at capture. Only a placeholder is retained. Keep secrets out of ordinary requests, rules, labels and goals. Transmission requires explicit terminal approval. `mission forget ID HEAD SOURCE_ID` removes the source content, dependent decisions and affected local context payloads. Independently entered text, copies in backups and external host histories are outside this operation.
 
 To allow a host to inspect one mission, start `tk ipc serve --socket PATH --mission ID` and review the interactive grant. The private file `PATH.grant` holds a temporary credential. Supply it only to the intended local client. A newline-terminated request with schemaVersion 1, command `mission.inspect`, mission ID in `mission` and credential in `token` returns only state, enabled and head. The grant expires with the server. Normal shutdown removes the file. Without this option only `hosts.list` is available.
+
+## Verify a mission
+
+Choose a verification method and relevant files when proposing a criterion. For example, use these entries in the goal's `criteria` array.
+
+```json
+[
+  {"condition":"Public API regression passes","method":"vitest tests/api.test.ts","evidenceScope":"files:src,tests,package.json,package-lock.json"},
+  {"condition":"The guide is clear to a new contributor","method":"human","evidenceScope":"files:README.md"}
+]
+```
+
+The first method runs the project's installed Vitest on one named file. The second requires an operator judgment. Other method labels, including free-form shell commands, stay unknown. Review and confirm a revised goal to change a method.
+
+```sh
+tk mission evidence "$id"
+tk mission check "$id" '<automated criterion UUID>'
+tk mission judge "$id" '<human criterion UUID>' pass
+tk mission status "$id"
+tk mission evidence "$id"
+tk mission complete "$id" '<latest assessment fingerprint>'
+```
+
+Each check requires approval in a trusted terminal. Review the exact project, criterion and scope. Only authorize trusted projects. Vitest executes project code, configuration and dependencies with your local permissions. The runner has a 90-second deadline. Tak accepts a complete successful report for the requested file, records assertion failures separately and treats missing dependencies, skipped tests and inconclusive reports as unavailable. Use `judge` with `pass` or `fail` only for a human method. A progress note or agent message cannot satisfy a criterion.
+
+- Include every relevant input, configuration and lockfile in the comma-separated project-relative scope. Tak always includes the named test. The default scope covers the workspace except `.git` and `node_modules`. Keep `TAK_HOME` outside the scope. Missing paths, symlinks, nonregular files or a scan above 4,096 entries or 32 MiB make the identity unavailable. The snapshot covers file contents, paths and modes, including uncommitted edits. It cannot attest external services or prevent concurrent file changes.
+- `evidence` lists historical results and each criterion's current evidence IDs. A failed criterion calls for correction. An unknown one calls for a check, a method or human judgment. Incompatible current results remain contested until resolved by a reviewed revision or changed inputs and fresh evidence. A new unavailable run withdraws a prior pass. After an interrupted check the operator can start a fresh check after 95 seconds.
+- When every criterion is satisfied, use the latest fingerprint to record completion. Tak rechecks the current assessment inside the mission transaction. A later relevant edit moves the receipt out of current status while preserving history. `mission context` separates pending actions from criteria to preserve. No next action runs automatically.
 
 ## Check a public contract
 
@@ -85,7 +113,7 @@ A supplied snapshot can show a changed signature even when the action is missing
 
 ## Prepare and review an instruction
 
-To report work, pipe a source such as `{"origin":"progress","content":"{\"revision\":\"r4\",\"summary\":\"Tests pending\"}"}` to `tk mission capture ID HEAD`. The latest report is an unverified observation. A restricted latest report leaves a gap. Tak keeps the criteria pending.
+To report work, pipe a source such as `{"origin":"progress","content":"{\"revision\":\"r4\",\"summary\":\"Tests pending\"}"}` to `tk mission capture ID HEAD`. The latest report is an unverified observation. A restricted latest report leaves a gap. Only the evidence assessment can satisfy a criterion.
 
 ```sh
 printf '%s' '{"recipient":"local-operator","support":"configured","formats":["json","markdown","toon"],"tokenizer":"o200k_base","maxTokens":4096}' |
