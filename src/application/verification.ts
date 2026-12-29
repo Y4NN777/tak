@@ -55,6 +55,15 @@ export class Verification {
       { outcome: "unavailable", reason: "artifact-changed" });
   }
 
+  async judge(id: string, criterion: string, outcome: string, approve: Approve) {
+    if (outcome !== "pass" && outcome !== "fail") throw Error("INVALID_JUDGMENT");
+    const target = this.target(id, criterion);
+    if (target.item.check.kind !== "human") throw Error("METHOD_MISMATCH");
+    if (!target.item.artifact) throw Error("ARTIFACT_UNAVAILABLE");
+    await approve("judge " + outcome, target);
+    return this.record(target, "human", { outcome, reason: "operator-judgment" });
+  }
+
   private record(target: ReturnType<Verification["target"]>, source: Evidence["source"], result: Result) {
     const { mission, intentRevision, mandate, item, owner } = target;
     const entry: Evidence = { ...result, id: randomUUID(), mission, intentRevision, mandate, source,
@@ -63,6 +72,9 @@ export class Verification {
     const m = this.k.missions;
     m.store.write(m.scope, entry.id, ["evidence", entry], () => {
       const { head } = m.read(mission);
+      if (source === "human" && digest(target) !== digest(this.target(mission, entry.criterion))) {
+        throw Error("STALE_APPROVAL");
+      }
       m.store.attach(entry);
       return { id: mission, head };
     });

@@ -52,3 +52,20 @@ it("S5.2–S5.3 records attributed checks, tracks dirty inputs and retains contr
     await expect(v.check(ref.id, id(3), async () => {})).rejects.toThrow("METHOD");
   } finally { close(); }
 });
+
+it("S5.1/S5.4 only accepts an explicit judgment for the reviewed subjective criterion", async () => {
+  const { local, ref, id, write, close } = fixture();
+  const v = local.verification;
+  try {
+    await expect(v.judge(ref.id, id(0), "pass", async () => {})).rejects.toThrow("METHOD");
+    await expect(v.judge(ref.id, id(3), "pass", async () => write("docs", "B"))).rejects.toThrow("STALE");
+    await expect(v.judge(ref.id, id(3), "pass", async () => { throw Error("DENIED"); })).rejects.toThrow("DENIED");
+    expect(v.inspect(ref.id).evidence).toEqual([]);
+    const receipt = await v.judge(ref.id, id(3), "pass", async (action, details) => {
+      expect(action).toBe("judge pass");
+      expect(details).toMatchObject({ item: { condition: "docs", method: "human" } });
+    });
+    expect(receipt).toMatchObject({ actor: local.missions.scope.owner, source: "human" });
+    expect(v.inspect(ref.id).criteria[3]?.status).toBe("satisfied");
+  } finally { close(); }
+});
