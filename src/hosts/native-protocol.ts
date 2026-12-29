@@ -7,7 +7,7 @@ const final = z.object({
   phase: z.literal("final_answer").optional(), text: z.string().trim().min(1),
 });
 
-function claudeEdit(output: string, file: string) {
+function claudeEdit(output: string, files: Set<string>) {
   const frames = output.trim().split("\n").map(line => JSON.parse(line));
   const last = frames.at(-1);
   if (last.subtype !== "success" || last.permission_denials.length ||
@@ -15,7 +15,7 @@ function claudeEdit(output: string, file: string) {
       frames.some(f => f.session_id !== last.session_id)) throw Error();
   const pending = new Set<string>();
   const ids = new Set<string>();
-  let edits = 0;
+  const edits = new Set<string>();
   for (const frame of frames.slice(1,-1)) {
     if (frame.type === "rate_limit_event") continue;
     if (frame.type !== "assistant" && frame.type !== "user") throw Error();
@@ -23,23 +23,29 @@ function claudeEdit(output: string, file: string) {
       if (frame.type === "user") {
         if (part.type !== "tool_result" || part.is_error || !pending.delete(part.tool_use_id)) throw Error();
       } else if (part.type === "tool_use") {
-        if (!["Read","Edit"].includes(part.name) || part.input.file_path !== file ||
+        if (!["Read","Edit"].includes(part.name) || !files.has(part.input.file_path) ||
             !part.id || ids.has(part.id)) throw Error();
-        if (part.name === "Edit") edits++;
+        if (part.name === "Edit") {
+          if (edits.has(part.input.file_path)) throw Error();
+          edits.add(part.input.file_path);
+        }
         ids.add(part.id);
         pending.add(part.id);
       } else if (!["text","thinking","redacted_thinking"].includes(part.type)) throw Error();
     }
   }
-  if (pending.size || edits !== 1) throw Error();
+  if (pending.size || edits.size !== files.size) throw Error();
   return JSON.stringify(last);
 }
 
 // Never include untrusted host output in parse errors.
-export function receive(agent: Agent, output: string, file?: string): NativeReceipt {
+export function receive(agent: Agent, output: string, file?: string | string[]): NativeReceipt {
   try {
+    const paths = typeof file === "string" ? [file] : file;
+    const files = new Set(paths);
+    if (paths && (!files.size || files.size !== paths.length)) throw Error();
     if (agent === "claude") {
-      const result = parseTerminal(file ? claudeEdit(output, file) : output, "native");
+      const result = parseTerminal(file ? claudeEdit(output, files) : output, "native");
       if (!result.result.trim()) throw Error();
       return { session: result.session_id, event: result.uuid, response: result.result };
     }
@@ -48,16 +54,23 @@ export function receive(agent: Agent, output: string, file?: string): NativeRece
         frames.at(-1).type !== "turn.completed") throw Error();
     const session = z.uuid().parse(frames[0].thread_id);
     let receipt: NativeReceipt | undefined;
-    let edit: string | undefined;
-    let changed = false;
+    const pending = new Map<string,string>();
+    const ids = new Set<string>();
     for (const frame of frames.slice(2, -1)) {
       if (receipt) throw Error();
       if (file && frame.item.type === "file_change") {
-        const { id, status, changes } = frame.item;
-        if (changed || changes.length !== 1 || changes[0].path !== file || changes[0].kind !== "update") throw Error();
-        if (frame.type === "item.started" && status === "in_progress" && !edit) edit = z.string().min(1).parse(id);
-        else if (frame.type === "item.completed" && status === "completed" && edit && id === edit) changed = true;
-        else throw Error();
+        const { id, status, changes } = z.object({
+          id:z.string().min(1), status:z.string(),
+          changes:z.array(z.object({path:z.string(),kind:z.literal("update")})).min(1).max(8),
+        }).parse(frame.item);
+        const key = JSON.stringify(changes.map(c => c.path).sort());
+        if (frame.type === "item.started" && status === "in_progress" && !ids.has(id)) {
+          for (const change of changes) if (!files.delete(change.path)) throw Error();
+          pending.set(id,key);
+          ids.add(id);
+        } else if (frame.type === "item.completed" && status === "completed" && pending.get(id) === key) {
+          pending.delete(id);
+        } else throw Error();
         continue;
       }
       if (frame.type !== "item.completed") throw Error();
@@ -66,7 +79,7 @@ export function receive(agent: Agent, output: string, file?: string): NativeRece
       const message = final.parse(item);
       receipt = { session, event: session + ":" + message.id, response: message.text };
     }
-    if (!receipt || (file && !changed)) throw Error();
+    if (!receipt || pending.size || files.size) throw Error();
     return receipt;
   } catch { throw Error("INVALID_NATIVE_RECEIPT"); }
 }

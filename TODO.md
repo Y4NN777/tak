@@ -19,5 +19,6 @@ Status: IL-01 verified on Linux with Claude Code 2.1.358 (I1). IL-02 implementat
 | P0-A | [Native CLI integration](docs/SPEC.md#p0-a--native-cli-integration) | IL-10 | Verified on Linux |
 | P0-B | [Bounded tool use](docs/SPEC.md#p0-b--bounded-tool-use) | P0-A | Verified on Linux |
 | P0-C | [Interactive Claude Code and Codex sessions](docs/SPEC.md#p0-c--interactive-claude-code-and-codex-sessions) | P0-A | Verified on Linux |
+| P0-D | [Coordinated multi-file correction](docs/SPEC.md#p0-d--coordinated-multi-file-correction) | P0-B | Verified on Linux |
 
 The initial implementation queue is complete for the documented reference path. Promotion to main and distribution are separate decisions.

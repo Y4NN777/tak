@@ -13,7 +13,7 @@ export function digest(value: unknown) {
 export class Missions {
   readonly scope: Boundary;
   constructor(readonly store: Store, owner: string, project: string,
-    readonly measure: (root: string, scope: string, test?: string) => string | null = () => null) {
+    readonly measure: (root: string, scope: string, test?: string, editing?: readonly string[]) => string | null = () => null) {
     this.scope = { owner: text.parse(owner), project: text.parse(project) };
   }
 

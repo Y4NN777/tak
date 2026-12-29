@@ -320,3 +320,7 @@ Extend P0-A and S5–S8 to one authorized correction of a named source file afte
 ### P0-C — Interactive Claude Code and Codex sessions
 
 Extend P0-A, S1.6, S3, S4.3 and S7–S8 to project-local hooks. Discover a session without sharing mission data. Require explicit approval for the exact host, project, session and mandate. Deliver current context on user submission and correlate stops without importing transcripts or granting execution authority. Avoid repeating unchanged intent after a matched turn. Withhold stale or unauthorized context and support detachment, expiry and safe restart. Verify two interactive turns per host and retain the manual fallback.
+
+### P0-D — Coordinated multi-file correction
+
+Extend P0-B and S5–S8 to one reviewed set of existing sources. Bind every target and check to the confirmed mandate. Accept only an exact, complete set of updates. Preserve unrelated files and detect changed inputs before installation and verification. Keep interrupted work inspectable without blind replay. Demonstrate a coordinated correction with both hosts, a preserved passing criterion, and current verification after reopening.

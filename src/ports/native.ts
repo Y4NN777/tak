@@ -8,5 +8,5 @@ export interface NativeReceipt {
 export interface NativeHost {
   agent: Agent;
   executable: string;
-  start(prompt: string, directory: string, signal: AbortSignal, file?: string): Promise<NativeReceipt>;
+  start(prompt: string, directory: string, signal: AbortSignal, file?: string | string[]): Promise<NativeReceipt>;
 }
