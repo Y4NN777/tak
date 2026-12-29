@@ -12,11 +12,20 @@ const LIVE_COMMAND_TIMEOUT_MS = 90_000;
 const LIVE_PROBE_TIMEOUT_MS = 180_000;
 
 export const claudeResponseSchema = z.object({
-  uuid: z.string().optional(),
   session_id: z.string().min(1),
   result: z.string(),
   is_error: z.boolean().optional(),
 });
+
+export const terminalReceipt = claudeResponseSchema.extend({
+  session_id: z.uuid(), type: z.literal("result"), is_error: z.literal(false), uuid: z.uuid(),
+});
+
+function parseTerminal(output: string, operation: string) {
+  const receipt = terminalReceipt.safeParse(JSON.parse(output));
+  if (!receipt.success) throw Error(operation + " returned an invalid terminal receipt.");
+  return receipt.data;
+}
 
 export type CommandErrorCode =
   | "SPAWN_FAILED"
@@ -386,7 +395,7 @@ export async function runClaudeLiveProbe(
     const workDirectory = await mkdtemp(join(tmpdir(), "tak-claude-probe-"));
     try {
       const token = `TAK_PROBE_${randomUUID().replaceAll("-", "")}`;
-      const first = parseClaudeResponse(
+      const first = parseTerminal(
         (
           await runSuccessful(
             runner,
@@ -407,7 +416,7 @@ export async function runClaudeLiveProbe(
         throw new Error("Claude Code turn probe did not return the expected response.");
       }
 
-      const second = parseClaudeResponse(
+      const second = parseTerminal(
         (
           await runSuccessful(
             runner,
@@ -429,8 +438,7 @@ export async function runClaudeLiveProbe(
       if (second.session_id !== first.session_id || second.result.trim() !== token) {
         throw new Error("Claude Code did not return a matching receipt for the resumed session.");
       }
-      if (!first.uuid?.trim() || !second.uuid?.trim() || first.uuid === second.uuid ||
-          first.is_error !== false || second.is_error !== false) {
+      if (first.uuid === second.uuid) {
         throw Error("Claude Code resume requires distinct successful event receipts.");
       }
 

@@ -95,7 +95,7 @@ describe("host adapters", () => {
       if (!args.includes("--resume")) remembered = prompt.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "";
       return {
         status: 0,
-        stdout: JSON.stringify({ session_id: "probe-session", uuid: crypto.randomUUID(), is_error: false, result: remembered }),
+        stdout: JSON.stringify({ type: "result", session_id: "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa", uuid: crypto.randomUUID(), is_error: false, result: remembered }),
         stderr: "",
         signal: null,
       };
@@ -135,7 +135,7 @@ describe("host adapters", () => {
     expect(remembered).not.toBe("");
     expect(turnCalls[1]?.join(" ")).not.toContain(remembered);
     expect(turnCalls.every((args) => args.includes("--tools") && args.includes("") && args.includes("--safe-mode"))).toBe(true);
-    expect(turnCalls[1]).toContain("probe-session");
+    expect(turnCalls[1]).toContain("aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa");
   });
 
   it("rejects a matching session that can only echo the current prompt", async () => {
@@ -146,7 +146,7 @@ describe("host adapters", () => {
       stdout: args.includes("--help") ? "--print --output-format --resume --tools --safe-mode"
         : args.includes("--version") ? "Claude Code fixture"
         : JSON.stringify({
-            session_id: "same",
+            type: "result", session_id: "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa", is_error: false, uuid: crypto.randomUUID(),
             result: args.at(-1)?.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "unknown",
           }),
     });
@@ -304,7 +304,22 @@ it("I1 does not certify resume from a replay of the first host event", async () 
     return { status: 0, signal: null, stderr: "",
       stdout: args.includes("--help") ? "--print --output-format --resume --tools --safe-mode"
         : args.includes("--version") ? "Claude Code fixture"
-        : JSON.stringify({ session_id: "same", result: token, is_error: false, uuid }) };
+        : JSON.stringify({ type: "result", session_id: "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa", result: token, is_error: false, uuid }) };
   };
   await expect(runClaudeLiveProbe("claude", replay)).rejects.toThrow(/distinct/);
+});
+
+it("I1 rejects a nonterminal or unresumable first response before a second call", async () => {
+  let calls = 0;
+  const invalid: CommandRunner = async (_, args) => {
+    const help = args.includes("--help"), version = args.includes("--version");
+    if (!help && !version) calls++;
+    return { status: 0, signal: null, stderr: "",
+      stdout: help ? "--print --output-format --resume --tools --safe-mode"
+        : version ? "Claude Code fixture"
+        : JSON.stringify({ session_id: "invalid", uuid: "a", is_error: false,
+            result: args.at(-1)?.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "" }) };
+  };
+  await expect(runClaudeLiveProbe("claude", invalid)).rejects.toThrow(/terminal/);
+  expect(calls).toBe(1);
 });
