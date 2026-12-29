@@ -263,10 +263,10 @@ export function parseClaudeResponse(output: string, operation = "Claude Code pro
 }
 
 export async function inspectClaudeCode(
-  executable = "claude",
+  executable = process.env.TAK_CLAUDE_BIN ?? "claude",
   runner: CommandRunner = runCommand,
   signal?: AbortSignal,
-): Promise<HostReport> {
+): Promise<HostReport & { probeMode?: "--safe-mode" | "--bare" }> {
   let versionResult: CommandResult;
   try {
     versionResult = await runSuccessful(
@@ -299,6 +299,8 @@ export async function inspectClaudeCode(
   const jsonOutput = hasOption(help, "--output-format");
   const resume = hasOption(help, "--resume") || hasOption(help, "-r");
   const tools = hasOption(help, "--tools");
+  const probeMode = hasOption(help, "--safe-mode") ? "--safe-mode"
+    : hasOption(help, "--bare") ? "--bare" : undefined;
   const canSubmit = helpResult.status === 0 && print && jsonOutput && tools;
   const canResume = canSubmit && resume;
   const advertisedCapabilities = noHostCapabilities();
@@ -329,6 +331,7 @@ export async function inspectClaudeCode(
           .join(", ") || "none"
       }`,
     ],
+    ...(probeMode ? { probeMode } : {}),
     version,
   };
 }
@@ -362,7 +365,7 @@ export interface ClaudeLiveProbeResult {
 }
 
 export async function runClaudeLiveProbe(
-  executable = "claude",
+  executable = process.env.TAK_CLAUDE_BIN ?? "claude",
   runner: CommandRunner = runCommand,
   signal?: AbortSignal,
 ): Promise<ClaudeLiveProbeResult> {
@@ -377,6 +380,8 @@ export async function runClaudeLiveProbe(
       throw new Error(`Claude Code live probe is blocked: ${report.detail}`);
     }
 
+    if (!report.probeMode) throw new Error("No supported Claude Code isolation mode advertised.");
+    const flags = ["--print", "--output-format", "json", "--tools", "", report.probeMode];
     const workDirectory = await mkdtemp(join(tmpdir(), "tak-claude-probe-"));
     try {
       const token = `TAK_PROBE_${randomUUID().replaceAll("-", "")}`;
@@ -386,12 +391,7 @@ export async function runClaudeLiveProbe(
             runner,
             executable,
             [
-              "--print",
-              "--output-format",
-              "json",
-              "--tools",
-              "",
-              "--bare",
+              ...flags,
               `Reply with exactly this token and nothing else: ${token}`,
             ],
             workDirectory,
@@ -414,13 +414,8 @@ export async function runClaudeLiveProbe(
             [
               "--resume",
               first.session_id,
-              "--print",
-              "--output-format",
-              "json",
-              "--tools",
-              "",
-              "--bare",
-              `Reply with exactly this token and nothing else: ${token}`,
+              ...flags,
+              "Repeat the token from the previous turn exactly, with no other text.",
             ],
             workDirectory,
             LIVE_COMMAND_TIMEOUT_MS,

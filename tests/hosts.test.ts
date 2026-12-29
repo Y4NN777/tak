@@ -48,7 +48,7 @@ describe("host adapters", () => {
       stdout:
         args[0] === "--version"
           ? "Claude Code 2.1.1"
-          : "-p, --print --output-format --resume --tools",
+          : "-p, --print --output-format --resume --tools --safe-mode",
       stderr: "",
       signal: null,
     });
@@ -76,6 +76,7 @@ describe("host adapters", () => {
 
   it("requires and exercises the real adapter's turn and resume receipt path", async () => {
     const calls: string[][] = [];
+    let remembered = "";
     const runner: CommandRunner = async (_executable, args) => {
       calls.push(args);
       if (args[0] === "--version") {
@@ -84,17 +85,17 @@ describe("host adapters", () => {
       if (args[0] === "--help") {
         return {
           status: 0,
-          stdout: "-p, --print --output-format --resume --tools",
+          stdout: "-p, --print --output-format --resume --tools --safe-mode",
           stderr: "",
           signal: null,
         };
       }
 
       const prompt = args.at(-1) ?? "";
-      const token = prompt.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "";
+      if (!args.includes("--resume")) remembered = prompt.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "";
       return {
         status: 0,
-        stdout: JSON.stringify({ session_id: "probe-session", result: token }),
+        stdout: JSON.stringify({ session_id: "probe-session", result: remembered }),
         stderr: "",
         signal: null,
       };
@@ -131,8 +132,25 @@ describe("host adapters", () => {
     });
     const turnCalls = calls.filter((args) => args.includes("--print"));
     expect(turnCalls).toHaveLength(2);
-    expect(turnCalls.every((args) => args.includes("--tools") && args.includes("") && args.includes("--bare"))).toBe(true);
+    expect(remembered).not.toBe("");
+    expect(turnCalls[1]?.join(" ")).not.toContain(remembered);
+    expect(turnCalls.every((args) => args.includes("--tools") && args.includes("") && args.includes("--safe-mode"))).toBe(true);
     expect(turnCalls[1]).toContain("probe-session");
+  });
+
+  it("rejects a matching session that can only echo the current prompt", async () => {
+    const echo: CommandRunner = async (_, args) => ({
+      status: 0,
+      signal: null,
+      stderr: "",
+      stdout: args.includes("--help") ? "--print --output-format --resume --tools --safe-mode"
+        : args.includes("--version") ? "Claude Code fixture"
+        : JSON.stringify({
+            session_id: "same",
+            result: args.at(-1)?.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "unknown",
+          }),
+    });
+    await expect(runClaudeLiveProbe("claude", echo)).rejects.toThrow(/matching receipt/);
   });
 
   it("distinguishes a simulated turn receipt from a manual handoff", async () => {
@@ -153,7 +171,7 @@ describe("host adapters", () => {
         stdout:
           args[0] === "--version"
             ? "Claude Code 2.1.1"
-            : "-p, --print --output-format --resume --tools",
+            : "-p, --print --output-format --resume --tools --safe-mode",
         stderr: "",
         signal: null,
       };
@@ -196,7 +214,7 @@ describe("host adapters", () => {
       if (args[0] !== "--version") {
         return {
           status: 0,
-          stdout: "-p, --print --output-format --resume --tools",
+          stdout: "-p, --print --output-format --resume --tools --safe-mode",
           stderr: "",
           signal: null,
         };
