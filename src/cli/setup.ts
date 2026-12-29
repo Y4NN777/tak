@@ -1,3 +1,5 @@
+import {configure} from "./configure.js";
+import type {Agent} from "../ports/native.js";
 import {accessSync,constants,realpathSync,statSync} from "node:fs";
 import {delimiter,resolve} from "node:path";
 
@@ -36,4 +38,31 @@ export async function diagnostics(cli:string,env:NodeJS.ProcessEnv=process.env) 
       "Check TAK_HOME ownership, private permissions, SQLite binding and migrations.":
       "Use tk hosts to inspect capabilities. Discovery only checks executable files.",
   };
+}
+
+export async function initialize(args:string[],cli:string,root:string,env:NodeJS.ProcessEnv,
+  approve:(action:string,details:unknown)=>Promise<void>) {
+  const [target,option]=args;
+  if(args.length>2 || (target!==undefined && target!=="claude" && target!=="codex" && target!=="manual")
+      || (option!==undefined && (option!=="--apply" || target==="manual")))
+    throw Error("Usage: tk init [manual|claude|codex] [--apply]");
+  const report=await diagnostics(cli,env);
+  const inspect=async(agent:Agent,apply=false)=>{
+    try {return await configure(root,agent,cli,apply?approve:undefined);}
+    catch(error) {
+      const code=error instanceof Error?error.message:"";
+      if(code==="NOT_APPROVED") return {state:"declined"};
+      const safe=/^(UNSAFE_HOOK_(DIRECTORY|FILE)|INVALID_HOOK_SETTINGS|CONFLICTING_TAK_HOOK|STALE_APPROVAL|INTERACTIVE_APPROVAL_REQUIRED|PROJECT_DIRECTORY_REQUIRED|HOOK_SETTINGS_LIMIT)$/;
+      return {state:"blocked",reason:safe.test(code)?code:"SETTINGS_UNAVAILABLE"};
+    }
+  };
+  if(!report.nodeSupported || report.storage!=="ready") return {...report,state:"blocked",reason:"RUNTIME"};
+  if(!target) return {...report,state:"ready",plans:{claude:await inspect("claude"),codex:await inspect("codex")},
+    next:"Review an available host with tk init HOST. Use tk init HOST --apply in a trusted project or tk init manual."};
+  if(target==="manual") return {...report,state:"manual"};
+  if(option && !report.hosts[target]) return {...report,state:"blocked",reason:"HOST_NOT_FOUND"};
+  const result=await inspect(target,!!option);
+  return {...report,...result,next:result.state==="preview" ? "Run tk init "+target+" --apply to review and authorize." :
+    result.state==="current" || result.state==="installed" ?
+      "Review project trust in the host. Start a session and check tk mission sessions before attaching." : report.manual};
 }

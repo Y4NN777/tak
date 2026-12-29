@@ -1,15 +1,16 @@
+import {tmpdir} from "node:os";
 import {planHooks} from "../src/hosts/hooks.js";
 import {it,expect} from "vitest";
 import {existsSync,mkdirSync,readFileSync,mkdtempSync,rmSync,writeFileSync,symlinkSync} from "node:fs";
 import {join} from "node:path";
 import {configure} from "../src/cli/configure.js";
-import {diagnostics} from "../src/cli/setup.js";
+import {diagnostics,initialize} from "../src/cli/setup.js";
 
 it("finds an unrelated tk and installed hosts without running them",async()=>{
   const root=mkdtempSync("/tmp/tak first ");
+  const home=mkdtempSync(join(tmpdir(),"tk-private-"));
   try {
     for(const name of ["tk","codex"]) writeFileSync(join(root,name),"#!/bin/sh\nexit 1",{mode:0o700});
-    const home=join(root,"private");
     const env={PATH:root,TAK_HOME:home,TAK_CLAUDE_BIN:join(root,"absent")};
     const check=()=>diagnostics(process.execPath,env);
     expect(await check()).toMatchObject({storage:"ready",command:"collision",hosts:{claude:false,codex:true}});
@@ -17,7 +18,7 @@ it("finds an unrelated tk and installed hosts without running them",async()=>{
     symlinkSync(process.execPath,join(root,"tk"));
     expect((await check()).command).toBe("current");
     expect((await diagnostics(process.execPath,{...env,TAK_HOME:join(root,"codex")})).storage).toBe("unavailable");
-  } finally {rmSync(root,{recursive:true,force:true});}
+  } finally {rmSync(home,{recursive:true,force:true});rmSync(root,{recursive:true,force:true});}
 });
 
 it.each(["claude","codex"] as const)("plans only missing %s hooks and preserves other settings",agent=>{
@@ -61,5 +62,20 @@ it("refuses redirected host settings",async()=>{
     symlinkSync("elsewhere",join(root,".claude"));
     await expect(configure(root,"claude","/tk",async()=>{})).rejects.toThrow("UNSAFE");
     expect(existsSync(join(root,"elsewhere/settings.local.json"))).toBe(false);
+  } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+it("guides manual use, requires a detected host and a separate apply decision",async()=>{
+  const root=mkdtempSync("/tmp/tak profile ");
+  try {
+    const env={PATH:root,TAK_HOME:join(root,"store"),TAK_CLAUDE_BIN:process.execPath};
+    const init=(...args:string[])=>initialize(args,process.execPath,root,env,async()=>{throw Error("NOT_APPROVED");});
+    expect(await init()).toMatchObject({state:"ready",plans:{claude:{state:"preview"},codex:{state:"preview"}}});
+    expect(await init("manual")).toMatchObject({state:"manual"});
+    expect(await init("codex","--apply")).toMatchObject({state:"blocked",reason:"HOST_NOT_FOUND"});
+    expect(await init("claude","--apply")).toMatchObject({state:"declined"});
+    await expect(init("claude","--yes")).rejects.toThrow("Usage");
+    expect(existsSync(join(root,".claude"))).toBe(false);
+    expect(existsSync(join(root,".codex"))).toBe(false);
   } finally {rmSync(root,{recursive:true,force:true});}
 });
