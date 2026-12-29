@@ -44,6 +44,7 @@ export class Knowledge {
     return this.missions.change(ref, request, ["capture", parsed, candidate], m => {
       const source = { ...parsed, id: randomUUID(), mission: m.id, revision: 1 };
       this.missions.store.addSource(source);
+      if (parsed.origin === "progress") m.progressSource = source.id;
       if (candidate === undefined) return { source: source.id };
       return this.addCandidate(m, source.id, candidate);
     });
@@ -57,7 +58,7 @@ export class Knowledge {
     const rule = ruleSchema.parse(input);
     validateException(rule, this.records(m.id));
     const decision: Decision = {
-      id: randomUUID(), source, mission: m.id, revision: 1, rule, status: "candidate",
+      id: randomUUID(), source, sourceRevision: evidence.revision, mission: m.id, revision: 1, rule, status: "candidate",
       actor: this.missions.scope.owner, recorded: new Date().toISOString(), effective: null, revoked: null,
     };
     this.missions.store.putDecision(decision);

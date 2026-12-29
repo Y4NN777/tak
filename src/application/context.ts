@@ -1,0 +1,66 @@
+import { progressSchema } from "../domain/rules.js";
+import { isDeepStrictEqual } from "node:util";
+import type { Knowledge } from "./knowledge.js";
+
+// Operator-only snapshot. No host credentials or transport are involved.
+export function compose(knowledge: Knowledge, missionId: string) {
+  const { mission, instruction, decisions, conflicts, sources } = knowledge.view(missionId);
+  if (conflicts.length) throw Error("CONFLICT");
+  if (!instruction) throw Error("NO_ACTIVE_MANDATE");
+
+  const { goal, rules, intent, revision } = instruction;
+  const selected = new Set(rules.map(r => r.id));
+  const latest = sources.find(s => s.id === mission.progressSource && !s.restricted);
+  const progress = latest ? progressSchema.parse(JSON.parse(latest.content)) : null;
+  const context = {
+    schemaVersion: 1,
+    mission: missionId,
+    intent: { id: intent, revision },
+    goal: { id: mission.goalId, ...goal },
+    pending: goal.criteria.map(c => ({ id: c.id, revision: c.revision, status: "unknown" })),
+    rules: rules.map(({ id, revision, source, sourceRevision, rule }) =>
+      ({ id, revision, source, sourceRevision, rule })),
+    artifactRevision: progress?.revision ?? null,
+    observation: latest && progress ? {
+      source: latest.id, sourceRevision: latest.revision, summary: progress.summary, verified: false,
+    } : null,
+  };
+  const excluded = decisions.filter(d => !selected.has(d.id)).map(d => ({
+    id: d.id, reason: d.status === "confirmed" ? "superseded" : d.status,
+  }));
+  const missing = sources.filter(s => s.restricted).map(s => s.id);
+  const history = rules.map(d => ({ decision: d.id, confirmedAt: d.effective }));
+  return { context, head: mission.head, excluded, missing, history };
+}
+
+// Budget only the prepared instruction. Diagnostics stay with the local operator.
+export function prepareLocal(knowledge: Knowledge, id: string, budget: number) {
+  if (!Number.isSafeInteger(budget) || budget < 1) throw Error("INVALID_BUDGET");
+  const { context, history, ...diagnostics } = compose(knowledge, id);
+  const mandatory = JSON.stringify(context);
+  const requiredBytes = Buffer.byteLength(mandatory);
+  if (requiredBytes > budget) throw Error("INSUFFICIENT_CONTEXT");
+
+  const included: typeof history = [];
+  const omitted: string[] = [];
+  let remaining = budget - requiredBytes - Buffer.byteLength(',"history":[]');
+  for (const entry of history) {
+    const size = Buffer.byteLength(JSON.stringify(entry)) + (included.length ? 1 : 0);
+    if (size > remaining) omitted.push(entry.decision);
+    else {
+      included.push(entry);
+      remaining -= size;
+    }
+  }
+
+  const canonical = included.length ? { ...context, history: included } : context;
+  const payload = JSON.stringify(canonical);
+  const bytes = Buffer.byteLength(payload);
+  if (bytes > budget || !isDeepStrictEqual(JSON.parse(payload), canonical)) {
+    throw Error("INVALID_REPRESENTATION");
+  }
+  return {
+    ...diagnostics, canonical, payload, bytes, requiredBytes, omitted,
+    recipient: "local-operator", format: "json", delivery: "not-sent",
+  };
+}

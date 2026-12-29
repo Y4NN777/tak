@@ -27,7 +27,9 @@ export class Control {
       const item = m.store.sources(id).find(s => s.id === source);
       if (!item) throw Error("UNAUTHORIZED");
       const affected = m.store.dependents(source);
-      return { source: item, count: affected.length, approval: digest([m.scope, id, item, affected]) };
+      const contexts = m.store.dependentContexts(source);
+      return { source: item, count: affected.length, contextCount: contexts.length,
+        approval: digest([m.scope, id, item, affected, contexts]) };
     });
   }
 

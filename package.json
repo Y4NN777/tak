@@ -25,10 +25,13 @@
     "quality": "npm run check && npm run build && npm run test:package",
     "start": "node dist/src/main.js",
     "dev": "tsx src/main.ts",
-    "test:package": "bash scripts/test-package.sh"
+    "test:package": "bash scripts/test-package.sh",
+    "benchmark:effectiveness": "tsx benchmarks/effectiveness.ts"
   },
   "dependencies": {
+    "@toon-format/toon": "4.4.0",
     "better-sqlite3": "13.2.0",
+    "js-tiktoken": "1.0.21",
     "zod": "4.6.7"
   },
   "devDependencies": {

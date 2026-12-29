@@ -36,6 +36,18 @@ export class SqliteStore implements Store {
     return rows.map(s => ({ ...s, restricted: Boolean(s.restricted) }));
   }
 
+  dependentContexts(source: string) {
+    return this.db.prepare(`
+      WITH RECURSIVE related(id, source) AS (
+        SELECT id,source FROM decisions WHERE source=?
+        UNION SELECT d.id,d.source FROM decisions d JOIN related ON d.supersedes=related.id
+      )
+      SELECT DISTINCT context FROM context_items i JOIN context_revisions r ON r.id=i.context
+      WHERE r.prepared IS NOT NULL AND (i.source=? OR i.source IN (SELECT source FROM related))
+      ORDER BY context
+    `).pluck().all(source, source) as string[];
+  }
+
   dependents(source: string) {
     return this.db.prepare(`
       WITH RECURSIVE derived(id) AS (
@@ -72,7 +84,7 @@ export class SqliteStore implements Store {
 
   decisions({ owner, project }: Boundary, mission: string): Decision[] {
     const rows = this.db.prepare(`
-      SELECT d.id,d.source,d.revision,d.status,d.actor,d.recorded,d.effective,d.revoked,d.rule,s.mission
+      SELECT d.id,d.source,s.revision AS sourceRevision,d.revision,d.status,d.actor,d.recorded,d.effective,d.revoked,d.rule,s.mission
       FROM decisions d JOIN sources s ON s.id=d.source JOIN missions m ON m.id=s.mission
       WHERE m.owner=? AND s.content IS NOT NULL AND (m.id=? OR
         (d.status='confirmed' AND (d.scope='profile' OR (d.scope='project' AND m.project=?))))
