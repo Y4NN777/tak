@@ -49,3 +49,24 @@ it("routes Claude events through an explicit executable across spaces or stays s
     }
   } finally { rmSync(dir,{recursive:true}); }
 });
+
+it("builds a portable Codex marketplace with matching reviewable hooks", () => {
+  const dir = mkdtempSync(join(tmpdir(),"tak local "));
+  try {
+    const out = join(dir,"repo");
+    execFileSync(process.execPath,["scripts/plugin.mjs","codex",out]);
+    const read = (name:string) => JSON.parse(readFileSync(join(out,name),"utf8"));
+    const [entry] = read(".agents/plugins/marketplace.json").plugins;
+    expect(entry.source).toEqual({source:"local",path:"./plugins/tak"});
+    expect(read(entry.source.path+"/plugin.json")).toMatchObject({
+      name:"tak",$schema:"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+      extensions:{"com.openai":{hooks:"./hooks/hooks.json"}},
+    });
+    const {hooks} = read(entry.source.path+"/hooks/hooks.json");
+    expect(Object.keys(hooks)).toEqual(["SessionStart","UserPromptSubmit","Stop","SessionEnd"]);
+    for (const groups of Object.values<any>(hooks)) {
+      expect(groups[0].hooks[0].command).toContain('"$TAK_CLI" hook codex');
+    }
+    expect(readFileSync(join(out,entry.source.path,"skills/continue/SKILL.md"),"utf8")).toContain("mission restart ID new");
+  } finally { rmSync(dir,{recursive:true}); }
+});

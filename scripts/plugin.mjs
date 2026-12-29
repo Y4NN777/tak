@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [, , target, out] = process.argv;
-if (target !== "claude" || !out) throw Error("Usage: node scripts/plugin.mjs claude NEW_DIRECTORY");
+if (!["claude","codex"].includes(target) || !out) throw Error("Usage: node scripts/plugin.mjs claude|codex NEW_DIRECTORY");
 mkdirSync(out); // Never mix a release with stale components.
 function write(path, data) {
   const file = join(out, path);
@@ -16,10 +16,22 @@ const manifest = {
   name, version, author: { name: "Y4NN777" }, license: "Apache-2.0",
   description: "Carry a confirmed coding goal across sessions and check evidence. Requires the Tak CLI on Linux.",
 };
-write(".claude-plugin/marketplace.json", {
-  name: "tak-local", owner: { name: "Y4NN777" }, plugins: [{ name, source: "./plugins/tak" }],
-});
-write(root + ".claude-plugin/plugin.json", manifest);
+const portable = { $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", ...manifest };
+if (target === "claude") {
+  write(".claude-plugin/marketplace.json", {
+    name: "tak-local", owner: { name: "Y4NN777" }, plugins: [{ name, source: "./plugins/tak" }],
+  });
+  write(root + ".claude-plugin/plugin.json", manifest);
+} else {
+  write(".agents/plugins/marketplace.json", {
+    name: "tak-local",
+    plugins: [{
+      name, source: { source: "local", path: "./plugins/tak" },
+      category: "Productivity", policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" },
+    }],
+  });
+  write(root + "plugin.json", { ...portable, extensions: { "com.openai": { hooks: "./hooks/hooks.json" } } });
+}
 for (const file of ["LICENSE","NOTICE"]) write(root + file, readFileSync(new URL("../"+file, import.meta.url),"utf8"));
 
 const actions = {
@@ -40,8 +52,7 @@ for (const [action, [description, body]] of Object.entries(actions)) {
   write(root + "skills/" + action + "/SKILL.md", `---
 name: ${action}
 description: ${description}
-disable-model-invocation: true
----
+${target === "claude" ? "disable-model-invocation: true\n" : ""}---
 
 Use only on explicit request in the intended project. Requires Linux, Node.js >=22.20 and a trusted Tak ${version} installation.
 Prefix every mission command below with \`"$TAK_CLI"\` (operator-provided absolute executable path).
@@ -53,7 +64,7 @@ ${body}
 }
 
 // Never resolve an unrelated tk from the host's PATH.
-const command = 'case "$TAK_CLI" in /*) if [ -x "$TAK_CLI" ]; then exec "$TAK_CLI" hook claude; fi;; esac';
+const command = `case "$TAK_CLI" in /*) if [ -x "$TAK_CLI" ]; then exec "$TAK_CLI" hook ${target}; fi;; esac`;
 const events = ["SessionStart","UserPromptSubmit","Stop","SessionEnd"];
 write(root + "hooks/hooks.json", {
   hooks: Object.fromEntries(events.map(event => [event, [{
