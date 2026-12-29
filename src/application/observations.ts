@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import type { ObservationLog } from "../ports/observations.js";
+import type { Contexts } from "./contexts.js";
+import type { Missions } from "./missions.js";
 import { z } from "zod";
 import { claudeResponseSchema } from "../hosts/claude-code.js";
 import { digest } from "./missions.js";
@@ -36,3 +40,36 @@ export async function normalize(raw: unknown) {
 export type Observation = Awaited<ReturnType<typeof normalize>> & {
   id: string; mission: string; receivedAt: string; intentId: string;
 };
+
+export class Observations {
+  constructor(private missions: Missions, private contexts: Contexts, private log: ObservationLog) {}
+
+  list(id: string) {
+    this.missions.read(id);
+    return this.log.list(id);
+  }
+
+  async append(id: string, input: unknown) {
+    this.missions.read(id);
+    const event = await normalize(input);
+    return this.log.atomic(() => {
+      const m = this.missions.read(id);
+      if (!m.sessions?.includes(event.sessionId)) throw Error("UNLINKED_SESSION");
+      if (!m.versions.some(v => v.revision === event.intentRevision)) throw Error("UNKNOWN_INTENT");
+      if (event.eventId) {
+        const prior = this.log.known(id, event.producerId, event.eventId);
+        if (prior) {
+          if (prior.payloadRef !== event.payloadRef) throw Error("EVENT_COLLISION");
+          return prior;
+        }
+      }
+      if (event.contextId) {
+        const { canonical } = this.contexts.read(id, event.contextId).prepared;
+        if (canonical.intent.revision !== event.intentRevision) throw Error("CONTEXT_MISMATCH");
+      }
+      const item = { ...event, mission: id, intentId: m.intentId, receivedAt: new Date().toISOString(), id: randomUUID() };
+      this.log.insert(item);
+      return item;
+    });
+  }
+}
