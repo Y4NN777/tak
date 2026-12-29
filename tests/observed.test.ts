@@ -103,3 +103,22 @@ it("S2.4 retains correction examples across sessions without granting authority"
     expect(other.knowledge.view(other.missions.prepare("next").id).rules).toEqual([]);
   } finally { same.close(); other.close(); close(); }
 });
+
+it("exposes read-only observation history and scoped reports through mission commands", async () => {
+  const { missionCommand } = await import("../src/cli/mission.js");
+  const { vi } = await import("vitest");
+  const { dir, close } = fixture();
+  vi.stubEnv("TAK_HOME", dir);
+  const local = openLocal();
+  try {
+    const m = local.missions;
+    const p = m.propose(m.prepare("fix"), { result: "fix", criteria: [{ condition: "pass", method: "test" }] });
+    const ref = m.link(m.confirm(p, p.digest!), "s");
+    const a = await local.observations.append(ref.id, event);
+    expect(await missionCommand(["observations", ref.id])).toEqual([a]);
+    expect(await missionCommand(["align", ref.id, a.id])).toMatchObject({
+      gaps: ["unknown-identity", "missing-artifact"], intercepted: false,
+    });
+    await expect(missionCommand(["align", ref.id, "bad"])).rejects.toThrow("INVALID_INPUT");
+  } finally { local.close(); vi.unstubAllEnvs(); close(); }
+});
