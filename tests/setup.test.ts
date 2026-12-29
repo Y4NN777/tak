@@ -93,3 +93,15 @@ it("refuses settings that would lose keys, numeric precision or invalid bytes",a
     }
   } finally {rmSync(root,{recursive:true,force:true});}
 });
+
+it.each(["claude","codex"] as const)("protects a custom global %s directory",async agent=>{
+  const root=mkdtempSync(join(tmpdir(),"tak-global-"));
+  try {
+    const global=join(root,"."+agent);
+    const env={TAK_HOME:join(root,"data"),TAK_CODEX_BIN:process.execPath,TAK_CLAUDE_BIN:process.execPath,
+      CODEX_HOME:global,CLAUDE_CONFIG_DIR:global};
+    const result=await initialize([agent,"--apply"],process.execPath,root,env,async()=>{});
+    expect(result).toMatchObject({state:"blocked",reason:"PROJECT_DIRECTORY_REQUIRED"});
+    expect(existsSync(global)).toBe(false);
+  } finally {rmSync(root,{recursive:true,force:true});}
+});

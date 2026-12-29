@@ -48,7 +48,20 @@ export async function initialize(args:string[],cli:string,root:string,env:NodeJS
     throw Error("Usage: tk init [manual|claude|codex] [--apply]");
   const report=await diagnostics(cli,env);
   const inspect=async(agent:Agent,apply=false)=>{
-    try {return await configure(root,agent,cli,apply?approve:undefined);}
+    try {
+      const project=realpathSync(root);
+      const global=agent==="claude"?env.CLAUDE_CONFIG_DIR:env.CODEX_HOME;
+      if(global) {
+        const target=resolve(project,"."+agent);
+        let resolved=resolve(global);
+        try {resolved=realpathSync(global);}
+        catch(error) {
+          if((error as NodeJS.ErrnoException).code!=="ENOENT") throw error;
+        }
+        if(target===resolved || target===resolve(global)) throw Error("PROJECT_DIRECTORY_REQUIRED");
+      }
+      return await configure(project,agent,cli,apply?approve:undefined);
+    }
     catch(error) {
       const code=error instanceof Error?error.message:"";
       if(code==="NOT_APPROVED") return {state:"declined"};
