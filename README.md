@@ -4,19 +4,11 @@
 
 **Your intent. Unbroken.**
 
-Tak is an intent-driven control layer for coding agents. It aims to help a developer express a goal once, then carry applicable confirmed decisions forward as work progresses—without bypassing human authority. Tak combines intent, context, continuation, verification and recovery to improve three outcomes: fewer avoidable user interactions, more useful and faithful information, and more effective execution.
+Tak works alongside Claude Code and Codex to keep your coding agent focused on what you actually asked for. State your goal once. Tak carries your constraints, confirmed decisions and next steps across sessions. When the agent says it’s done, Tak checks the evidence. If an attempt goes wrong, you can recover without silently discarding good work or undoing decisions you already confirmed.
 
-These are product goals, not claims that the current pre-release implementation has met them. Native automation depends on host capabilities; a discovered pattern is not an authorized rule, and fewer tokens do not by themselves mean better results.
+**Linux preview.** You decide what to share, which checks to run and when to continue. Automatic delivery depends on the client and your approval.
 
-## What Tak is designed to do
-
-- Turns a developer's request into a confirmed goal with constraints and acceptance criteria.
-- Maintains relevant context and project decisions across agent turns and interruptions.
-- Proposes the next instruction from observed progress and remaining work, continuing automatically only where supported and authorized.
-- Recovers selectively from failed attempts without silently undoing valid work or restoring obsolete decisions.
-- Verifies outcomes against current evidence, pauses at limits, and asks for human judgment when necessary.
-
-Tak is designed to work with existing coding agents rather than replace their execution environments. Native automation depends on host capabilities. It does not guarantee that every goal can be completed.
+[Try a local mission](#try-a-local-mission) · [Verify a result](#verify-a-mission) · [Connect an agent](#connect-an-interactive-session)
 
 ## Linux installation and diagnostics
 
@@ -153,6 +145,21 @@ Each check requires approval in a trusted terminal. Review the exact project, cr
 - Include every relevant input, configuration and lockfile in the comma-separated project-relative scope. Tak always includes the named test. The default scope covers the workspace except `.git` and `node_modules`. Keep `TAK_HOME` outside the scope. Missing paths, symlinks, nonregular files or a scan above 4,096 entries or 32 MiB make the identity unavailable. The snapshot covers file contents, paths and modes, including uncommitted edits. It cannot attest external services or prevent concurrent file changes.
 - `evidence` lists historical results and each criterion's current evidence IDs. A failed criterion calls for correction. An unknown one calls for a check, a method or human judgment. Incompatible current results remain contested until resolved by a reviewed revision or changed inputs and fresh evidence. A new unavailable run withdraws a prior pass. After an interrupted check the operator can start a fresh check after 95 seconds.
 - When every criterion is satisfied, use the latest fingerprint to record completion. New completion receipts and recovery plans cite passing evidence. Inconclusive attempts remain inspectable in the evidence history. Tak rechecks the current assessment inside the mission transaction. A later relevant edit moves the receipt out of current status while preserving history. `mission context` separates pending actions from criteria to preserve. Verification alone grants no dispatch authority.
+
+## Claude Code plugin
+
+Build from this checkout. Install the CLI above first, then export its absolute path and keep the same private TAK_HOME in both terminals. Use a disposable profile for trials. Do not combine plugin delivery with project hooks for the same agent.
+
+```sh
+export TAK_CLI="$tk"
+market=$(mktemp -d)/claude
+node scripts/plugin.mjs claude "$market"
+claude plugin validate "$market/plugins/tak"
+claude plugin marketplace add "$market"
+claude plugin install tak@tak-local
+```
+
+Inspect the generated commands before installation. Restart Claude Code in your project and follow steps 2–4 below using the installed CLI. Hooks require the exported executable path. They receive session events including prompt input. Tak discards the text. Use `/tak:start`, `/tak:inspect`, `/tak:continue`, `/tak:pause`, `/tak:verify` or `/tak:recover` for guidance. Keep approvals in your terminal. Run `claude plugin disable tak@tak-local` and restart to stop discovery. For removal use `claude plugin uninstall tak@tak-local` then `claude plugin marketplace remove tak-local`.
 
 ## Connect an interactive session
 
