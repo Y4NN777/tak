@@ -77,7 +77,7 @@ The real Claude Code turn/resume acceptance remains blocked because `claude` is 
 - Minimum-runtime compatibility — The former Node.js 22.12.0 minimum was incompatible: `npm exec --yes --package=node@22.12.0 -- npm run quality` failed because the native SQLite test worker exited with SIGSEGV; a direct in-memory SQLite open also segfaulted. On Node.js 22.20.0, `npm ci` passed (47 packages, 0 vulnerabilities) and `npm run quality` passed (3 test files, 21 tests, build and 35-file package dry-run). `npm run quality` also passed on Node.js 24.22.2. The package now requires Node.js >=22.20.0; GitHub Actions on PR #7 passed on Node.js 22.20.0 (17 seconds) and Node.js 24 (18 seconds): [run 49152161729](https://github.com/Y4NN777/tak/actions/runs/49152161729).
 - Vercel integration — BLOCKED. The Tak source tree has no Vercel workflow or project configuration to remove. A Vercel deployment status appeared on PR #4, but listing repository webhooks returned HTTP 403, so the external integration could not be verified or disconnected from this environment.
 
-## Current IL-01 host verification
+## Earlier IL-01 host verification
 
 - `node dist/src/main.js host probe claude --live` — BLOCKED, exit 1: `The \`claude\` executable was not found on PATH.` The probe stopped before sending a model request. Neither `claude` nor `codex` is installed in this environment. Native turn/resume capability therefore remains unverified; fake-host tests and advertised CLI capabilities do not satisfy this gate.
 
@@ -88,3 +88,17 @@ The real Claude Code turn/resume acceptance remains blocked because `claude` is 
 - Reviewed the official [`@toon-format/toon` v4.4.0 package](https://github.com/toon-format/toon/tree/v4.4.0/packages/toon), its [MIT license](https://github.com/toon-format/toon/blob/v4.4.0/LICENSE), and the [TOON v4.4 specification](https://github.com/toon-format/spec/tree/v4.4.0). The tagged TypeScript source exposes `encode`/`decode` and streaming APIs. Upstream describes uniform records as its strongest case and cautions that nested/non-uniform data or some local models may favor JSON; those statements are upstream guidance, not Tak measurements.
 - Documentation validation — `git diff --check` and `npm run quality` PASS; typecheck passed, 3 test files and 21 tests passed, build passed, and package dry-run included 38 files. No Markdown or LikeC4 compilation command is defined in package scripts, so rendered model validation was not run.
 - No TOON dependency, encoder, or runtime integration was added. The package remains an IL-04 candidate pending local conformance, round-trip fidelity, recipient and target-tokenizer evaluation. No product acceptance, token-efficiency improvement or human-agent effectiveness claim is made.
+
+## IL-01 / I1 — 2026-12-29, develop 4b236ba through 3257d5b
+
+- Before 398a95c, the installed npm symlink returned 0 without help text. The isolated archive test failed at the help check. After the fix, help, parsed host reports and invalid-command rejection passed. Each install uses an explicit temporary prefix and manifest.
+- Before ea67a52, both the benchmark and delayed client test failed with unexpected end of JSON input. Keeping the client open passed all nine socket tests including disconnect cancellation. On i5-13420H, Linux 6.17.9-76061709-generic, Node 24.21.0, npm run benchmark:ipc (1,000 sequential hosts.list, concurrency 1, 30 s cache) measured p50/95/99 0.200/0.997/2.462 ms, 2,163 req/s, loop p99 3.402 ms, user/system CPU 463525/68494 µs excluding children, RSS after workload 112173056 bytes. No soak or product comparison.
+- Before 3257d5b the echo fixture passed as a resumed session and the second prompt disclosed the token. Both regression cases now pass. Clean npm ci followed by npm run quality passed (23 tests, typecheck, build, installed archive).
+- On this machine claude and aclaude report Claude Code 2.1.358. Only aclaude reported a signed-in session in safe mode. Codex CLI 0.177.4 was detected separately, no Codex model calls. The previous missing-executable result concerned a different environment.
+
+| I1 path | Observation |
+|---|---|
+| TAK_CLAUDE_BIN=aclaude node dist/src/main.js host probe claude | Detected. Help advertises print, JSON, tools and resume. Inspection alone reports no verified operations. |
+| Same command with --live, authorized, 3257d5b | PASS. Two tool-disabled requests in a temporary directory. First receipt matched, second recalled the random marker without it in the prompt and matched the session. Verified submitTurn, resume and nativeInference for this run. |
+| TAK_CLAUDE_BIN=tak-missing-binary node dist/src/main.js host probe claude | Simulated absence, unavailable. Manual handoff remains available. Fake receipts are test-only. |
+| Observation, context read/replacement, interception, stop, idempotent submit | Unverified. Neither automatic policy dispatch (S4.2) nor release readiness is inferred. |

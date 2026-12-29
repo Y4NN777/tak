@@ -50,7 +50,7 @@ Run `npm run benchmark:ipc` to measure sequential local `hosts.list` socket late
 
 [Agent guidance](AGENTS.md) · [Work queue](TODO.md) · [Build evidence](PROGRESS.md) · [Code review instructions](REVIEW.md) · [AI-use policy and records](AI_USAGE.md)
 
-Start with IL-01 in the work queue. Follow ETF and verify each acceptance check before claiming completion.
+Start with the first unblocked story in the work queue. Follow ETF and verify each acceptance check before claiming completion.
 
 ## Engineering principles
 
