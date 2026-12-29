@@ -24,3 +24,19 @@ it("S9.2 retires a disproved assumption only on confirmed current negative evide
     expect(f.v.inspect(f.id).evidence).toContainEqual(fail);
   } finally { f.close(); }
 });
+
+it("excludes a retired claim repeated by a progress source", async () => {
+  const f = await fixture();
+  try {
+    const k = f.local.knowledge;
+    const ok = async () => {};
+    const draft = f.m.propose(f.ref, { ...f.m.inspect(f.id).active!.goal, assumptions: ["Must use UTC"] });
+    f.m.confirm(draft, draft.digest!);
+    const fail = await f.v.check(f.id, f.b, ok);
+    await invalidate(k, f.id, 0, fail.id, ok);
+    k.capture(f.m.inspect(f.id), { origin: "progress", content: JSON.stringify({
+      revision: "b", summary: "Reminder: must use UTC.",
+    }) });
+    expect(compose(k, f.id).context.observation).toBeNull();
+  } finally { f.close(); }
+});
