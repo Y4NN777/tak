@@ -312,3 +312,7 @@ For each criterion record ID, status (not run/pass/fail/blocked), commit and art
 ### P0-A — Native CLI integration
 
 Extend I1, S4 and S7–S8 to Tak-launched Claude Code and Codex sessions. With one reviewed authorization, observe a fresh tool-free turn and optionally one review of its response. Persist causal receipt metadata without operator import. Demonstrate both hosts on synthetic input and reopen state. Reject duplicate or incomplete results, block on unknown effects and revalidate authority before a follow-up. Keep the operator-fed path available.
+
+### P0-B — Bounded tool use
+
+Extend P0-A and S5–S8 to one authorized correction of a named source file after a verified failure. Bind the reviewed agent, source, intent, evidence and local checks. Reject unexpected tool effects or changed authority and preserve unknown outcomes. Run the agreed checks after applying the change. Demonstrate a failing then passing fixture with both hosts and verify current completion after restart.

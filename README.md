@@ -61,7 +61,7 @@ tk host probe claude --live
 tk ipc serve --socket /path/to/private-directory/tak.sock
 ```
 
-`tk hosts` lists manual, test-only fake, and detected Claude Code capabilities. The live probe makes two model requests, disables Claude tools, uses a temporary empty working directory, and may incur provider charges and create Claude Code session history. Run it only when explicitly authorized. IPC accepts read-only `hosts.list` requests and requires a user-owned private parent directory.
+`tk hosts` lists manual, test-only fake, Claude Code and Codex reports. The live probe makes two model requests, disables Claude tools, uses a temporary empty working directory, and may incur provider charges and create Claude Code session history. Run it only when explicitly authorized. IPC accepts read-only `hosts.list` requests and requires a user-owned private parent directory.
 Set `TAK_CLAUDE_BIN` to a trusted executable path or command name to select a Claude Code wrapper. The live probe prefers `--safe-mode` for signed-in users and falls back to `--bare` on older clients advertising it. The second turn must recall the first token in the same session. Both turns must return successful terminal results with a valid session UUID and distinct event UUIDs.
 
 Send one newline-terminated JSON request per connection. Keep the client open until the server ends the response. Closing the client early cancels pending discovery.
@@ -129,6 +129,35 @@ Run `tk mission native "$id" claude` or `tk mission native "$id" codex review` f
 Tak starts one fresh CLI session in a disposable directory with editing disabled. Optional `review` authorizes a second fresh session with the same agent and includes the first reply as untrusted input. Each call has a 90-second deadline. Tak records terminal events directly in `mission observations` and `mission attempts`. Replies go to stdout. Only their digests go into Tak storage. A lost receipt blocks dispatch pending operator reconciliation. The operation UUID serves as the session placeholder until receipt. A pause requests local process termination. Remote cancellation is not guaranteed.
 
 This path observes only sessions launched by that command. For an existing session use the handoff below. Use `mission restart "$id" new` for a manual handoff.
+
+## Authorize one correction
+
+Use a disposable, trusted Linux project. **Vitest runs the generated code, project configuration and dependencies with your local permissions.** The temporary agent directory does not isolate the subsequent tests. Use an isolated development environment without secrets. Only approve if you accept this execution and the outgoing source. Keep other writers out of the project during the run.
+
+To try the [expiry exercise](#repeat-the-local-expiry-exercise), start fresh and replace the goal before `mission propose`. Reuse the two existing criteria and remove the contradictory assumption and tool prohibition.
+
+```sh
+node --input-type=module -e '
+  import { readFileSync, writeFileSync } from "node:fs";
+  const { criteria } = JSON.parse(readFileSync("goal.json","utf8"));
+  writeFileSync("goal.json", JSON.stringify({ result:"Reject expiry at equality",
+    constraints:["Keep the public API and change only the comparison"],
+    editableFile:"auth.ts", criteria }));
+'
+```
+
+Propose and confirm this goal, then run `mission check` on the boundary criterion. With a current failure, choose **one** agent.
+
+```sh
+"$tk" mission work "$id" claude auth.ts
+# Alternatively use "$tk" mission work "$id" codex auth.ts
+"$tk" mission attempts "$id"
+"$tk" mission evidence "$id"
+```
+
+Review the exact source, executable, intent and check list before typing `work`. The confirmed goal must name one existing root TypeScript file (simple basename, up to 24 KiB UTF-8). Each of up to eight Vitest criteria must explicitly include that file in its `files:` scope. Include all other relevant inputs as well.
+
+Tak copies only that source to a fresh directory. Claude Code gets Read and Edit. Codex gets a workspace write sandbox with shell, web search and multi-agent support disabled. Tak accepts one matching update, checks the working file and scoped inputs again, replaces the source and runs each approved check. A failed check leaves the edit available for inspection. Only a current completion receipt establishes success. Review `mission status` even when the command exits normally. An interruption may leave the edit installed. Inspect the file and reconcile unknown effects before continuing. No automatic retry or rollback runs.
 
 ## Continue a stopped turn
 
