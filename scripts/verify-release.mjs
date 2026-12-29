@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {createRequire} from "node:module";
 
@@ -49,5 +49,25 @@ try {
     assert.deepEqual(config,JSON.parse(run(tk,["hooks",host])));
     assert(config.hooks.SessionStart[0].hooks[0].command.endsWith("hook "+host));
   }
-  console.log(JSON.stringify({revision,schema,hosts}));
+  const firstUse=[];
+  // Use a real terminal with inert executable stand-ins. No model or user profile.
+  const profile=join(cwd,"profile");
+  mkdirSync(profile);
+  const env={...process.env,HOME:profile,TAK_HOME:home,TAK_CLAUDE_BIN:process.execPath,
+    TAK_CODEX_BIN:process.execPath,PATH:join(cwd,"node_modules/.bin")+":"+process.env.PATH};
+  const init=(host,answer)=>execFileSync("script",["-qec","tk init "+host+" --apply","/dev/null"],
+    {cwd,env,timeout:15000,input:answer+"\n",encoding:"utf8"});
+  for(const host of hosts) {
+    const target=join(cwd,host==="claude"?".claude/settings.local.json":".codex/hooks.json");
+    assert(!existsSync(target));
+    assert.match(init(host,"no"),/"state": "declined"/);
+    assert(!existsSync(target));
+    assert.match(init(host,"install"),/"state": "installed"/);
+    const before=readFileSync(target,"utf8");
+    assert.deepEqual(JSON.parse(before),JSON.parse(run(tk,["hooks",host])));
+    assert.match(init(host,"no"),/"state": "current"/);
+    assert.equal(readFileSync(target,"utf8"),before);
+    firstUse.push(host);
+  }
+  console.log(JSON.stringify({revision,schema,hosts,firstUse}));
 } finally {rmSync(cwd,{recursive:true,force:true});}
