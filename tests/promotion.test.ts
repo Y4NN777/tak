@@ -26,3 +26,32 @@ it("requires every SPEC check and candidate-specific extension before draft revi
     }
   `);
 });
+
+import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
+it("locks the local draft to reviewed bytes and makes withdrawal terminal",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"draft "));
+  const call=(...args:string[])=>execFileSync(process.execPath,["scripts/draft.mjs",...args],{encoding:"utf8",stdio:"pipe"}).trim();
+  const sha="a".repeat(40);
+  try {
+    writeFileSync(join(dir,"tak.zip"),"fixture");
+    const id=call("prepare",dir,sha);
+    const check=()=>call("review",dir,id);
+    expect(id).toMatch(/^[0-9a-f]{64}$/);
+    expect(check).toThrow(/has not passed/);
+    const path=join(dir,"checks.json");
+    const rows=JSON.parse(readFileSync(path,"utf8"));
+    for(const row of rows){row.status="pass";row.evidence="test/"+row.check;}
+    writeFileSync(path,JSON.stringify(rows));
+    expect(check()).toBe("ready-for-owner-review");
+    expect(()=>call("review",dir,"0".repeat(64))).toThrow();
+    writeFileSync(join(dir,"tak.zip"),"different");
+    expect(check).toThrow();
+    writeFileSync(join(dir,"tak.zip"),"fixture");
+    call("withdraw",dir,id);
+    expect(check).toThrow(/withdrawn/);
+    expect(()=>call("prepare",dir,sha)).toThrow();
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
