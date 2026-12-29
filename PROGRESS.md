@@ -145,3 +145,12 @@ EDGE-CASE AUDIT (inline): five confirmed functional defects, all fixed in separa
 | src/application/discovery.ts:15 | Three negative API instructions and one compound exception were misread. Match complete supported phrases and keep ambiguous content verbatim. | 0cb6179, discovery |
 
 At 0cb6179, npm run quality passed (49 tests, strict build, installed package) and npm run benchmark:ipc completed 1,000 requests. No live model calls repeated. The local classifier remains deliberately limited. No independent external model review.
+
+## IL-04 local context preview — 2026-12-29
+
+PR #11 merged as d727b20 with history preserved. GitHub Actions passed on Node 22.20.0 and 24 on [1ccef3f](https://github.com/Y4NN777/tak/actions/runs/52418453642) and [develop](https://github.com/Y4NN777/tak/actions/runs/52418574780). The merged package retained the existing mission snapshot and passed the operator and grant exercise.
+
+- c1ed08a: the context suite first failed to load the missing module. The focused context, control, rule and discovery suites then passed. The local view carries current criteria and rule provenance. No artifact observation is invented.
+- abc4448: missing prepareLocal, then three passing tests. The UTF-8 boundary fixture keeps all twelve named exceptions, removes optional confirmation dates first, and rejects a one-byte shortfall.
+- 6ea9cf0: the new CLI command initially returned STALE_REVISION. Four focused tests then passed. npm run quality passed (53 tests, typecheck, build, installed package). A read-only preview of the existing local mission at head 9 retained intent revision 2 and the mission JSON rule. The required payload was 1,384 bytes, 1,489 including confirmation dates. A ten-byte limit returned INSUFFICIENT_CONTEXT and empty stdout.
+- This is local JSON preparation only. No host delivery, remote inference, durable context receipt, Markdown or TOON selection, target-tokenizer measurement or paired real-host evaluation was performed. No S3.5–S3.7 or overall IL-04 completion claim.
