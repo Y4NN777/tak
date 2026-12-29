@@ -22,14 +22,20 @@ export function assess(k: Knowledge, id: string) {
       const artifact = artifacts.get(key) ?? null;
       const current = evidence.filter(e => artifact && e.artifact === artifact && e.mandate === mandate &&
         e.criterion === c.id && e.revision === c.revision && e.source === check.kind && e.method === c.method);
-      return { ...c, check, artifact, status: verdict(current.map(e => e.outcome)), evidence: current.map(e => e.id) };
+      const status = verdict(current.map(e => e.outcome));
+      const action = status === "satisfied" ? "preserve" : status === "contested" ? "investigate" :
+        status === "failed" ? "correct" : check.kind === "human" ? "request-judgment" :
+        check.kind === "unsupported" ? "define-method" : "collect-evidence";
+      return { ...c, check, artifact, status, action, evidence: current.map(e => e.id) };
     });
     const enabled = !!instruction && !mission.proposal;
     const history = mission.completions ?? [];
     const latest = history.at(-1);
     const fingerprint = digest([mandate, criteria, enabled]);
     const completion = enabled && latest?.fingerprint === fingerprint ? latest : null;
-    return { mission: id, head: mission.head, intentRevision: mission.active?.revision ?? 0,
+    const order = ["investigate", "correct", "define-method", "collect-evidence", "request-judgment"];
+    const next = !enabled || completion ? null : order.find(action => criteria.some(c => c.action === action)) ?? "complete";
+    return { next, mission: id, head: mission.head, intentRevision: mission.active?.revision ?? 0,
       enabled, mandate, criteria, evidence, history, completion, fingerprint };
   });
 }

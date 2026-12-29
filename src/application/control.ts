@@ -1,3 +1,4 @@
+import { assess } from "./verification.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Knowledge } from "./knowledge.js";
@@ -57,15 +58,20 @@ export class Control {
   }
 
   status(id: string) {
+    return this.knowledge.missions.store.snapshot(() => this.readStatus(id));
+  }
+
+  private readStatus(id: string) {
+    const { criteria, next, completion } = assess(this.knowledge, id);
     const { mission: m, conflicts } = this.knowledge.view(id);
     const state = m.cancelled ? "cancelled" : m.disabled ? "disabled" : m.paused ? "paused"
-      : conflicts.length ? "blocked" : m.active ? "active" : "awaiting-confirmation";
-    const criteria = m.active?.goal.criteria.map(c => ({ ...c, status: "unknown", evidence: [] })) ?? [];
+      : conflicts.length ? "blocked" : completion ? "verified" : m.active ? "active" : "awaiting-confirmation";
+    const verified = criteria.filter(c => c.status === "satisfied").length;
     return {
       id, head: m.head, state, enabled: !m.disabled && !m.cancelled, paused: !!m.paused,
-      revision: m.active?.revision ?? null, criteria, progress: { verified: 0, total: criteria.length },
-      next: state === "active" ? "collect-evidence" : state === "awaiting-confirmation" ? "review-goal" : null,
-      reason: state === "blocked" ? "conflicting decisions" : state === "active" ? "no verification yet" : state,
+      revision: m.active?.revision ?? null, criteria, completion, progress: { verified, total: criteria.length },
+      next: state === "active" ? next : state === "awaiting-confirmation" ? "review-goal" : null,
+      reason: state === "blocked" ? "conflicting decisions" : state === "active" ? next ?? "review-goal" : state,
       authorizedBy: m.active?.actor ?? null, hostStop: "unverified", automaticDispatch: false,
     };
   }

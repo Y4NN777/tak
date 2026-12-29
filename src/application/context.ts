@@ -1,9 +1,14 @@
+import { assess } from "./verification.js";
 import { progressSchema } from "../domain/rules.js";
 import { isDeepStrictEqual } from "node:util";
 import type { Knowledge } from "./knowledge.js";
 
 // Operator-only snapshot. No host credentials or transport are involved.
 export function compose(knowledge: Knowledge, missionId: string) {
+  return knowledge.missions.store.snapshot(() => composeSnapshot(knowledge, missionId));
+}
+
+function composeSnapshot(knowledge: Knowledge, missionId: string) {
   const { mission, instruction, decisions, conflicts, sources } = knowledge.view(missionId);
   if (conflicts.length) throw Error("CONFLICT");
   if (!instruction) throw Error("NO_ACTIVE_MANDATE");
@@ -12,12 +17,15 @@ export function compose(knowledge: Knowledge, missionId: string) {
   const selected = new Set(rules.map(r => r.id));
   const latest = sources.find(s => s.id === mission.progressSource && !s.restricted);
   const progress = latest ? progressSchema.parse(JSON.parse(latest.content)) : null;
+  const { criteria } = assess(knowledge, missionId);
   const context = {
     schemaVersion: 1,
     mission: missionId,
     intent: { id: intent, revision },
     goal: { id: mission.goalId, ...goal },
-    pending: goal.criteria.map(c => ({ id: c.id, revision: c.revision, status: "unknown" })),
+    pending: criteria.filter(c => c.status !== "satisfied").map(({ id, revision, status, action }) =>
+      ({ id, revision, status, action })),
+    preserve: criteria.filter(c => c.status === "satisfied").map(c => c.id),
     rules: rules.map(({ id, revision, source, sourceRevision, rule }) =>
       ({ id, revision, source, sourceRevision, rule })),
     artifactRevision: progress?.revision ?? null,

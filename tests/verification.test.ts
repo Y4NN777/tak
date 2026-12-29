@@ -95,6 +95,7 @@ it("S5.4 rejects incomplete and stale closure and keeps an attributable completi
     expect(v.inspect(ref.id).completion).toBeNull();
     write("behavior", "A");
     const done = v.complete(ref.id, v.inspect(ref.id).fingerprint);
+    expect(local.control.status(ref.id)).toMatchObject({ state: "verified", next: null });
     expect(done.criteria).toHaveLength(4);
     expect(done.criteria.every(c => c.artifact && c.evidence.length && c.status === "satisfied")).toBe(true);
     const reopened = openLocal(join(dir, "state"), dir);
@@ -104,5 +105,27 @@ it("S5.4 rejects incomplete and stale closure and keeps an attributable completi
       expect(reopened.verification.inspect(ref.id).completion).toBeNull();
       expect(reopened.verification.inspect(ref.id).history).toEqual([done]);
     } finally { reopened.close(); }
+  } finally { close(); }
+});
+
+it("S5.5 separates fixes, checks, human judgment and progress preserved in context", async () => {
+  const { local, ref, id, close } = fixture();
+  try {
+    const { compose } = await import("../src/application/context.js");
+    const v = new Verification(local.knowledge, async (_, file) => ({
+      outcome: file === "api.test.ts" ? "pass" : file === "negative.test.ts" ? "fail" : "unavailable",
+      reason: "fixture",
+    }));
+    for (const n of [0, 1, 2]) await v.check(ref.id, id(n), async () => {});
+    expect(local.control.status(ref.id)).toMatchObject({
+      next: "correct", progress: { verified: 1, total: 4 },
+    });
+    const { context } = compose(local.knowledge, ref.id);
+    expect(context.pending).toMatchObject([
+      { id: id(1), action: "collect-evidence" }, { id: id(2), action: "correct" },
+      { id: id(3), action: "request-judgment" },
+    ]);
+    expect(context.preserve).toEqual([id(0)]);
+    expect(context.goal.constraints).toEqual(["Keep API"]);
   } finally { close(); }
 });
