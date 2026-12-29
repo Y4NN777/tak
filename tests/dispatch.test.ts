@@ -142,3 +142,20 @@ it("S6.3 retains the originating version and never claims unsupported interrupti
     await expect(c.send(f.id, await f.stop(undefined, 2), approve)).rejects.toThrow("DISABLED");
   } finally { f.close(); }
 });
+
+it("does not certify completion with an unresolved external turn", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local, fake(async () => ({ status: "unknown" })));
+    await c.send(f.id, await f.stop(), approve);
+    const { writeFileSync } = await import("node:fs");
+    const { Verification } = await import("../src/application/verification.js");
+    writeFileSync(f.dir + "/regression.test.ts", "corrected");
+    const v = new Verification(f.local.knowledge, async () => ({ outcome: "pass", reason: "fixture" }));
+    await v.check(f.id, f.b, approve);
+    const view = v.inspect(f.id);
+    expect(() => v.complete(f.id, view.fingerprint)).toThrow("UNRESOLVED_TURN");
+    expect(view.next).toBe("reconcile");
+    expect(view.history).toEqual([]);
+  } finally { f.close(); }
+});

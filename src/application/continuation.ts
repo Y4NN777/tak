@@ -11,7 +11,7 @@ export function signature(view: ReturnType<typeof assess>) {
   return digest([view.mandate, view.next, target.id, target.artifact, last?.reason]);
 }
 
-export function propose(k: Knowledge, observations: Observations, id: string, cause: string, style = "brief") {
+export function propose(k: Knowledge, observations: Observations, id: string, cause: string, style = "brief", starting?: string) {
   if (style !== "brief" && style !== "steps") throw Error("PERMISSION_REQUIRED: only tool-free advice is authorized");
   return k.missions.store.snapshot(() => {
     const events = observations.list(id);
@@ -19,7 +19,7 @@ export function propose(k: Knowledge, observations: Observations, id: string, ca
     if (stop?.kind !== "claude-result" || !stop.eventId || stop.error !== false) throw Error("STOP_REQUIRED");
     const session = stop.sessionId;
     const latest = events.filter(e => e.kind === "claude-result" && e.sessionId === session).at(-1);
-    const view = assess(k, id);
+    const view = assess(k, id, starting);
     if (!view.enabled) throw Error("DISABLED");
     const { context, missing } = compose(k, id);
     if (stop.intentRevision !== view.intentRevision || latest !== stop ||

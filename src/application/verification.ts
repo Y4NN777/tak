@@ -6,7 +6,7 @@ import type { Knowledge } from "./knowledge.js";
 type Approve = (action: string, details: unknown) => Promise<void>;
 type Runner = (root: string, file: string) => Promise<Result>;
 
-export function assess(k: Knowledge, id: string) {
+export function assess(k: Knowledge, id: string, starting?: string) {
   const m = k.missions;
   return m.store.snapshot(() => {
     const { mission, instruction } = k.view(id);
@@ -32,10 +32,11 @@ export function assess(k: Knowledge, id: string) {
     const history = mission.completions ?? [];
     const latest = history.at(-1);
     const fingerprint = digest([mandate, criteria, enabled]);
-    const completion = enabled && latest?.fingerprint === fingerprint ? latest : null;
+    const unresolved = mission.attempts?.some(a => a.status === "unknown" && a.operation !== starting) ?? false;
+    const completion = enabled && !unresolved && latest?.fingerprint === fingerprint ? latest : null;
     const order = ["investigate", "correct", "define-method", "collect-evidence", "request-judgment"];
-    const next = !enabled || completion ? null : order.find(action => criteria.some(c => c.action === action)) ?? "complete";
-    return { next, mission: id, head: mission.head, intentRevision: mission.active?.revision ?? 0,
+    const next = !enabled || completion ? null : unresolved ? "reconcile" : order.find(action => criteria.some(c => c.action === action)) ?? "complete";
+    return { next, unresolved, mission: id, head: mission.head, intentRevision: mission.active?.revision ?? 0,
       enabled, mandate, criteria, evidence, history, completion, fingerprint };
   });
 }
@@ -52,6 +53,7 @@ export class Verification {
     m.change({ id, head }, receipt, ["complete", expected], state => {
       // BEGIN IMMEDIATE serializes this assessment with every evidence writer.
       const current = this.inspect(id);
+      if (current.unresolved) throw Error("UNRESOLVED_TURN");
       if (current.fingerprint !== expected) throw Error("STALE_REVISION");
       if (current.completion) throw Error("ALREADY_COMPLETE");
       if (!current.enabled || !current.criteria.length) throw Error("INCOMPLETE");

@@ -104,8 +104,8 @@ export class Controller {
     if (!grant) await approve("continue", review);
     if (await this.host.refresh() !== recipient) return manual;
     const operation = randomUUID();
-    const validate = () => {
-      const current = propose(this.k, this.log, id, cause, style);
+    const validate = (starting?: string) => {
+      const current = propose(this.k, this.log, id, cause, style, starting);
       if (this.review(current, recipient).approval !== approval) throw Error("STALE_APPROVAL");
       return current;
     };
@@ -124,7 +124,7 @@ export class Controller {
     this.write(id, operation, m => {
       const attempt = m.attempts!.find(a => a.operation === operation)!;
       let current: Proposal;
-      try { current = validate(); }
+      try { current = validate(operation); }
       catch (error) {
         denied = error;
         attempt.status = "not-sent";
