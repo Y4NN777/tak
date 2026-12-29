@@ -16,3 +16,10 @@ it("uses comparable target counts only for a supported table", async () => {
   await expect(select(table, { ...profile, support: "guessed" })).rejects.toThrow();
   await expect(select(table, { ...profile, formats: ["toon"], tokenizer: undefined })).rejects.toThrow("UNSUPPORTED");
 });
+
+it("requires a measured gain even for TOON-only recipients", async () => {
+  const mixed = { rows: [{ x: 1 }, { x: 2 }], nested: [{ a: [1, 2] }, { b: [3, 4] }] };
+  const only = { ...profile, formats: ["toon"] };
+  await expect(select(mixed, only)).rejects.toThrow("UNSUPPORTED_FORMAT");
+  expect((await select(table, only)).counts).toEqual({ json: 209, toon: 143 });
+});

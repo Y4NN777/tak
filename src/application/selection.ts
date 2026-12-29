@@ -44,6 +44,10 @@ export async function select(data: unknown, input: unknown, maxBytes = 1_048_576
     if (bytes > maxBytes) { tooLarge = true; continue; }
     const tokens = measured?.encode(payload, [], []).length ?? null;
     if (tokens !== null) counts[format] = tokens;
+    if (format === "toon" && measured && tokens !== null) {
+      counts.json ??= measured.encode(render(data, "json"), [], []).length;
+      if (tokens >= counts.json) continue;
+    }
     if (profile.maxTokens && tokens !== null && tokens > profile.maxTokens) {
       tooLarge = true;
       continue;
