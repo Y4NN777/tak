@@ -19,7 +19,8 @@ export function nativeHost(agent: Agent, executable: string, run: CommandRunner 
           "-c", 'web_search="disabled"', "-"];
       const result = await run(executable, args, { cwd, input, signal, timeoutMs: 90_000 });
       if (result.status !== 0 || result.signal) throw Error("NATIVE_EXIT");
-      return receive(agent, result.stdout, file ? join(cwd, file) : undefined);
+      const targets = typeof file === "string" ? [file] : file;
+      return receive(agent, result.stdout, targets?.map(path => join(cwd, path)));
     },
   };
 }
