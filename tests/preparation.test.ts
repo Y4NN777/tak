@@ -42,3 +42,32 @@ it("prepares a deterministic bounded instruction without raw history or credenti
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("separates snapshots and receipts across restart and purges derived context in other missions", async () => {
+  const { dir, local, ref } = fixture();
+  const { missions: m, knowledge: k } = local;
+  const a = k.capture(ref, { origin: "prompt", content: "rule" },
+    { scope: "project", key: "review", value: "temporary-value" });
+  const active = k.decide(a, a.digest!, "project");
+  const draft = m.propose(m.prepare("another"), { result: "follow-up", criteria: [{ condition: "done", method: "test" }] });
+  const next = m.confirm(draft, draft.digest!);
+  const record = await local.contexts.save(next.id, profile, 8192);
+  expect(record.delivery).toBe("not-sent");
+  expect(record.prepared.payload).toContain("temporary-value");
+  local.close();
+  const reopened = openLocal(dir, "project");
+  const other = openLocal(dir, "other");
+  try {
+    expect(reopened.contexts.read(next.id, record.id)).toEqual(record);
+    expect(() => other.contexts.read(next.id, record.id)).toThrow("UNAUTHORIZED");
+    reopened.knowledge.revoke(active, a.decision!);
+    expect(reopened.contexts.read(next.id, record.id).current).toBe(false);
+    const consent = reopened.control.deletion(ref.id, a.source!);
+    reopened.control.forget(ref.id, a.source!, consent.approval);
+    expect(() => reopened.contexts.read(next.id, record.id)).toThrow("REMOVED");
+  } finally {
+    reopened.close();
+    other.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

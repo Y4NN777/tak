@@ -1,3 +1,5 @@
+import { SqliteJournal } from "../adapters/storage/journal.js";
+import { Contexts } from "../application/contexts.js";
 import { chmodSync, existsSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -30,6 +32,7 @@ export function openLocal(
     const control = new Control(knowledge);
     return {
       missions, knowledge, control,
+      contexts: new Contexts(knowledge, new SqliteJournal(db)),
       list: () => db.prepare("SELECT id FROM missions WHERE owner=? AND project=? ORDER BY rowid")
         .pluck().all(owner, project) as string[],
       close: () => db.close(),
