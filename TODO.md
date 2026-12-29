@@ -2,7 +2,7 @@
 
 This is the sole live work queue and source of story status. The acceptance criteria, stable story plan and closure requirements are in [docs/SPEC.md](docs/SPEC.md); observed verification evidence is in [PROGRESS.md](PROGRESS.md). Update this queue when blockers or story status change; do not maintain a duplicate roadmap or status list.
 
-Status: IL-01 verified on Linux with Claude Code 2.1.358 (I1). IL-02 implementation tested locally. IL-03 verified locally. IL-04 verified locally with paired Claude Code trials (see PROGRESS). IL-05 verified locally for the TypeScript reference path. IL-06 verified locally with Vitest and operator judgment fixtures. IL-07 verified on the tool-free Claude Code path. IL-08 verified locally. IL-09 verified locally. IL-10 verified for the Linux reference path.
+## Reference implementation
 
 | ID | Work | Start blockers | Status |
 |---|---|---|---|
@@ -21,4 +21,29 @@ Status: IL-01 verified on Linux with Claude Code 2.1.358 (I1). IL-02 implementat
 | P0-C | [Interactive Claude Code and Codex sessions](docs/SPEC.md#p0-c--interactive-claude-code-and-codex-sessions) | P0-A | Verified on Linux |
 | P0-D | [Coordinated multi-file correction](docs/SPEC.md#p0-d--coordinated-multi-file-correction) | P0-B | Verified on Linux |
 
-The initial implementation queue is complete for the documented reference path. Promotion to main and distribution are separate decisions.
+## Plugin delivery
+
+**Awaiting owner review.** Development is paused. P1-A has a local stop-policy commit on `feature/verified-repair-loop`. The repair loop remains unqualified. After approval, resume P1-A and settle REL-01 before committing to package names or visibility.
+
+[Release decisions](docs/SPEC.md#proposed-release-decisions) govern external actions. Dependencies below govern when work can start. Start P1-B before the first PKG-01 change. PKG-03 and PKG-04 can proceed independently.
+
+| ID | Work | Priority | Start blockers | Status |
+|---|---|---|---|---|
+| P1-A | [Verified repair loop](docs/SPEC.md#p1-a--verified-repair-loop) | Critical | P0-D | Paused |
+| P1-B | [Develop Tak with Tak](docs/SPEC.md#p1-b--develop-tak-with-tak) | Critical | P1-A, P0-C | Planned |
+| P1-C | [Measure the outcome](docs/SPEC.md#p1-c--measure-the-outcome) | High | P1-B task selected | Planned |
+| REL-01 | [Ownership and licensing](docs/SPEC.md#rel-01--ownership-and-licensing) | Critical | — | Decision needed |
+| PKG-01 | [Shared release artifacts](docs/SPEC.md#pkg-01--shared-release-artifacts) | Critical | P1-A, REL-01, P1-B started | Planned |
+| PKG-02 | [First use](docs/SPEC.md#pkg-02--first-use) | Critical | PKG-01 | Planned |
+| PKG-03 | [Claude Code plugin](docs/SPEC.md#pkg-03--claude-code-plugin) | Critical | PKG-02, P0-C | Planned |
+| PKG-04 | [Codex plugin](docs/SPEC.md#pkg-04--codex-plugin) | Critical | PKG-02, P0-C | Planned |
+| PKG-05 | [Optional MCP bridge](docs/SPEC.md#pkg-05--optional-mcp-bridge) | High | PKG-01 | Conditional |
+| PKG-06 | [Upgrade and removal](docs/SPEC.md#pkg-06--upgrade-and-removal) | Critical | PKG-03, PKG-04 | Planned |
+| PKG-07 | [Compatibility matrix](docs/SPEC.md#pkg-07--compatibility-matrix) | High | PKG-06 | Planned |
+| REL-02 | [Release review](docs/SPEC.md#rel-02--release-review) | Critical | PKG-06, REL-01 | Planned |
+| REL-03 | [Onboarding and support](docs/SPEC.md#rel-03--onboarding-and-support) | Critical | PKG-06 | Planned |
+| REL-04 | [Release automation](docs/SPEC.md#rel-04--release-automation) | Critical | P1-B, P1-C, PKG-07 for target platforms, REL-02, REL-03 | Planned |
+| REL-05 | [npm](docs/SPEC.md#rel-05--npm) | Critical | REL-04 | Planned |
+| REL-06 | [Claude Code distribution](docs/SPEC.md#rel-06--claude-code-distribution) | Critical | REL-04, REL-05 if required | Planned |
+| REL-07 | [Codex distribution](docs/SPEC.md#rel-07--codex-distribution) | Critical | REL-04, REL-05 if required | Planned |
+| REL-08 | [External beta](docs/SPEC.md#rel-08--external-beta) | High | REL-06 and REL-07 installable beta channels | Planned |
