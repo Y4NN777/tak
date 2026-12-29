@@ -1,4 +1,7 @@
 [build]
   base = "site"
-  publish = "."
-  command = "test -s index.html"
+  publish = "public"
+  command = "test -s index.html && mkdir -p public && cp index.html public/"
+
+[build.environment]
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"

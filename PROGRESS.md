@@ -800,3 +800,5 @@ The independent human REL-03 review remains open. P1-B and P1-C have historical 
 ### Source promotion preview
 
 The initial #42 preview at 0372945 failed on Netlify while both Node matrices passed. GitHub reported a failed deploy without a detailed cause. The local site check first failed with ENOENT for netlify.toml. Explicitly scope the build and publish root to site, whose only file matches the existing GitHub Pages HTML. The local nonempty-file build command and isolated site check passed.
+
+The preview at 4fad19b exposed an inherited Next.js plugin on this HTML-only site. It rejected identical base and publish directories. The regression first failed on the missing static-site override. Build into a separate public directory, copy only index.html and opt out of the inapplicable framework adapter. A temporary build with an unrelated input verified the output file list and exact HTML bytes.
