@@ -4,6 +4,13 @@ import { digest } from "./missions.js";
 import type { Knowledge } from "./knowledge.js";
 import type { Observations } from "./observations.js";
 
+export function signature(view: ReturnType<typeof assess>) {
+  const target = view.criteria.find(c => c.action === view.next);
+  if (!target) return null;
+  const last = view.evidence.find(e => e.id === target.evidence.at(-1));
+  return digest([view.mandate, view.next, target.id, target.artifact, last?.reason]);
+}
+
 export function propose(k: Knowledge, observations: Observations, id: string, cause: string, style = "brief") {
   if (style !== "brief" && style !== "steps") throw Error("PERMISSION_REQUIRED: only tool-free advice is authorized");
   return k.missions.store.snapshot(() => {
@@ -31,7 +38,6 @@ export function propose(k: Knowledge, observations: Observations, id: string, ca
     if (Buffer.byteLength(prompt) > 65536) throw Error("INSUFFICIENT_CONTEXT");
     return { id, cause, session, head: view.head, revision: view.intentRevision, mandate: view.mandate,
       assessment: view.fingerprint, missing, target: target.id!, action: view.next, prompt, style,
-      signature: digest([view.mandate, view.next, target.id, target.artifact, last?.reason,
-        context.artifactRevision, context.observation?.summary]) };
+      signature: signature(view)! };
   });
 }

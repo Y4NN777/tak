@@ -1,3 +1,4 @@
+import { signature } from "./continuation.js";
 import { usage } from "../domain/turn.js";
 import { assess } from "./verification.js";
 import { randomUUID } from "node:crypto";
@@ -63,11 +64,12 @@ export class Control {
   }
 
   private readStatus(id: string) {
-    const { criteria, next, completion } = assess(this.knowledge, id);
+    const view = assess(this.knowledge, id);
+    const { criteria, next, completion } = view;
     const { mission: m, conflicts } = this.knowledge.view(id);
     const state = m.cancelled ? "cancelled" : m.disabled ? "disabled" : m.paused ? "paused"
       : conflicts.length ? "blocked" : completion ? "verified" : m.active ? "active" : "awaiting-confirmation";
-    const continuation = usage(m.attempts, m.grant);
+    const continuation = usage(m.attempts, m.grant, signature(view));
     const verified = criteria.filter(c => c.status === "satisfied").length;
     return {
       id, head: m.head, state, enabled: !m.disabled && !m.cancelled, paused: !!m.paused,
@@ -75,7 +77,8 @@ export class Control {
       next: state === "active" ? next : state === "awaiting-confirmation" ? "review-goal" : null,
       reason: state === "blocked" ? "conflicting decisions" : state === "active" ? next ?? "review-goal" : state,
       authorizedBy: m.active?.actor ?? null, hostStop: "unverified", continuation,
-      automaticDispatch: !!m.grant && m.grant.head === m.head && state === "active" && !continuation.reason,
+      automaticDispatch: !!m.grant && m.grant.head === m.head && m.grant.mandate === view.mandate &&
+        (next === "correct" || next === "collect-evidence") && state === "active" && !continuation.reason,
     };
   }
 }

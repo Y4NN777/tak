@@ -77,3 +77,23 @@ it("S7.1 authorizes a finite session budget once and requires explicit extension
     expect(f.local.control.status(f.id).continuation.used).toBe(3);
   } finally { other.close(); f.close(); }
 });
+
+it("S7.2 stops equivalent retries but admits a materially changed failing input", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local);
+    const first = await f.stop();
+    await c.authorize(f.id, first, 4, 2, approve);
+    await c.send(f.id, first, approve);
+    await c.send(f.id, await f.stop(), approve);
+    const third = await f.stop();
+    await expect(c.send(f.id, third, approve)).rejects.toThrow("REPETITION_LIMIT");
+    expect(f.local.control.status(f.id).continuation.reason).toBe("repetition-limit");
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(f.dir + "/regression.test.ts", "different");
+    await f.v.check(f.id, f.b, approve);
+    expect(f.local.control.status(f.id).continuation.reason).toBeNull();
+    await c.send(f.id, third, approve);
+    expect(c.history(f.id)).toHaveLength(3);
+  } finally { f.close(); }
+});

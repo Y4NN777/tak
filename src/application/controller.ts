@@ -61,11 +61,13 @@ export class Controller {
 
   private policy(m: Mission, grant: Grant | undefined, review: Review) {
     if (m.grant?.authorization !== grant?.authorization) throw Error("STALE_APPROVAL");
+    const limits = usage(m.attempts, grant, review.plan.signature);
+    if (limits.reason === "repetition-limit") throw Error("REPETITION_LIMIT: inspect the failure or change relevant inputs");
     if (!grant) return;
     const { plan, recipient } = review;
     if (grant.head !== m.head || plan.session !== grant.session || recipient !== grant.recipient ||
         plan.mandate !== grant.mandate || plan.style !== "brief") throw Error("REAUTHORIZE");
-    if (usage(m.attempts, grant).used >= grant.limit) throw Error("BUDGET_EXHAUSTED");
+    if (limits.used >= grant.limit) throw Error("BUDGET_EXHAUSTED");
   }
 
   async send(id: string, cause: string, approve: Approve, style = "brief") {

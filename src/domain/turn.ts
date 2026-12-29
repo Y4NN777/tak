@@ -26,9 +26,11 @@ export interface Grant {
   repeat: number;
 }
 
-export function usage(attempts: Attempt[] = [], grant?: Grant) {
+export function usage(attempts: Attempt[] = [], grant?: Grant, signature?: string | null) {
   const used = attempts.filter(a => a.grant && a.status !== "not-sent").length;
+  const equivalent = attempts.filter(a => a.signature === signature && a.status === "finished").length;
+  const repeat = grant?.repeat ?? 2;
   const reason = attempts.some(a => a.status === "unknown") ? "unresolved-turn" :
-    grant && used >= grant.limit ? "budget-exhausted" : null;
-  return { used, limit: grant?.limit ?? null, repeat: grant?.repeat ?? 2, reason };
+    grant && used >= grant.limit ? "budget-exhausted" : equivalent >= repeat ? "repetition-limit" : null;
+  return { used, limit: grant?.limit ?? null, repeat, equivalent, reason };
 }
