@@ -1,7 +1,8 @@
 import {planHooks} from "../src/hosts/hooks.js";
 import {it,expect} from "vitest";
-import {mkdtempSync,rmSync,writeFileSync,symlinkSync} from "node:fs";
+import {existsSync,mkdirSync,readFileSync,mkdtempSync,rmSync,writeFileSync,symlinkSync} from "node:fs";
 import {join} from "node:path";
+import {configure} from "../src/cli/configure.js";
 import {diagnostics} from "../src/cli/setup.js";
 
 it("finds an unrelated tk and installed hosts without running them",async()=>{
@@ -33,4 +34,32 @@ it.each(["claude","codex"] as const)("plans only missing %s hooks and preserves 
   expect(plan(JSON.stringify(after)).add.map(a=>a.event)).toEqual(["SessionEnd"]);
   for(const bad of ["[]","null","{","{\"hooks\":null}","{\"hooks\":{\"Stop\":1}}"])
     expect(()=>plan(bad)).toThrow();
+});
+
+it.each(["claude","codex"] as const)("reviews, declines and installs %s locally once",async agent=>{
+  const root=mkdtempSync("/tmp/tak project ");
+  try {
+    const target=join(root,agent==="claude"?".claude/settings.local.json":".codex/hooks.json");
+    const run=(approve?:()=>Promise<void>)=>configure(root,agent,"/tk",approve);
+    expect((await run()).state).toBe("preview");
+    await expect(run(async()=>{throw Error("NOT_APPROVED");})).rejects.toThrow("NOT_APPROVED");
+    expect(existsSync(target)).toBe(false);
+    expect((await run(async()=>{})).state).toBe("installed");
+    const before=readFileSync(target,"utf8");
+    expect((await run(async()=>{throw Error("unexpected");})).state).toBe("current");
+    expect(readFileSync(target,"utf8")).toBe(before);
+    writeFileSync(target,"{}");
+    await expect(run(async()=>{writeFileSync(target,'{"changed":true}');})).rejects.toThrow("STALE");
+    expect(readFileSync(target,"utf8")).toBe('{"changed":true}');
+  } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+it("refuses redirected host settings",async()=>{
+  const root=mkdtempSync("/tmp/tak dir ");
+  try {
+    mkdirSync(join(root,"elsewhere"));
+    symlinkSync("elsewhere",join(root,".claude"));
+    await expect(configure(root,"claude","/tk",async()=>{})).rejects.toThrow("UNSAFE");
+    expect(existsSync(join(root,"elsewhere/settings.local.json"))).toBe(false);
+  } finally {rmSync(root,{recursive:true,force:true});}
 });
