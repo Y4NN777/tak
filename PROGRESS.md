@@ -727,3 +727,11 @@ On Linux x64, built and installed the scoped packages from 8a0cffa. Ran `node sc
 Installed both native plugins into temporary profiles with spaces, removed both in each order with the real Claude Code and Codex plugin and marketplace commands, and verified the surviving installation, unrelated settings and unchanged database SHA-256 after each removal. No model calls. Both generated SessionStart commands registered synthetic sessions with the installed core. The pre-guard CLI and mismatched version arguments refused the events before creating TAK_HOME. Existing unversioned hooks need replacement.
 
 Red tests reproduced acceptance of unknown or renamed migrations, attempted writes on a history gap, missing plugin guards and initialization with no migration files. Review added the unrelated database case. Tak verified control, database, interruption and plugin tests. Older binaries cannot retroactively enforce the new schema checks. Keep the closed original store until the upgrade trial succeeds.
+
+## 2026-12-29 — PKG-07 compatibility matrix
+
+See [Compatibility](README.md#compatibility) for the tested surfaces and filesystem assumptions. The initial installation check inherited the developer environment and reported no runtime evidence. Added a clean home, empty npm cache and PATH restricted to node and tk. The harness invokes npm and util-linux script by path. No native compilation or lifecycle scripts. This is a constrained profile on a developer machine, not a fresh OS installation.
+
+Ran the installed archive checks on the same 8a0cffa candidate with Node 22.20.0 and 24.21.0. Verified the loaded linux-x64.node path inside the installation and queried SQLite directly. The first negative assertion failed because the gate never exercised a missing binding. With the prebuild hidden in a disposable installation, fresh doctor and manual setup processes now fail closed, preserving database bytes. Restoring the binding recovers the original mission. Tak verified setup, release-install and plugin tests on 9508598.
+
+PKG-06 exercised the current local packages on both real CLI clients without inference. The earlier PKG-03 and PKG-04 interactive trials predate the version argument. No new inference is claimed here. No channel needs PKG-05 for this workflow.
