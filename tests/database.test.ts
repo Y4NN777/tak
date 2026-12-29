@@ -34,3 +34,20 @@ describe("SQLite migrations", () => {
     }
   });
 });
+
+it("rolls back the whole pending batch and reuses the last valid schema",()=>{
+  const dir = mkdtempSync(join(tmpdir(),"tak-pending-"));
+  temporaryDirectories.push(dir);
+  const db = openDatabase();
+  try {
+    writeFileSync(join(dir,"001_original.sql"),"CREATE TABLE preserved(id INTEGER)");
+    applyMigrations(db,dir);
+    writeFileSync(join(dir,"002_next.sql"),"CREATE TABLE extra(id INTEGER)");
+    writeFileSync(join(dir,"003_bad.sql"),"INVALID");
+    expect(()=>applyMigrations(db,dir)).toThrow();
+    expect(db.prepare("SELECT version FROM schema_migrations").pluck().all()).toEqual([1]);
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE name='extra'").get()).toBeUndefined();
+    writeFileSync(join(dir,"003_bad.sql"),"INSERT INTO preserved VALUES (1)");
+    expect(applyMigrations(db,dir)).toEqual([2,3]);
+  } finally {db.close();}
+});
