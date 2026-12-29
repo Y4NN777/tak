@@ -2,6 +2,12 @@
 
 This is the sole live work queue and source of story status. The acceptance criteria, stable story plan and closure requirements are in [docs/SPEC.md](docs/SPEC.md); observed verification evidence is in [PROGRESS.md](PROGRESS.md). Update this queue when blockers or story status change; do not maintain a duplicate roadmap or status list.
 
+## Resume here
+
+1. **REL-03 · Collect the independent walkthrough.** Give a developer new to Tak the [Linux kit](README.md#build-local-release-artifacts). Ask them to follow START_HERE.md, try the manual handoff and return [FEEDBACK.md](docs/FEEDBACK.md) privately. Record the kit revision, result and each intervention in [PROGRESS](PROGRESS.md#2026-12-29--rel-03-candidate-walkthrough). Keep the agent rehearsal separate.
+2. **REL-04 · Qualify the distribution candidate.** The [live replay](PROGRESS.md#il-10-replay-on-the-replacement) covers the rehearsal archive. Its outstanding evidence is the human walkthrough and fresh [P1-B](docs/SPEC.md#p1-b--develop-tak-with-tak) and [P1-C](docs/SPEC.md#p1-c--measure-the-outcome) packaging runs. Before any release, select the exact source commit, follow the [rehearsal procedure](README.md#rehearse-a-release) and review every row against the new digest. Obtain separate approval for any live requests.
+3. **REL-05 → REL-08 · Distribution.** Once review passes, prepare the scoped npm dry run, then the Claude Code and Codex channels and the external beta. Follow the [authorization rules](docs/SPEC.md#proposed-release-decisions) separately for each channel. PKG-05 remains optional.
+
 ## Reference implementation
 
 | ID | Work | Start blockers | Status |
@@ -25,7 +31,7 @@ This is the sole live work queue and source of story status. The acceptance crit
 
 See [REL-01](docs/SPEC.md#rel-01--ownership-and-licensing) for the approved distribution identity and license.
 
-[Release decisions](docs/SPEC.md#proposed-release-decisions) govern external actions. Dependencies below govern when work can start. Start P1-B before the first PKG-01 change. PKG-03 and PKG-04 can proceed independently.
+[Release decisions](docs/SPEC.md#proposed-release-decisions) govern external actions. The owner authorized the REL-04 rehearsal in parallel with REL-03. The human check still gates distribution.
 
 | ID | Work | Priority | Start blockers | Status |
 |---|---|---|---|---|
@@ -44,7 +50,7 @@ See [REL-01](docs/SPEC.md#rel-01--ownership-and-licensing) for the approved dist
 | REL-02 | [Release review](docs/SPEC.md#rel-02--release-review) | Critical | PKG-06, REL-01 | Reviewed on Linux x64 |
 | REL-03 | [Onboarding and support](docs/SPEC.md#rel-03--onboarding-and-support) | Critical | PKG-06 | Kit ready, awaiting independent human walkthrough |
 | REL-04 | [Release automation](docs/SPEC.md#rel-04--release-automation) | Critical | P1-B, P1-C, PKG-07 for target platforms, REL-02, REL-03 | Automation and IL-10 replay verified, distribution gated |
-| REL-05 | [npm](docs/SPEC.md#rel-05--npm) | Critical | REL-04 | Planned |
+| REL-05 | [npm](docs/SPEC.md#rel-05--npm) | Critical | REL-04 | Awaiting candidate review |
 | REL-06 | [Claude Code distribution](docs/SPEC.md#rel-06--claude-code-distribution) | Critical | REL-04, REL-05 if required | Planned |
 | REL-07 | [Codex distribution](docs/SPEC.md#rel-07--codex-distribution) | Critical | REL-04, REL-05 if required | Planned |
 | REL-08 | [External beta](docs/SPEC.md#rel-08--external-beta) | High | REL-06 and REL-07 installable beta channels | Planned |

@@ -2,6 +2,8 @@
 
 This file is the factual evidence log, not a live work queue. Story status and blockers are maintained in [TODO.md](TODO.md); acceptance criteria and story closure requirements are in [docs/SPEC.md](docs/SPEC.md). Record actual commands and results, including failures and checks not run. Do not report a criterion as passing without evidence.
 
+[Resume work](TODO.md#resume-here) · [Independent trial](#2026-12-29--rel-03-candidate-walkthrough) · [Latest release rehearsal](#2026-12-29--rel-04-local-rehearsal) · [Source promotion](#source-promotion-preview)
+
 ## Supplied Frame and Design review
 
 The supplied baseline records a static review of the product documents and models. Its original review did not execute implementation, functional acceptance, a real agent capability probe or diagram compilation. Current build evidence is recorded below; see root [REVIEW.md](REVIEW.md) for review guidance and baseline context.
@@ -802,3 +804,5 @@ The independent human REL-03 review remains open. P1-B and P1-C have historical 
 The initial #42 preview at 0372945 failed on Netlify while both Node matrices passed. GitHub reported a failed deploy without a detailed cause. The local site check first failed with ENOENT for netlify.toml. Explicitly scope the build and publish root to site, whose only file matches the existing GitHub Pages HTML. The local nonempty-file build command and isolated site check passed.
 
 The preview at 4fad19b exposed an inherited Next.js plugin on this HTML-only site. It rejected identical base and publish directories. The regression first failed on the missing static-site override. Build into a separate public directory, copy only index.html and opt out of the inapplicable framework adapter. A temporary build with an unrelated input verified the output file list and exact HTML bytes.
+
+[PR #41](https://github.com/Y4NN777/tak/pull/41) merged without squash at 0372945. [#43](https://github.com/Y4NN777/tak/pull/43) isolated the site and [#44](https://github.com/Y4NN777/tak/pull/44) corrected the framework configuration. At 7511942 both Node matrices passed, the Netlify preview served the original HTML with its preview toolbar and the GitHub Pages file matched site/index.html byte for byte. The local suite passed 297 tests. See [PR #42](https://github.com/Y4NN777/tak/pull/42) for the separate promotion and its final checks. The site and documentation changes did not alter the tested CLI sources.
