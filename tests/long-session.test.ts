@@ -90,3 +90,23 @@ it("limits rejected decisions to one correction per session and two per run",()=
   expect(retryAllowed(9,[2,6])).toBe(false);
   expect(retryAllowed(10,[2])).toBe(true);
 });
+
+it("requires six complete live packages under the bounded correction protocol",()=>{
+  const rows=readFileSync("benchmarks/results/p1d-gate.jsonl","utf8").trim().split("\n").map(line=>JSON.parse(line));
+  expect(rows).toHaveLength(72);
+  for (const run of schedule.keys()) {
+    const turns=rows.filter(r=>r.run===run);
+    expect(verifyRun(turns)).toBe(true);
+    expect(turns[9].settlementSent).toBe(true);
+    const retries:number[]=[];
+    for (const row of turns) {
+      expect(row.restored).toBeUndefined();
+      if (row.rejected) {
+        expect(retryAllowed(row.turn,retries)).toBe(true);
+        expect(row.hostMs).toBeGreaterThan(row.rejected.hostMs);
+        expect(row.bytes).toBeGreaterThan(row.rejected.bytes);
+        retries.push(row.turn);
+      }
+    }
+  }
+});
