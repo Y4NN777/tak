@@ -61,6 +61,13 @@ export class Missions {
       ? "strategy-only" : "requires-confirmation";
   }
 
+  link(ref: Head, session: string, request: string = randomUUID()) {
+    return this.change(ref, request, ["link", session], m => {
+      const sessions = m.sessions ??= [];
+      if (!sessions.includes(session)) sessions.push(text.parse(session));
+    });
+  }
+
   propose(ref: Head, input: unknown, request: string = randomUUID()) {
     return this.change(ref, request, ["propose", input], state => {
       state.proposal = reviseGoal(input, state.proposal ?? state.versions.at(-1)?.goal, randomUUID);

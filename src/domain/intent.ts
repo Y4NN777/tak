@@ -40,6 +40,7 @@ export interface Version {
 }
 
 export interface Mission {
+  sessions?: string[];
   disabled?: boolean;
   paused?: boolean;
   cancelled?: boolean;
