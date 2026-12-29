@@ -147,13 +147,16 @@ it("does not certify completion with an unresolved external turn", async () => {
   const f = await fixture();
   try {
     const c = controller(f.local, fake(async () => ({ status: "unknown" })));
-    await c.send(f.id, await f.stop(), approve);
     const { writeFileSync } = await import("node:fs");
     const { Verification } = await import("../src/application/verification.js");
     writeFileSync(f.dir + "/regression.test.ts", "corrected");
     const v = new Verification(f.local.knowledge, async () => ({ outcome: "pass", reason: "fixture" }));
     await v.check(f.id, f.b, approve);
+    writeFileSync(f.dir + "/regression.test.ts", "fixture");
+    await c.send(f.id, await f.stop(), approve);
+    writeFileSync(f.dir + "/regression.test.ts", "corrected");
     const view = v.inspect(f.id);
+    expect(view.criteria.every(item => item.status === "satisfied")).toBe(true);
     expect(() => v.complete(f.id, view.fingerprint)).toThrow("UNRESOLVED_TURN");
     expect(view.next).toBe("reconcile");
     expect(view.history).toEqual([]);

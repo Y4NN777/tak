@@ -1,3 +1,6 @@
+import { Control } from "./control.js";
+import { compose } from "./context.js";
+import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import type { Mission } from "../domain/intent.js";
 import { usage, type Attempt, type Grant } from "../domain/turn.js";
@@ -15,6 +18,53 @@ export class Controller {
   constructor(private k: Knowledge, private log: Observations, private host: TurnHost) {}
 
   history(id: string) { return this.k.missions.read(id).attempts ?? []; }
+
+  async restart(id: string, preference: string) {
+    if (preference !== "native" && preference !== "new") throw Error("INVALID_INPUT");
+    this.k.missions.read(id);
+    const available = preference === "native" && await this.host.refresh();
+    return this.k.missions.store.snapshot(() => {
+      const status = new Control(this.k).status(id);
+      const observations = this.log.list(id);
+      const attempts = this.history(id);
+      const ready = status.state === "active" && status.next !== "reconcile";
+      const candidate = this.k.missions.read(id).sessions?.at(-1);
+      const session = ready && available && z.uuid().safeParse(candidate).success ? candidate : null;
+      const material = ready ? compose(this.k, id) : null;
+      return { status, observations, attempts, session,
+        mode: !ready ? "blocked" : session ? "native-option" : "new-session",
+        historyRestored: false, missing: ["host-history", ...(material?.missing ?? [])],
+        context: material?.context ?? null, dispatched: false };
+    });
+  }
+
+  async reconcile(id: string, input: unknown, approve: (action: string, details: unknown) => Promise<void>) {
+    const proof = z.strictObject({
+      operation: z.uuid(), session: z.string().min(1).max(4096),
+      outcome: z.enum(["finished", "failed", "cancelled"]),
+      reference: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/),
+    }).parse(input);
+    const scope = this.k.missions.scope;
+    const inspect = (m: Mission) => {
+      const attempt = m.attempts?.find(a => a.operation === proof.operation);
+      if (!attempt || attempt.session !== proof.session) throw Error("INSPECTION_MISMATCH");
+      if (attempt.status !== "unknown") throw Error("ALREADY_RESOLVED");
+      return { id, head: m.head, scope, attempt, proof, revokeAutomatic: true };
+    };
+    const review = inspect(this.k.missions.read(id));
+    const expected = digest(review);
+    await approve("reconcile", review);
+    this.write(id, proof.operation, m => {
+      const current = inspect(m);
+      if (digest(current) !== expected) throw Error("STALE_APPROVAL");
+      current.attempt.status = proof.outcome;
+      current.attempt.ended = new Date().toISOString();
+      current.attempt.inspection = { actor: scope.owner, reference: proof.reference };
+      delete m.grant;
+      m.head++;
+    });
+    return proof;
+  }
 
   private write(id: string, operation: string, change: (m: Mission) => void) {
     const service = this.k.missions;
@@ -120,7 +170,7 @@ export class Controller {
       this.guard(m, cause);
       this.policy(m, grant, review);
       const { session, revision, mandate, target, signature } = validate();
-      (m.attempts ??= []).push({ operation, cause, recipient, session, revision, ruleSet: plan.ruleSet, mandate, target, signature,
+      (m.attempts ??= []).push({ checkpoint: plan.checkpoint, operation, cause, recipient, session, revision, ruleSet: plan.ruleSet, mandate, target, signature,
         ...(grant && { grant: grant.authorization }), approval, interruptible: this.host.interruptible, reserved: new Date().toISOString(), status: "unknown" });
     });
 
@@ -130,6 +180,7 @@ export class Controller {
     let denied: unknown;
     this.write(id, operation, m => {
       const attempt = m.attempts!.find(a => a.operation === operation)!;
+      if (attempt.status !== "unknown") throw Error("ALREADY_RESOLVED");
       let current: Proposal;
       try { current = validate(operation); }
       catch (error) {
@@ -148,6 +199,7 @@ export class Controller {
         (receipt.status === "finished" && !receipt.event)) return { operation, status: "unknown" as const };
     let recorded = false;
     this.write(id, operation, m => {
+      if (m.attempts?.find(a => a.operation === operation)?.status !== "unknown") return;
       if (receipt.status === "finished" && (
         m.attempts?.some(a => a.event === receipt.event) ||
         this.log.list(id).some(e => e.kind === "claude-result" && e.eventId === receipt.event)

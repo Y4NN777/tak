@@ -17,6 +17,8 @@ Usage:
   tk mission assisted <id> <head>
   tk mission react <id> < event.json
   tk mission attempts <id>
+  tk mission restart <id> native|new
+  tk mission reconcile <id> <operation> <session> finished|failed|cancelled <inspection-ref>
   tk mission evidence <id>
   tk mission check <id> <criterion-id>
   tk mission judge <id> <criterion-id> pass|fail

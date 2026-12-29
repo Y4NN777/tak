@@ -73,7 +73,8 @@ export class Verification {
   }
 
   private target(id: string, criterion: string) {
-    const { enabled, head, intentRevision, mandate, criteria } = this.inspect(id);
+    const { enabled, head, intentRevision, mandate, criteria, unresolved } = this.inspect(id);
+    if (unresolved) throw Error("UNRESOLVED_TURN");
     if (!enabled) throw Error("NO_ACTIVE_MANDATE");
     const item = criteria.find(c => c.id === criterion);
     if (!item) throw Error("UNKNOWN_CRITERION");

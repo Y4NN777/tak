@@ -191,3 +191,9 @@ Start with the first unblocked story in the work queue. Follow ETF and verify ea
 ## Engineering principles
 
 Preserve the intent. Sustain the progress. Recover from failure. Prove the outcome.
+
+### Interrupted turns
+
+Run `tk mission restart ID new` for a local handoff. Only copy the context field after reviewing the recipient. With TAK_CLAUDE_BIN set, `restart ID native` also checks advertised resume support for the latest linked session. Use the existing continue command on an eligible stop to actually resume. A session reference does not guarantee accessible history. Neither preview dispatches.
+
+For an unknown attempt, inspect the host or external system first. Leave it unresolved if the outcome is uncertain. After verifying a terminal outcome, run `tk mission reconcile ID OPERATION SESSION finished|failed|cancelled INSPECTION_REF` and confirm the displayed binding. Use a non-sensitive record identifier. Tak trusts the local operator's inspection and cannot independently authenticate that external record. This retires automatic authority, preserves spent turns and never retries the operation. A finished turn is not proof of goal completion.
