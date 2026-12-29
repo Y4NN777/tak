@@ -170,9 +170,44 @@ Propose and confirm this goal, then run `mission check` on the boundary criterio
 "$tk" mission evidence "$id"
 ```
 
-Review the exact source, executable, intent and check list before typing `work`. The confirmed goal must name one existing root TypeScript file (simple basename, up to 24 KiB UTF-8). Each of up to eight Vitest criteria must explicitly include that file in its `files:` scope. Include all other relevant inputs as well.
+Review the exact source, executable, intent and check list before typing `work`. For this single-file form, name one existing root TypeScript file (simple basename, up to 24 KiB UTF-8). Each of up to eight Vitest criteria must explicitly include that file in its `files:` scope. Include all other relevant inputs as well.
 
-Tak copies only that source to a fresh directory. Claude Code gets Read and Edit. Codex gets a workspace write sandbox with shell, web search and multi-agent support disabled. Tak accepts one matching update, checks the working file and scoped inputs again, replaces the source and runs each approved check. A failed check leaves the edit available for inspection. Only a current completion receipt establishes success. Review `mission status` even when the command exits normally. An interruption may leave the edit installed. Inspect the file and reconcile unknown effects before continuing. No automatic retry or rollback runs.
+Tak copies only that source to a fresh directory. Claude Code gets Read and Edit. Codex gets a workspace write sandbox with shell, web search and multi-agent support disabled. Tak accepts one matching update, checks the working file and scoped inputs again, replaces the source and runs each approved check. A failed check leaves the edit available for inspection. Only a current completion receipt establishes success. Review `mission status` even when the command exits normally. An interruption may leave the edit installed. Inspect the file and reconcile unknown effects before continuing. No automatic retry runs.
+
+### Correct several files together
+
+For a coordinated change use `editableFiles` instead of `editableFile`. For example, in a trusted project with the following sources and tests, propose and confirm this goal.
+
+```json
+{
+  "result": "Include the start and exclude the end of the interval",
+  "constraints": ["Keep the public API and change only the comparisons"],
+  "editableFiles": ["src/start.ts", "src/end.ts"],
+  "criteria": [
+    {"condition":"Both boundaries are correct","method":"vitest range.test.ts","evidenceScope":"files:src/start.ts,src/end.ts"},
+    {"condition":"Interior values still pass","method":"vitest preserve.test.ts","evidenceScope":"files:src/start.ts,src/end.ts"}
+  ]
+}
+```
+
+Run the checks to establish the failure. Then pass the exact paths in the same order as the confirmed list.
+
+```sh
+tk mission work "$id" codex src/start.ts src/end.ts
+tk mission attempts "$id"
+tk mission evidence "$id"
+tk mission status "$id"
+```
+
+- Name two to eight distinct existing TypeScript files. Simple names and project-relative subdirectories are supported. No links, test directories, dotfiles, creation, deletion or renaming. The 24 KiB limit applies to each source. The full request, including escaped source and context, must fit 65,536 bytes.
+- Each check must cover at least one target and the checks together must cover all of them. A named directory covers its descendants. Other scoped inputs, including sibling files, stay local and are checked for drift. Include relevant configuration and dependency inputs in your scopes.
+- One approval covers one native turn and all listed checks. Claude Code uses one Edit per source. Codex may group updates. Tak requires every requested file to change and rejects unexpected files. A failed or inconclusive check leaves the installed changes for review. A successful model reply alone cannot close the mission.
+
+### Inspect an interrupted replacement
+
+Use an exclusive workspace on one filesystem supporting hard links. File replacements and SQLite cannot commit as one atomic operation. Tak stages all files first. On a detected installation error it tries to restore originals where its replacement is still intact. A crash or competing writer can leave a partial change or a private `.tak-edit-<operation>` directory. Do not commit that directory.
+
+Check `mission attempts` for the operation ID and ordered `editInputs`. Compare the working files with the original hashes (SHA-256 of the JSON-encoded source string). In the recovery directory, `old0.ts` corresponds to the first original and `new0.ts` to a staged replacement, if present. Inspect conflicts before manually restoring anything. Reconcile an unknown attempt only after inspecting its effects. Rerun the checks on the resulting tree. Tak never retries an uncertain edit automatically.
 
 ## Continue a stopped turn
 
