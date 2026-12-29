@@ -21,8 +21,8 @@ export function packages(root, revision, migrations) {
 }
 
 export function inspect(path,text) {
-  const local=/(?:\/(?:home|Users|root|tmp|private\/var|var\/tmp)\/|file:\/\/|[A-Za-z]:[\\/]+Users[\\/]+)/i;
-  const credential=/-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:npm_|gh[pousr]_|github_pat_|sk-)[\w-]{20,}|_authToken\s*=/;
+  const local=/(?:\/(?:home|Users|root|tmp|mnt|workspace|opt|Volumes|private\/var|var\/tmp)\/|file:\/\/|\b[A-Za-z]:[\\/]+)/i;
+  const credential=/https?:\/\/[^\s/]+@|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:npm_|gh[pousr]_|github_pat_|sk-)[\w-]{20,}|_authToken\s*=/;
   assert(!local.test(text) && !credential.test(text),"Unexpected private material in "+path);
 }
 

@@ -39,3 +39,9 @@ it("excludes unrelated source files even if Git tracks them",async()=>{
   expect(runtimeFiles(["src/main.ts","src/hook.ts","src/local-notes.ts"],emitted)).toEqual(emitted);
   expect(()=>runtimeFiles(["src/main.ts"],["dist/src/unknown.js"])).toThrow();
 });
+
+it("rejects absolute build paths and authenticated registry URLs",async()=>{
+  const {inspect}=await import(modulePath);
+  for(const value of ["/mnt/work/tak","https://user:pass@example.invalid/pkg","C:\\work\\project"])
+    expect(()=>inspect("package.json",value)).toThrow();
+});
