@@ -734,4 +734,12 @@ See [Compatibility](README.md#compatibility) for the tested surfaces and filesys
 
 Ran the installed archive checks on the same 8a0cffa candidate with Node 22.20.0 and 24.21.0. Verified the loaded linux-x64.node path inside the installation and queried SQLite directly. The first negative assertion failed because the gate never exercised a missing binding. With the prebuild hidden in a disposable installation, fresh doctor and manual setup processes now fail closed, preserving database bytes. Restoring the binding recovers the original mission. Tak verified setup, release-install and plugin tests on 9508598.
 
-PKG-06 exercised the current local packages on both real CLI clients without inference. The earlier PKG-03 and PKG-04 interactive trials predate the version argument. No new inference is claimed here. No channel needs PKG-05 for this workflow.
+PKG-06 exercised the current local packages on both real CLI clients without inference. The earlier PKG-03 and PKG-04 interactive trials predate the version argument. The separately authorized interactive rerun is recorded below. No channel needs PKG-05 for this workflow.
+
+## 2026-12-29 — PKG-07 client requalification
+
+Rebuilt the scoped archives from merged revision 1c19df8. The clean profile checks passed on Node 22.20.0 and 24.21.0 with SQLite 3.54.1. Repeated the schema-7 rollback and upgrade against that installed core. PR #37 had four five-second timeouts on its first Node 22 run. All seven tests in those files passed locally on 22.20.0 and the unchanged CI job and post-merge matrix passed.
+
+On Node 24.21.0 the two local plugin trees matched the generated artifacts byte for byte. Used separate temporary home overlays, synthetic Git projects with spaces in their paths and tools disabled. An initial trust prompt covered the parent directory, so the trial was restarted with dedicated repository roots before submitting any prompts. Three prompts total. Claude Code 2.1.358 via aclaude discovered its session at startup. Codex CLI 0.180.0 required reviewing the four hooks and sending one neutral prompt for discovery.
+
+After explicit attachment, each client returned its own random marker from the Tak mandate. Neither marker was in the corresponding user prompt. Both missions recorded interactive-prompt and interactive-stop. No completion or human verdict was inferred. These trials cover CLI delivery, not public listings or desktop apps.

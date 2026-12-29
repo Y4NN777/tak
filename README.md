@@ -83,12 +83,12 @@ Tested on Pop!_OS 24.04 LTS, Linux x64, glibc 2.39, npm 11.19.0. The scoped core
 | Surface | Node.js | Verified scope |
 | --- | --- | --- |
 | Installed CLI and both adapters | 22.20.0 and 24.21.0 | Clean profile, paths with spaces, manual mission, guided setup with stand-ins, denial, approval and repeat setup. Prebuilt better-sqlite3 13.2.0 loaded SQLite 3.54.1. |
-| Claude Code 2.1.358 | 24.21.0 | Local marketplace installation, versioned session command and removal. |
-| Codex CLI 0.180.0 | 24.21.0 | Local marketplace installation, versioned session command and removal. The directory candidate is manual only. |
+| Claude Code 2.1.358 | 24.21.0 | Local marketplace installation, interactive delivery through the versioned hook, prompt and stop receipts, removal. |
+| Codex CLI 0.180.0 | 24.21.0 | Local marketplace installation, interactive delivery through the versioned hook, prompt and stop receipts, removal. The directory candidate is manual only. |
 | Shared store | 24.21.0 | Schema 7 to 8, failed migration, retry, retained evidence, unresolved effects, independent removal and scoped deletion. |
 | Optional MCP bridge | — | Not used by these channels. Untested. |
 
-The session commands above used synthetic events. See [the client trials](PROGRESS.md#2026-12-29--pkg-03-claude-code-plugin) for earlier interactive runs. Native client operation on Node 22, desktop apps, public listings, macOS, Windows, ARM and musl remain unqualified.
+The [interactive trials](PROGRESS.md#2026-12-29--pkg-07-client-requalification) used synthetic missions in real clients. A hook receipt alone cannot prove task completion. Native client operation on Node 22, desktop apps, public listings, macOS, Windows, ARM and musl remain unqualified.
 
 Use a local filesystem with private Unix permissions, reliable SQLite locking and atomic rename. Native modules require executable mappings. File replacement also needs hard links on one filesystem. Network shares and synchronized stores are untested. The [artifact check](#build-local-release-artifacts) uses a fresh npm profile and downloads dependencies with install scripts disabled. It needs registry access. Building artifacts needs developer tools. The installed commands run with just Node and Tak on PATH.
 
