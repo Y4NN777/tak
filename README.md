@@ -33,6 +33,20 @@ export TAK_HOME="$(mktemp -d)"
 
 Keep the absolute CLI and state paths for subsequent shells. Use a persistent private directory for real work. Doctor opens the local database and applies migrations. A storage failure returns a nonzero exit code. The host check runs only version and help commands. An advertised capability still needs a separate authorized trial. The manual path works without Claude Code.
 
+### Build local release artifacts
+
+From a trusted Linux checkout with Git, tar, Node.js 22.20+ and npm, run `npm ci` first. Use a new output directory. The build reads committed sources from HEAD, checks that the builder matches HEAD and ignores local dist files. Commit any intended changes first.
+
+```sh
+out="$(mktemp -d)/release"
+npm run build:artifacts -- "$out"
+npm run verify:artifacts -- "$out"
+```
+
+Keep the three tarballs and `release.json` together. The index records SHA-256, revision, exact core and schema, and host version targets. Verify trusted local output only. The verifier installs dependencies with npm in a fresh temporary directory and runs the installed CLI. It needs executable storage under /tmp and may use the network. A checksum alone cannot authenticate a publisher.
+
+The scoped core provides `tk`. Each private adapter imports that same core and exposes `settings()` to print the corresponding hook configuration. These local packages do not install hooks or register plugins. The [plugin plan](docs/SPEC.md#packaging-and-installation) tracks client-specific installation separately. The root `npm pack` command still builds the development archive.
+
 ### Repeat the local expiry exercise
 
 Use the installed fixture in a disposable directory. The example deliberately starts with an incorrect assumption and a failing boundary check. Only confirm this test mandate inside the exercise.
