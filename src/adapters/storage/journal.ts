@@ -15,6 +15,19 @@ export class SqliteJournal implements Journal {
     for (const source of new Set(sources)) link.run(id, source);
   }
 
+  reserve(id: string) {
+    const result = this.db.prepare("INSERT OR IGNORE INTO context_delivery(context,status) VALUES(?,'unknown')").run(id);
+    if (!result.changes) throw Error("ALREADY_ATTEMPTED");
+  }
+
+  acknowledge(id: string, fingerprint: string) {
+    const result = this.db.prepare(`
+      UPDATE context_delivery SET status='delivered', acknowledged_digest=?, acknowledged=CURRENT_TIMESTAMP
+      WHERE context=? AND status='unknown'
+    `).run(fingerprint, id);
+    if (!result.changes) throw Error("INVALID_RECEIPT");
+  }
+
   get(mission: string, id: string) {
     const row = this.db.prepare(`
       SELECT prepared, fingerprint, created, coalesce(status,'not-sent') AS delivery,

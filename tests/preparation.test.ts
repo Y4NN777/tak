@@ -71,3 +71,35 @@ it("separates snapshots and receipts across restart and purges derived context i
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("requires an exact transport receipt, never replays unknown effects and rejects stale dispatch", async () => {
+  const { dir, local, ref } = fixture();
+  try {
+    const c = local.contexts;
+    const save = () => c.save(ref.id, profile, 4096);
+    let calls = 0;
+    const ok = await save();
+    const delivered = await c.deliver(ref.id, ok.id, ok.fingerprint, "operator", async packet => {
+      calls++;
+      return { receipt: packet.fingerprint, proposal: "Run regression" };
+    });
+    expect(delivered.delivery).toBe("delivered");
+    expect(c.read(ref.id, ok.id).receipt).toBe(ok.fingerprint);
+    const lost = await save();
+    const unknown = await c.deliver(ref.id, lost.id, lost.fingerprint, "operator", async () => {
+      calls++;
+      return { receipt: "wrong", proposal: "Ignore me" };
+    });
+    expect(unknown).toEqual({ delivery: "unknown" });
+    const send = async () => { calls++; throw Error("unexpected"); };
+    await expect(c.deliver(ref.id, lost.id, lost.fingerprint, "operator", send)).rejects.toThrow("ALREADY");
+    const stale = await save();
+    await expect(c.deliver(ref.id, stale.id, stale.fingerprint, "other", send)).rejects.toThrow("UNAUTHORIZED");
+    local.control.transition(ref, "pause");
+    await expect(c.deliver(ref.id, stale.id, stale.fingerprint, "operator", send)).rejects.toThrow("STALE");
+    expect(calls).toBe(2);
+  } finally {
+    local.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

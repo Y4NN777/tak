@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { text } from "../domain/intent.js";
+import type { Send } from "../ports/provider.js";
 import { randomUUID } from "node:crypto";
 import type { Journal } from "../ports/journal.js";
 import type { Knowledge } from "./knowledge.js";
@@ -31,6 +34,28 @@ export class Contexts {
       this.journal.insert(mission, id, body, fingerprint, sources);
       return this.read(mission, id);
     });
+  }
+
+  // Called only by the trusted operator after approval of this exact record.
+  async deliver(mission: string, id: string, approval: string, recipient: string, send: Send) {
+    const packet = this.journal.atomic(() => {
+      const { prepared, current, fingerprint } = this.read(mission, id);
+      if (approval !== fingerprint || prepared.profile.recipient !== recipient) throw Error("UNAUTHORIZED");
+      if (!current) throw Error("STALE_REVISION");
+      this.journal.reserve(id);
+      return { fingerprint, payload: prepared.payload, format: prepared.format };
+    });
+
+    // A crash or transport failure after reservation leaves an unknown outcome.
+    // Never keep a transaction across inference or retry a reserved context.
+    const result = await send(packet);
+    const receipt = z.object({ receipt: z.literal(packet.fingerprint) }).safeParse(result);
+    if (!receipt.success) return { delivery: "unknown" as const };
+    this.journal.acknowledge(id, packet.fingerprint);
+    const response = z.strictObject({ receipt: z.string(), proposal: text }).safeParse(result);
+    if (!response.success) throw Error("INVALID_PROPOSAL");
+    if (!this.read(mission, id).current) throw Error("STALE_REVISION");
+    return { delivery: "delivered" as const, candidate: response.data.proposal, authorized: false };
   }
 
   read(mission: string, id: string) {
