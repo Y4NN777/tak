@@ -22,3 +22,13 @@ it("exercises both sides of the synthetic expiry contract and detects drift", ()
   expect(inspectApi(source, fixed).changed).toEqual([]);
   expect(inspectApi(source, fixed.replace("active(", "renamed(")).changed).toContain("active");
 });
+
+it("keeps intentionally failing tests out of ordinary discovery", () => {
+  const dir = resolve("fixtures/expiry");
+  const { criteria } = goalSchema.parse(JSON.parse(readFileSync(resolve(dir, "goal.json"), "utf8")));
+  for (const { method } of criteria) {
+    const path = resolve(dir, method.slice("vitest ".length));
+    expect(() => readFileSync(path)).toThrow(/ENOENT/);
+    expect(readFileSync(path + ".in", "utf8")).toContain("active(");
+  }
+});
