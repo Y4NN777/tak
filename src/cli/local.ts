@@ -1,3 +1,5 @@
+import { Interactive } from "../application/interactive.js";
+import { SqliteSessions } from "../adapters/storage/interactive.js";
 import { identity } from "../adapters/identity.js";
 import { runVitest } from "../adapters/check.js";
 import { Verification } from "../application/verification.js";
@@ -40,6 +42,7 @@ export function openLocal(
     const observations = new Observations(knowledge, contexts, new SqliteObservations(db));
     return {
       missions, knowledge, control,
+      interactive: new Interactive(knowledge,new SqliteSessions(db,missions.scope),new SqliteObservations(db)),
       verification: new Verification(knowledge, runVitest),
       contexts, observations,
       alignment: (mission: string, id: string) => alignment(knowledge, observations, mission, id),
