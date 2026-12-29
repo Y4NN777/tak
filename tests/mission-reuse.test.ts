@@ -82,3 +82,29 @@ it("keeps the previous status reference when every criterion changes",async()=>{
     expect(f.local.observations.list(f.id).at(-1)).toMatchObject({delivery:{reason:"status-shorter",omitted:0}});
   } finally {f.close();}
 });
+
+it.each(["compact","reattach"])("keeps unresolved Claude stops ambiguous through %s",async mode=>{
+  const f=await fixture();
+  try {
+    const api=f.local.interactive;
+    const start={session:"lost",turn:null,kind:"SessionStart" as const};
+    api.handle("claude",start);
+    const attach=()=>api.attach(f.id,"claude",start.session,async()=>{});
+    await attach();
+    const send=()=>JSON.stringify(api.handle("claude",{...start,kind:"UserPromptSubmit"}));
+    send();
+    if (mode==="compact") api.handle("claude",{...start,compact:true});
+    else {
+      await api.detach(f.id,"claude",start.session,async()=>{});
+      await attach();
+    }
+    expect(send()).toContain("Keep API");
+    api.handle("claude",{...start,kind:"Stop"});
+    expect(send()).toContain("Keep API");
+    const other=openLocal(f.home,f.home);
+    try {
+      expect(other.interactive.list()).toEqual([]);
+      expect(other.interactive.handle("claude",{...start,kind:"UserPromptSubmit"})).toEqual({});
+    } finally {other.close();}
+  } finally {f.close();}
+});

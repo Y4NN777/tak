@@ -9,6 +9,12 @@ import { assess } from "./verification.js";
 
 type Approve = (action:string,details:unknown) => Promise<void>;
 
+function invalidate(item:Session) {
+  if (item.pending?.turn===null) item.ambiguousStops = true;
+  delete item.pending;
+  delete item.acknowledged;
+}
+
 export class Interactive {
   constructor(private k:Knowledge,private sessions:Sessions,private log:ObservationLog) {}
 
@@ -57,8 +63,7 @@ export class Interactive {
       const current = inspect();
       if (digest(current) !== digest(review)) throw Error("STALE_APPROVAL");
       current.item.binding = current.binding;
-      delete current.item.pending;
-      delete current.item.acknowledged;
+      invalidate(current.item);
       this.sessions.save(current.item);
       return current.binding;
     });
@@ -71,8 +76,7 @@ export class Interactive {
     return this.sessions.atomic(() => {
       if (digest(this.find(agent,session) ?? null) !== digest(item)) throw Error("STALE_APPROVAL");
       delete item.binding;
-      delete item.acknowledged;
-      delete item.pending;
+      invalidate(item);
       this.sessions.save(item);
       return { detached:true };
     });
@@ -95,8 +99,7 @@ export class Interactive {
       if (!item.binding) return {};
       if (kind === "SessionStart") {
         delete item.binding.referenceReady;
-        delete item.acknowledged;
-        delete item.pending;
+        invalidate(item);
         this.sessions.save(item);
         return {};
       }
