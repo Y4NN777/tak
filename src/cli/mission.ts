@@ -43,10 +43,12 @@ export async function missionCommand(args: string[]) {
     if (operation === "list" && args.length === 1) return local.list();
     if (operation === "create" && args.length === 1) return missions.prepare(await input());
     const id = z.uuid().parse(target);
-    if (operation === "native" && (args.length === 3 || (args.length === 4 && detail === "review"))) {
+    if ((operation === "native" && (args.length === 3 || (args.length === 4 && detail === "review"))) ||
+        (operation === "work" && args.length === 4)) {
       const agent = z.enum(["claude","codex"]).parse(expected);
       const executable = agent === "claude" ? process.env.TAK_CLAUDE_BIN : process.env.TAK_CODEX_BIN;
       const run = new NativeRun(knowledge, local.observations, nativeHost(agent, executable ?? agent));
+      if (operation === "work") return await run.work(id, detail!, local.verification, approve);
       return await run.run(id, approve, detail === "review");
     }
     const turns = new Controller(knowledge, local.observations, claudeTurnHost(process.env.TAK_CLAUDE_BIN));
