@@ -4,7 +4,7 @@ import { SqliteStore } from "../src/adapters/storage/store.js";
 import { Missions } from "../src/application/missions.js";
 import { Knowledge } from "../src/application/knowledge.js";
 import { Control } from "../src/application/control.js";
-import { compose } from "../src/application/context.js";
+import { compose, prepareLocal } from "../src/application/context.js";
 
 function setup() {
   const db = openDatabase();
@@ -55,4 +55,26 @@ it("refuses an unconfirmed, disabled or conflicting mandate", () => {
   const b = k.capture(k.decide(a, a.digest!, "project"), source, { ...rule, value: "break" });
   k.decide(b, b.digest!, "project");
   expect(() => compose(k, ref.id)).toThrow("CONFLICT");
+});
+
+it("S3.2 keeps every exception before optional detail and enforces the exact UTF-8 budget", () => {
+  const { k, ref } = setup();
+  const base = k.capture(ref, source, rule);
+  let head = k.decide(base, base.digest!, "project");
+  for (let index = 0; index < 12; index++) {
+    const exception = k.capture(head, source, {
+      ...rule, scope: "mission", subject: "method" + index, value: "change", supersedes: base.decision,
+    });
+    head = k.decide(exception, exception.digest!, "mission");
+  }
+  const full = prepareLocal(k, ref.id, 100_000);
+  expect(full.omitted).toEqual([]);
+  const compact = prepareLocal(k, ref.id, full.requiredBytes);
+  expect(compact.omitted).toHaveLength(13);
+  expect(Buffer.byteLength(compact.payload)).toBe(full.requiredBytes);
+  expect(JSON.parse(compact.payload)).toEqual(compose(k, ref.id).context);
+  expect(JSON.parse(compact.payload).rules.at(-1).rule.subject).toBe("method11");
+  expect(() => prepareLocal(k, ref.id, full.requiredBytes - 1)).toThrow("INSUFFICIENT_CONTEXT");
+  expect(() => prepareLocal(k, ref.id, NaN)).toThrow("INVALID_BUDGET");
+  expect(full.delivery).toBe("not-sent");
 });
