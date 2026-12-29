@@ -21,3 +21,14 @@ it("pins both adapters to one core revision and schema",()=>{
   }
   expect(()=>packages(root,sha,["001_init.sql","003_gap.sql"])).toThrow();
 });
+
+it("rejects private material, absolute paths and archive drift",async()=>{
+  const {inspect,inventory}=await import(modulePath);
+  expect(inspect("LICENSE","public")).toBeUndefined();
+  for (const text of ["/home/me/tak","C:\\Users\\me\\tak","npm_"+"a".repeat(36),"-----BEGIN PRIVATE KEY-----"])
+    expect(()=>inspect("README.md",text)).toThrow();
+  const files=["LICENSE","NOTICE"];
+  expect(()=>inventory(files,["LICENSE","NOTICE","state.sqlite"])).toThrow();
+  expect(()=>inventory(files,["LICENSE","LICENSE"])).toThrow();
+  expect(()=>inventory(files,["NOTICE"])).toThrow();
+});
