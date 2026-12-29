@@ -1,3 +1,6 @@
+import { Controller } from "../application/controller.js";
+import { propose } from "../application/continuation.js";
+import { claudeTurnHost } from "../hosts/continuation.js";
 import { configuredProvider, sendPrepared } from "./inference.js";
 import { profileSchema } from "../application/selection.js";
 import { prepareLocal } from "../application/context.js";
@@ -37,6 +40,21 @@ export async function missionCommand(args: string[]) {
     if (operation === "list" && args.length === 1) return local.list();
     if (operation === "create" && args.length === 1) return missions.prepare(await input());
     const id = z.uuid().parse(target);
+    const turns = new Controller(knowledge, local.observations, claudeTurnHost(process.env.TAK_CLAUDE_BIN));
+    if (operation === "attempts" && args.length === 2) return turns.history(id);
+    if (operation === "next" && [3, 4].includes(args.length)) {
+      return propose(knowledge, local.observations, id, z.uuid().parse(expected), detail);
+    }
+    if (operation === "continue" && [3, 4].includes(args.length)) {
+      return await turns.send(id, z.uuid().parse(expected), approve, detail);
+    }
+    if (operation === "automatic" && args.length === 5) {
+      return await turns.authorize(id, z.uuid().parse(expected), Number(detail), Number(args[4]), approve);
+    }
+    if (operation === "react" && args.length === 2) {
+      const event = await local.observations.append(id, JSON.parse(await input()));
+      return await turns.send(id, event.id, async () => { throw Error("AUTOMATIC_GRANT_REQUIRED"); });
+    }
     if (operation === "evidence" && args.length === 2) return local.verification.inspect(id);
     if (operation === "check" && args.length === 3) return await local.verification.check(id, z.uuid().parse(expected), approve);
     if (operation === "judge" && args.length === 4) {
