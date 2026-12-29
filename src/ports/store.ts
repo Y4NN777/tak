@@ -1,3 +1,4 @@
+import type { Decision, Source } from "../domain/rules.js";
 export interface Boundary {
   owner: string;
   project: string;
@@ -8,9 +9,14 @@ export interface Receipt {
   head: number;
   digest?: string;
   source?: string;
+  decision?: string;
 }
 
 export interface Store {
+  sources(mission: string): Source[];
+  decisions(scope: Boundary, mission: string): Decision[];
+  addSource(source: Source): void;
+  putDecision(decision: Decision): void;
   load(scope: Boundary, id: string): unknown;
   save(scope: Boundary, id: string, state: object): void;
   write(scope: Boundary, request: string, input: unknown, operation: () => Receipt): Receipt;

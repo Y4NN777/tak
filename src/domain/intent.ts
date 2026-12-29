@@ -32,6 +32,7 @@ export type Goal = Omit<z.output<typeof goalSchema>, "criteria"> & {
 
 export interface Version {
   revision: number;
+  decisions: string[];
   parent: number | null;
   actor: string;
   confirmedAt: string;

@@ -38,17 +38,17 @@ export class Missions {
 
   private receipt(state: Mission): Receipt {
     const { id, head, proposal } = state;
-    return { id, head, ...(proposal && { digest: digest([this.scope, id, head, proposal]) }) };
+    return { id, head, ...(proposal && { digest: digest([this.scope, id, head, proposal, this.confirmed(id)]) }) };
   }
 
-  change({ id, head }: Head, request: string, command: unknown, update: (m: Mission) => void) {
+  change({ id, head }: Head, request: string, command: unknown, update: (m: Mission) => Partial<Receipt> | void) {
     return this.store.write(this.scope, request, [id, head, command], () => {
       const state = this.read(id);
       if (state.head !== head) throw Error("STALE_REVISION");
-      update(state);
+      const extra = update(state);
       state.head++;
       this.store.save(this.scope, id, state);
-      return this.receipt(state);
+      return { ...this.receipt(state), ...extra };
     });
   }
 
@@ -58,10 +58,15 @@ export class Missions {
     });
   }
 
+  confirmed(id: string) {
+    return this.store.decisions(this.scope, id).filter(d => d.status === "confirmed").map(d => d.id);
+  }
+
   confirm(ref: Head, approval: string, request: string = randomUUID()) {
     return this.change(ref, request, ["confirm", approval], state => {
       if (!state.proposal || this.receipt(state).digest !== approval) throw Error("STALE_APPROVAL");
       state.versions.push({
+        decisions: this.confirmed(state.id),
         revision: state.versions.length + 1, parent: state.versions.at(-1)?.revision ?? null,
         actor: this.scope.owner, confirmedAt: new Date().toISOString(), goal: state.proposal,
       });

@@ -1,3 +1,4 @@
+import type { Decision, Source } from "../../domain/rules.js";
 import type Database from "better-sqlite3";
 import { createHash } from "node:crypto";
 import type { Boundary, Receipt, Store } from "../../ports/store.js";
@@ -23,6 +24,39 @@ export class SqliteStore implements Store {
       WHERE owner=excluded.owner AND project=excluded.project
     `).run(id, owner, project, JSON.stringify(state));
     if (!result.changes) throw Error("UNAUTHORIZED");
+  }
+
+  sources(mission: string): Source[] {
+    const rows = this.db.prepare("SELECT * FROM sources WHERE mission=? AND content IS NOT NULL")
+      .all(mission) as Source[];
+    return rows.map(s => ({ ...s, restricted: Boolean(s.restricted) }));
+  }
+
+  addSource(s: Source) {
+    this.db.prepare("INSERT INTO sources(id,mission,origin,content,restricted) VALUES(?,?,?,?,?)")
+      .run(s.id, s.mission, s.origin, s.content, Number(s.restricted));
+  }
+
+  decisions({ owner, project }: Boundary, mission: string): Decision[] {
+    const rows = this.db.prepare(`
+      SELECT d.id,d.source,d.revision,d.status,d.actor,d.recorded,d.effective,d.revoked,d.rule,s.mission
+      FROM decisions d JOIN sources s ON s.id=d.source JOIN missions m ON m.id=s.mission
+      WHERE m.owner=? AND s.content IS NOT NULL AND (m.id=? OR
+        (d.status='confirmed' AND (d.scope='profile' OR (d.scope='project' AND m.project=?))))
+      ORDER BY d.rowid
+    `).all(owner, mission, project) as Array<Omit<Decision, "rule"> & { rule: string }>;
+    return rows.map(d => ({ ...d, rule: JSON.parse(d.rule) }));
+  }
+
+  putDecision(d: Decision) {
+    this.db.prepare(`
+      INSERT INTO decisions(id,source,revision,scope,status,rule,supersedes,actor,recorded,effective,revoked)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET status=excluded.status, effective=excluded.effective,
+        revoked=excluded.revoked, revision=excluded.revision, rule=excluded.rule,
+        scope=excluded.scope, supersedes=excluded.supersedes, actor=excluded.actor
+    `).run(d.id, d.source, d.revision, d.rule.scope, d.status, JSON.stringify(d.rule),
+      null, d.actor, d.recorded, d.effective, d.revoked);
   }
 
   write(scope: Boundary, request: string, input: unknown, operation: () => Receipt): Receipt {
