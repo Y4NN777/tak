@@ -1,4 +1,7 @@
 export interface Attempt {
+  checkpoint?: { cursor: string | null; promptDigest: string; criteria: Array<{
+    id: string; status: string; artifact: string | null; evidence: string[];
+  }> };
   grant?: string;
   interruptible: boolean;
   stopRequested?: string;
