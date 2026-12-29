@@ -42,6 +42,7 @@ export interface Version {
 }
 
 export interface Mission {
+  invalidations?: { revision: number; index: number; evidence: string }[];
   attempts?: Attempt[];
   grant?: Grant;
   completions?: Completion[];
