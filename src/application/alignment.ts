@@ -16,7 +16,7 @@ function coverage(item: Observation, events: Observation[]) {
   const action = item.kind === "artifact" && item.causeId ? events.find(e =>
     e.kind === "action" && e.eventId === item.causeId && e.sessionId === item.sessionId &&
     e.intentRevision === item.intentRevision && e.attemptId === item.attemptId &&
-    e.contextId === item.contextId && (!item.changed.length || item.changed.includes(e.subject))) : undefined;
+    e.contextId === item.contextId && (item.changed.length === 1 && item.changed[0] === e.subject)) : undefined;
   if (item.kind !== "action" && !action) gaps.push("missing-action");
   if (item.kind !== "artifact") gaps.push("missing-artifact");
   if (item.kind === "artifact" && item.incomplete) gaps.push("partial-api");

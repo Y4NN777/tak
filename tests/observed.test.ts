@@ -135,3 +135,13 @@ it("reports earlier gaps until late events fill them", async () => {
     expect(gaps()).not.toContain("missing-predecessor");
   } finally { close(); }
 });
+
+it("does not attribute multiple edits to a single named action", async () => {
+  const { local, ref, close } = fixture();
+  try {
+    await local.observations.append(ref.id, { ...event, eventId: "edit" });
+    const multiple = await local.observations.append(ref.id,
+      { ...artifact, after: artifact.after + "\nexport function extra():void {}" });
+    expect(local.alignment(ref.id, multiple.id).gaps).toContain("missing-action");
+  } finally { close(); }
+});
