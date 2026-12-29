@@ -33,8 +33,8 @@ See [REL-01](docs/SPEC.md#rel-01--ownership-and-licensing) for the approved dist
 | P1-B | [Develop Tak with Tak](docs/SPEC.md#p1-b--develop-tak-with-tak) | Critical | P1-A, P0-C | Verified on Linux |
 | P1-C | [Measure the outcome](docs/SPEC.md#p1-c--measure-the-outcome) | High | P1-B task selected | Measured on Linux |
 | P1-D | [Reuse mission context across long sessions](docs/SPEC.md#p1-d--reuse-mission-context-across-long-sessions) | High | P0-C, P1-C | Measured on Linux |
-| REL-01 | [Ownership and licensing](docs/SPEC.md#rel-01--ownership-and-licensing) | Critical | — | Awaiting npm identity and scope verification |
-| PKG-01 | [Shared release artifacts](docs/SPEC.md#pkg-01--shared-release-artifacts) | Critical | P1-A, REL-01, P1-B started | Planned |
+| REL-01 | [Ownership and licensing](docs/SPEC.md#rel-01--ownership-and-licensing) | Critical | — | Verified |
+| PKG-01 | [Shared release artifacts](docs/SPEC.md#pkg-01--shared-release-artifacts) | Critical | P1-A, REL-01, P1-B started | Next |
 | PKG-02 | [First use](docs/SPEC.md#pkg-02--first-use) | Critical | PKG-01 | Planned |
 | PKG-03 | [Claude Code plugin](docs/SPEC.md#pkg-03--claude-code-plugin) | Critical | PKG-02, P0-C | Planned |
 | PKG-04 | [Codex plugin](docs/SPEC.md#pkg-04--codex-plugin) | Critical | PKG-02, P0-C | Planned |
