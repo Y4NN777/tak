@@ -95,7 +95,7 @@ describe("host adapters", () => {
       if (!args.includes("--resume")) remembered = prompt.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "";
       return {
         status: 0,
-        stdout: JSON.stringify({ session_id: "probe-session", result: remembered }),
+        stdout: JSON.stringify({ session_id: "probe-session", uuid: crypto.randomUUID(), is_error: false, result: remembered }),
         stderr: "",
         signal: null,
       };
@@ -294,4 +294,17 @@ describe("bounded host subprocesses", () => {
       code: "OUTPUT_LIMIT",
     });
   });
+});
+
+it("I1 does not certify resume from a replay of the first host event", async () => {
+  const uuid = crypto.randomUUID();
+  let token = "";
+  const replay: CommandRunner = async (_, args) => {
+    token ||= args.at(-1)?.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "";
+    return { status: 0, signal: null, stderr: "",
+      stdout: args.includes("--help") ? "--print --output-format --resume --tools --safe-mode"
+        : args.includes("--version") ? "Claude Code fixture"
+        : JSON.stringify({ session_id: "same", result: token, is_error: false, uuid }) };
+  };
+  await expect(runClaudeLiveProbe("claude", replay)).rejects.toThrow(/distinct/);
 });
