@@ -27,3 +27,15 @@ it("reports incomplete work and propagates missing measurements",()=>{
   expect(report[0]).toMatchObject({agent:"claude",arm:"native",pass:1,incomplete:1,input:null,output:10,usd:null,totalMs:28});
   expect(report[1]).toMatchObject({pass:2,input:24,output:10,tokens:34});
 });
+
+it("blocks unsupported negative judgments, impossible time and mixed model provenance",()=>{
+  const rows = matrix();
+  for (const patch of [
+    {verdict:"fail",dispatched:false,packed:false},
+    {verdict:"fail",packed:false,revision:undefined},
+    {verdict:"pass",totalMs:1},
+    {verdict:"pass",models:["claude-test"]},
+    {verdict:"pass",bytes:0},
+    {verdict:"pass",cacheRead:12,cacheWrite:2},
+  ]) expect(()=>summarize([{...rows[0],...patch},...rows.slice(1)])).toThrow();
+});

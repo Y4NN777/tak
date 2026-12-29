@@ -39,7 +39,12 @@ export function summarize(data:unknown) {
       models.set(key,value);
     };
     matches(agent,r.requested);
-    if (r.models.length) matches(agent+"-reported",JSON.stringify([...r.models].sort()));
+    if (r.verdict!=="incomplete") {
+      if (!r.dispatched || !r.mandatory || !r.bytes ||
+          [r.revision,r.private,r.exact,r.packed].includes(undefined)) throw Error("UNCHECKED_OUTCOME");
+    }
+    if (r.prepMs+r.hostMs+r.checkMs>r.totalMs+0.03) throw Error("INVALID_TIME");
+    if (r.models.length || r.verdict!=="incomplete") matches(agent+"-reported",JSON.stringify([...r.models].sort()));
     if (r.input!==null && (r.cacheRead??0)+(r.cacheWrite??0)>r.input) throw Error("INVALID_USAGE");
     const success = r.mandatory && r.dispatched && r.revision && r.private && r.exact && r.packed;
     if ((r.verdict==="pass")!==Boolean(success) ||
