@@ -64,3 +64,13 @@ it("S6.2 distinguishes a host strategy from a proposed criterion change", () => 
   expect(service.assess(ref.id, { ...plan, criteria: [] })).toBe("requires-confirmation");
   expect(service.inspect(ref.id).active?.goal.criteria).toHaveLength(1);
 });
+
+it("restores an active criterion omitted by a draft without changing its identity", () => {
+  const { service, draft } = setup();
+  const proposed = service.propose(draft, goal);
+  const ref = service.confirm(proposed, proposed.digest!);
+  const approved = service.inspect(ref.id).active!.goal;
+  const replacement = service.propose(ref, { ...goal, criteria: [{ condition: "Temporary", method: "manual" }] });
+  service.propose(replacement, approved);
+  expect(service.inspect(ref.id).proposal?.criteria).toEqual(approved.criteria);
+});

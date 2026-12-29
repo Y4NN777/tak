@@ -72,7 +72,7 @@ export class Missions {
 
   propose(ref: Head, input: unknown, request: string = randomUUID()) {
     return this.change(ref, request, ["propose", input], state => {
-      state.proposal = reviseGoal(input, state.proposal ?? state.versions.at(-1)?.goal, randomUUID);
+      state.proposal = reviseGoal(input, state.versions.at(-1)?.goal, state.proposal, randomUUID);
     });
   }
 

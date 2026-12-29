@@ -11,11 +11,11 @@ export const goalSchema = z.strictObject({
   })).min(1).max(64),
 });
 
-export function reviseGoal(input: unknown, prior: Goal | undefined, newId: () => string) {
+export function reviseGoal(input: unknown, active: Goal | undefined, draft: Goal | undefined, newId: () => string) {
   const goal = goalSchema.parse(input);
   const used = new Set<string>();
   const criteria = goal.criteria.map(({ id, condition, method, evidenceScope }) => {
-    const old = prior?.criteria.find(item => item.id === id);
+    const old = active?.criteria.find(item => item.id === id) ?? draft?.criteria.find(item => item.id === id);
     if (id && (!old || used.has(id))) throw Error("INVALID_CRITERION");
     if (id) used.add(id);
     const unchanged = old && old.condition === condition && old.method === method
