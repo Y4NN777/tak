@@ -796,3 +796,7 @@ Compared the installed package against the extracted core at 3a9028f and recheck
 The initial Tak reply, one automatic turn and one edited assisted turn had three distinct events in one session. The automatic turn explained the correct strict comparison in prose. It did not return the bare GT code. The assisted turn returned numbered steps. Redelivery of the stop was rejected and the automatic budget remained 1/1. Fresh contract and boundary checks passed. A new status process reported verified after completion (7363c5a6-6f7f-4bd9-9521-bb8fd38c8028). This completes the live replay alongside the 46-row IL-10 fixture map. Total live usage across this rehearsal and the withdrawn build was 27 of 36 authorized calls.
 
 The independent human REL-03 review remains open. P1-B and P1-C have historical results only for the real packaging work. Their candidate-specific entries remain unknown. This rehearsal does not approve distribution. Recheck the actual release commit and reviewed bytes before publication.
+
+### Source promotion preview
+
+The initial #42 preview at 0372945 failed on Netlify while both Node matrices passed. GitHub reported a failed deploy without a detailed cause. The local site check first failed with ENOENT for netlify.toml. Explicitly scope the build and publish root to site, whose only file matches the existing GitHub Pages HTML. The local nonempty-file build command and isolated site check passed.
