@@ -12,6 +12,8 @@ Tak works alongside Claude Code and Codex to keep your coding agent focused on w
 
 ## Linux installation and diagnostics
 
+Received a Linux candidate kit? Start with [the standalone guide](docs/GETTING_STARTED.md) and its private trial directory.
+
 Use Node.js 22.20 or newer and npm. In a clean source checkout run `npm ci`, `npm run build` and `npm pack`. Keep the resulting archive outside the project you are testing. From the archive directory, use a fresh prefix to avoid replacing another program named tk.
 
 ```sh

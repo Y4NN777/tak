@@ -13,7 +13,7 @@ const revision=git("rev-parse","HEAD");
 const json=value=>JSON.stringify(value,null,2)+"\n";
 const fixtures=["auth.ts","boundary.test.ts.in","contract.test.ts.in","goal.json"].map(p=>"fixtures/expiry/"+p);
 const shared=["LICENSE","NOTICE"];
-const inputs=[...shared,...fixtures,"tsconfig.json","package.json","package-lock.json"];
+const inputs=["docs/GETTING_STARTED.md",...shared,...fixtures,"tsconfig.json","package.json","package-lock.json"];
 
 function snapshot(dir) {
   const sources=[], migrations=[];
@@ -58,7 +58,8 @@ function pack(work,out,manifest,runtime) {
   const stage=join(work,host??"core");
   mkdirSync(stage);
   const files=new Map([["package.json",json(manifest)],["README.md",
-    "# Tak — Your intent. Unbroken.\n\n"+(host?"Local "+host+" adapter. Call settings() to print hook settings.":"Run `tk --help` to see commands.")+"\n"]]);
+    host ? "# Tak — Your intent. Unbroken.\n\nLocal "+host+" adapter. Call settings() to print hook settings. See the matching core README for setup, privacy and support.\n"
+      : readFileSync(join(work,"docs/GETTING_STARTED.md"),"utf8")]]);
   if(host) files.set("adapter.js",adapter(host));
   else files.set("THIRD_PARTY.txt",reviewRuntime(JSON.parse(readFileSync(join(work,"package-lock.json")))));
   for(const path of [...shared,...host?[]:runtime]) files.set(path,readFileSync(join(work,path),"utf8"));
