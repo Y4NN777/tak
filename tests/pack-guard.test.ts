@@ -15,7 +15,7 @@ it("checks archive membership before installing the tarball", () => {
     writeFileSync(join(cwd,"package.json"),JSON.stringify({files:["docs/DESIGN.md"], bin:{tk:"dist/src/main.js"}}));
     execFileSync("git",["init","-q"],{cwd});
     execFileSync("git",["add","."],{cwd});
-    const expected = ["package.json","README.md","docs/DESIGN.md","migrations/001_initial.sql","fixtures/expiry/auth.ts",
+    const expected = ["package.json","README.md","LICENSE","NOTICE","docs/DESIGN.md","migrations/001_initial.sql","fixtures/expiry/auth.ts",
       "dist/src/main.js","dist/src/main.js.map","dist/src/cli/local.js","dist/src/cli/local.js.map"];
     const check = (paths:string[]) => spawnSync(process.execPath,[resolve("scripts/check-package.mjs")],{
       cwd, input:paths.map(path=>"package/"+path+"\n").join(""),encoding:"utf8",timeout:5000,

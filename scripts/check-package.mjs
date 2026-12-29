@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const manifest = JSON.parse(readFileSync("package.json", "utf8"));
-const expected = new Set(["package/package.json", "package/README.md", "package/dist/src/main.js"]);
+const expected = new Set(["package/package.json", "package/README.md", "package/LICENSE", "package/NOTICE", "package/dist/src/main.js"]);
 for (const path of manifest.files) {
   if (path.startsWith("docs/")) expected.add("package/" + path);
 }

@@ -1,5 +1,7 @@
 # Tak
 
+[Apache-2.0](LICENSE) · [Project notices](NOTICE) · [Support](https://github.com/Y4NN777/tak/issues)
+
 **Your intent. Unbroken.**
 
 Tak is an intent-driven control layer for coding agents. It aims to help a developer express a goal once, then carry applicable confirmed decisions forward as work progresses—without bypassing human authority. Tak combines intent, context, continuation, verification and recovery to improve three outcomes: fewer avoidable user interactions, more useful and faithful information, and more effective execution.

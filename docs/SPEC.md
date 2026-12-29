@@ -402,7 +402,11 @@ Qualify Linux first. Test macOS and Windows separately before claiming support. 
 
 #### REL-01 — Ownership and licensing
 
-Resolve the package scope and name, plugin identifiers, maintainers, license, notices and public source boundary. Verify registry ownership and availability. Decide whether to distribute from a separate public repository while keeping development private. Check the candidate archives for private repository content before exposing any artifact.
+Ragnang-Newende Yanis Axel DABO ([Y4NN777](https://github.com/Y4NN777)) owns Tak personally and is its initial maintainer. The [public repository](https://github.com/Y4NN777/tak) hosts development, distribution sources and issue tracking. The core, CLI and both plugins are fully open source under [Apache-2.0](../LICENSE). Include the [project notice](../NOTICE) and applicable third-party notices in each distribution.
+
+Use the personal npm account `they4nn777` for `@they4nn777/tak` and `tk` for its executable. Verify the authenticated npm identity, control of the scope and package availability before packaging and again before publishing. Keep the repository root private to npm and build a separate publishable artifact. Use `tak` as the plugin identifier on each host and `tak-plugins` for the Claude Code marketplace, subject to channel collision checks.
+
+Ship runtime assets and user guidance. Exclude development documents and source maps by default from release artifacts. Inspect candidate archives for private content before exposure. Target Linux first with a local `0.2.0-alpha.1` CLI. The [release authorization rules](#proposed-release-decisions) still apply.
 
 #### REL-02 — Release review
 
