@@ -16,7 +16,8 @@ export interface Attempt {
   approval: string;
   recipient: string;
   reserved: string;
-  status: "unknown" | "finished" | "cancelled" | "not-sent";
+  status: "unknown" | "finished" | "cancelled" | "failed" | "not-sent";
+  inspection?: { actor: string; reference: string };
   ended?: string;
   event?: string;
   responseDigest?: string;

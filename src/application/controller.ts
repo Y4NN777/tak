@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import type { Mission } from "../domain/intent.js";
 import { usage, type Attempt, type Grant } from "../domain/turn.js";
@@ -15,6 +16,34 @@ export class Controller {
   constructor(private k: Knowledge, private log: Observations, private host: TurnHost) {}
 
   history(id: string) { return this.k.missions.read(id).attempts ?? []; }
+
+  async reconcile(id: string, input: unknown, approve: (action: string, details: unknown) => Promise<void>) {
+    const proof = z.strictObject({
+      operation: z.uuid(), session: z.string().min(1).max(4096),
+      outcome: z.enum(["finished", "failed", "cancelled"]),
+      reference: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/),
+    }).parse(input);
+    const scope = this.k.missions.scope;
+    const inspect = (m: Mission) => {
+      const attempt = m.attempts?.find(a => a.operation === proof.operation);
+      if (!attempt || attempt.session !== proof.session) throw Error("INSPECTION_MISMATCH");
+      if (attempt.status !== "unknown") throw Error("ALREADY_RESOLVED");
+      return { id, head: m.head, scope, attempt, proof, revokeAutomatic: true };
+    };
+    const review = inspect(this.k.missions.read(id));
+    const expected = digest(review);
+    await approve("reconcile", review);
+    this.write(id, proof.operation, m => {
+      const current = inspect(m);
+      if (digest(current) !== expected) throw Error("STALE_APPROVAL");
+      current.attempt.status = proof.outcome;
+      current.attempt.ended = new Date().toISOString();
+      current.attempt.inspection = { actor: scope.owner, reference: proof.reference };
+      delete m.grant;
+      m.head++;
+    });
+    return proof;
+  }
 
   private write(id: string, operation: string, change: (m: Mission) => void) {
     const service = this.k.missions;
@@ -130,6 +159,7 @@ export class Controller {
     let denied: unknown;
     this.write(id, operation, m => {
       const attempt = m.attempts!.find(a => a.operation === operation)!;
+      if (attempt.status !== "unknown") throw Error("ALREADY_RESOLVED");
       let current: Proposal;
       try { current = validate(operation); }
       catch (error) {
@@ -148,6 +178,7 @@ export class Controller {
         (receipt.status === "finished" && !receipt.event)) return { operation, status: "unknown" as const };
     let recorded = false;
     this.write(id, operation, m => {
+      if (m.attempts?.find(a => a.operation === operation)?.status !== "unknown") return;
       if (receipt.status === "finished" && (
         m.attempts?.some(a => a.event === receipt.event) ||
         this.log.list(id).some(e => e.kind === "claude-result" && e.eventId === receipt.event)
