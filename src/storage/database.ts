@@ -15,17 +15,19 @@ export function applyMigrations(database: Database.Database, directory: string):
     const sql = readFileSync(join(directory,file),"utf8");
     return {file,sql,version:Number(file.split("_")[0]),checksum:createHash("sha256").update(sql).digest("hex")};
   });
+  if (scripts.some((script,index)=>script.version!==index+1)) throw Error("INCOMPATIBLE_SCHEMA");
   function pending() {
-    const rows = database.prepare("SELECT version, checksum FROM schema_migrations").all() as
-      Array<{version:number;checksum:string}>;
-    const applied = new Map(rows.map(row=>[row.version,row.checksum]));
-    return scripts.filter(({version,file,checksum})=>{
-      if (!applied.has(version)) return true;
-      if (applied.get(version)!==checksum) {
-        throw Error(`Applied migration ${file} has changed; add a new migration instead.`);
+    // Only an exact prefix may be upgraded. Never backfill gaps or open a newer store.
+    const rows = database.prepare("SELECT version, name, checksum FROM schema_migrations ORDER BY version").all() as
+      Array<{version:number;name:string;checksum:string}>;
+    for (const [index,row] of rows.entries()) {
+      const script = scripts[index];
+      if (!script || row.version !== script.version || row.name !== script.file) throw Error("INCOMPATIBLE_SCHEMA");
+      if (row.checksum !== script.checksum) {
+        throw Error(`Applied migration ${script.file} has changed; add a new migration instead.`);
       }
-      return false;
-    });
+    }
+    return scripts.slice(rows.length);
   }
   // Reopening a current store requires no writer lock. Recheck after acquiring it on upgrade.
   if (database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'").get()

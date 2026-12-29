@@ -51,3 +51,18 @@ it("rolls back the whole pending batch and reuses the last valid schema",()=>{
     expect(applyMigrations(db,dir)).toEqual([2,3]);
   } finally {db.close();}
 });
+
+it.each(["future","gap","renamed"])("refuses %s migration history before any write", kind => {
+  const dir = mkdtempSync(join(tmpdir(),"tak old core "));
+  temporaryDirectories.push(dir);
+  const db = openDatabase();
+  try {
+    for (const n of [1,2]) writeFileSync(join(dir,`00${n}_step.sql`),`CREATE TABLE item${n}(id INTEGER)`);
+    applyMigrations(db,dir);
+    if (kind === "future") db.exec("UPDATE schema_migrations SET version=3 WHERE version=2");
+    if (kind === "gap") db.exec("DELETE FROM schema_migrations WHERE version=1");
+    if (kind === "renamed") db.exec("UPDATE schema_migrations SET name='unknown' WHERE version=1");
+    db.pragma("query_only=ON");
+    expect(()=>applyMigrations(db,dir)).toThrow("INCOMPATIBLE_SCHEMA");
+  } finally { db.close(); }
+});
