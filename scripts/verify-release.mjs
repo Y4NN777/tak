@@ -1,8 +1,8 @@
 // Verify only trusted, locally built packages. Checksums identify bytes, not publishers.
 import assert from "node:assert/strict";
-import {execFileSync} from "node:child_process";
+import {execFileSync,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {existsSync,symlinkSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,renameSync,symlinkSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {createRequire} from "node:module";
 
@@ -80,5 +80,24 @@ try {
     assert.equal(readFileSync(target,"utf8"),before);
     firstUse.push(host);
   }
+  // Hide the native module only inside the disposable installation. Re-run in
+  // fresh processes so the verifier's own module cache cannot hide a failure.
+  const store=join(home,"tak.sqlite");
+  const before=readFileSync(store);
+  renameSync(binding,binding+".disabled");
+  try {
+    for (const args of [["doctor"],["init","manual"]]) {
+      const result=spawnSync(tk,args,{cwd,env:clean,encoding:"utf8",timeout:15000});
+      assert.equal(result.status,1);
+      const report=JSON.parse(result.stdout);
+      assert.equal(report.storage,"unavailable");
+      if(args[0]==="init") assert.equal(report.state,"blocked");
+    }
+    assert.deepEqual(readFileSync(store),before);
+  } finally {
+    renameSync(binding+".disabled",binding);
+  }
+  assert.equal(JSON.parse(run(tk,["mission","status",id])).id,id);
+  runtime.missingBindingBlocked=true;
   console.log(JSON.stringify({revision,schema,hosts,firstUse,runtime}));
 } finally {rmSync(cwd,{recursive:true,force:true});}
