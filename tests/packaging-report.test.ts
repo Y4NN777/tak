@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect,it } from "vitest";
 import { schedule } from "../benchmarks/packaging-task.js";
 import { summarize } from "../benchmarks/packaging-report.js";
@@ -38,4 +39,14 @@ it("blocks unsupported negative judgments, impossible time and mixed model prove
     {verdict:"pass",bytes:0},
     {verdict:"pass",cacheRead:12,cacheWrite:2},
   ]) expect(()=>summarize([{...rows[0],...patch},...rows.slice(1)])).toThrow();
+});
+
+it("recomputes every arm from the checked-in P1-C run ledger",()=>{
+  const data = readFileSync("benchmarks/results/p1c.jsonl","utf8").trim().split("\n").map(line=>JSON.parse(line));
+  const groups = summarize(data);
+  expect(groups).toHaveLength(8);
+  for (const group of groups) {
+    expect(group.pass+group.fail+group.incomplete).toBe(2);
+    expect(group.mandatory).toBe(2);
+  }
 });
