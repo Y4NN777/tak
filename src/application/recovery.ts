@@ -80,8 +80,9 @@ export function recover(k: Knowledge, log: Observations, id: string, selected?: 
     const retired = invalid && m.versions[invalid.revision - 1]?.goal.assumptions[invalid.index];
     const safe = points.filter(p => !retired ||
       !m.versions[p.revision - 1]?.goal.assumptions.includes(retired));
+    const reusable = new Set(view.criteria.filter(c => c.status === "satisfied").flatMap(c => c.evidence));
     const point = selected ? points.find(p => p.id === selected) :
-      safe.filter(p => p.outcome === "pass" && (!invalid || p.revision < invalid.revision)).at(-1)
+      safe.filter(p => p.outcome === "pass" && reusable.has(p.id)).at(-1)
         ?? safe.filter(p => p.kind === "intent").at(-1);
     if (!point) throw Error("UNKNOWN_POINT");
     const { context, missing } = compose(k, id);
@@ -93,7 +94,6 @@ export function recover(k: Knowledge, log: Observations, id: string, selected?: 
     const reason = reconstruct ? "Retired assumption after " + invalid.evidence :
       last ? last.reason + " " + last.id : "Current assessment " + view.fingerprint;
     // Carry only references that still support the current artifact and mandate.
-    const reusable = new Set(view.criteria.filter(c => c.status === "satisfied").flatMap(c => c.evidence));
     const retained = points.slice(points.indexOf(point)).filter(p => reusable.has(p.id)).map(p => p.id);
     return { id, head: m.head, point, action, reason, context, retained,
       missing: [...point.missing, ...missing], assessment: view.fingerprint,

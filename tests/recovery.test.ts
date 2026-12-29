@@ -72,3 +72,12 @@ it("links an approved context revision and rejects artifact changes during appro
     expect(f.m.read(f.id).recoveries).toHaveLength(1);
   } finally { f.close(); }
 });
+
+it("does not prefer stale passes", async () => {
+  const f = await fixture();
+  try {
+    const { knowledge: k, observations: log } = f.local;
+    writeFileSync(f.dir + "/internal.test.ts", "new revision");
+    expect(recover(k, log, f.id).point.kind).toBe("intent");
+  } finally { f.close(); }
+});
