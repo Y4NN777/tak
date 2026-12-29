@@ -40,3 +40,40 @@ it("persists late observations, deduplicates only known events and rejects misma
     expect(m.inspect(ref.id).head).toBe(ref.head + 2);
   } finally { second.close(); other.close(); close(); }
 });
+
+const artifact = { schemaVersion: 1, kind: "artifact", intentRevision: 1, sessionId: "s",
+  path: "src/api.ts", revision: "v2", causeId: "edit", eventId: "diff",
+  before: "export function parse(s:string):number { return +s }",
+  after: "export function parse(s:number):number { return s }" };
+
+it("S2.1–S2.3 warns on the exact contract and preserves the mandate without claiming interception", async () => {
+  const { local, ref, goal, close } = fixture();
+  const k = local.knowledge;
+  try {
+    const rule = k.capture(ref, { origin: "prompt", content: "Preserve API" },
+      { key: "api.signature", value: "preserve", scope: "mission" });
+    let diff = await local.observations.append(ref.id, artifact);
+    const report = () => local.alignment(ref.id, diff.id);
+    expect(report().warnings).toEqual([]);
+    const active = k.decide(rule, rule.digest!, "mission");
+    expect(report().gaps).toContain("historical-intent");
+    diff = await local.observations.append(ref.id, { ...artifact, intentRevision: 2, eventId: "new" });
+    expect(report()).toMatchObject({ intercepted: false, gaps: ["missing-action"], warnings: [{
+      status: "observed", subject: "parse", decision: rule.decision, source: rule.source, observation: diff.id,
+      correction: { goal: { result: goal.result, constraints: goal.constraints }, authorized: false },
+    }] });
+    expect(report().warnings[0]?.correction.instruction).toMatch(/restore.*parse.*internal/i);
+    const action = await local.observations.append(ref.id, { ...event, intentRevision: 2, eventId: "edit" });
+    expect(local.alignment(ref.id, action.id).warnings[0]?.status).toBe("suspected");
+    expect(report()).toMatchObject({ intercepted: false, gaps: [], action: action.id });
+    const internal = await local.observations.append(ref.id, { ...artifact, intentRevision: 2, eventId: "i",
+      after: artifact.before.replace("+s", "2") });
+    expect(local.alignment(ref.id, internal.id).warnings).toEqual([]);
+    const exception = k.capture(active, { origin: "correction", content: "Allow parse" },
+      { key: "api.signature", value: "change", scope: "mission", subject: "parse", supersedes: rule.decision });
+    k.decide(exception, exception.digest!, "mission");
+    diff = await local.observations.append(ref.id, { ...artifact, intentRevision: 3, eventId: "except" });
+    expect(report().warnings).toEqual([]);
+    expect(() => local.alignment(ref.id, "missing")).toThrow("UNKNOWN_OBSERVATION");
+  } finally { close(); }
+});
