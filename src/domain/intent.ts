@@ -4,7 +4,15 @@ import { z } from "zod";
 
 export const text = z.string().max(4096).refine(v => v.trim().length > 0);
 export const editable = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,95}\.ts$/);
+export const sourcePath = z.string().max(240).refine(path => {
+  const parts = path.split("/");
+  return editable.safeParse(parts.pop()).success && parts.every(name =>
+    /^[A-Za-z][A-Za-z0-9_-]*$/.test(name) && !/^(node_modules|tests?|__tests__)$/i.test(name));
+});
+export const batchPaths = z.array(sourcePath).min(2).max(8)
+  .refine(paths => new Set(paths).size === paths.length);
 export const goalSchema = z.strictObject({
+  editableFiles: batchPaths.optional(),
   editableFile: editable.optional(),
   result: text,
   constraints: z.array(text).max(64).default([]),
@@ -13,7 +21,7 @@ export const goalSchema = z.strictObject({
     id: z.uuid().optional(), revision: z.int().positive().optional(),
     condition: text, method: text, evidenceScope: text.default("current goal artifacts"),
   })).min(1).max(64),
-});
+}).refine(goal => !(goal.editableFile && goal.editableFiles));
 
 export function reviseGoal(input: unknown, active: Goal | undefined, draft: Goal | undefined, newId: () => string) {
   const goal = goalSchema.parse(input);
