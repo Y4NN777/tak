@@ -128,10 +128,14 @@ export class Controller {
     });
   }
 
+  private checkRepetition(limits: ReturnType<typeof usage>) {
+    if (limits.equivalent >= limits.repeat) throw Error("REPETITION_LIMIT: inspect the failure or change relevant inputs");
+  }
+
   private policy(m: Mission, grant: Grant | undefined, review: Review) {
     if (m.grant?.authorization !== grant?.authorization) throw Error("STALE_APPROVAL");
     const limits = usage(m.attempts, grant, review.plan.signature);
-    if (limits.reason === "repetition-limit") throw Error("REPETITION_LIMIT: inspect the failure or change relevant inputs");
+    this.checkRepetition(limits);
     if (!grant) return;
     const { plan, recipient } = review;
     if (grant.head !== m.head || plan.session !== grant.session || recipient !== grant.recipient ||
@@ -148,9 +152,11 @@ export class Controller {
     const plan = propose(this.k, this.log, id, cause, style);
     const recipient = await this.host.refresh();
     const manual = () => {
-      this.guard(this.k.missions.read(id), cause);
+      const state = this.k.missions.read(id);
+      this.guard(state, cause);
       const current = propose(this.k, this.log, id, cause, style);
       if (digest(current) !== digest(plan)) throw Error("STALE_APPROVAL");
+      this.checkRepetition(usage(state.attempts, state.grant, current.signature));
       return { status: "manual" as const, dispatched: false, prompt: plan.prompt,
         action: "Review and submit this instruction in the linked host session." };
     };

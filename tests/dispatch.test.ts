@@ -276,3 +276,14 @@ it("S5.2 refuses contradictory error flags on an acknowledged successful result"
     await f.stop(turn.event);
   } finally { f.close(); }
 });
+
+it("S7.2 still escalates equivalent retries when native capability disappears", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local);
+    for (let i = 0; i < 2; i++) await c.send(f.id, await f.stop(), approve);
+    const manual = controller(f.local, { ...fake(), refresh: async () => null });
+    await expect(manual.send(f.id, await f.stop(), approve)).rejects.toThrow("REPETITION_LIMIT");
+    expect(c.history(f.id)).toHaveLength(2);
+  } finally { f.close(); }
+});
