@@ -32,8 +32,9 @@ export class SqliteStore implements Store {
 
   sources(mission: string): Source[] {
     const rows = this.db.prepare("SELECT * FROM sources WHERE mission=? AND content IS NOT NULL")
-      .all(mission) as Source[];
-    return rows.map(s => ({ ...s, restricted: Boolean(s.restricted) }));
+      .all(mission) as Array<Omit<Source, "evidence"> & { evidence: string | null }>;
+    return rows.map(({ evidence, ...s }) => ({ ...s, restricted: Boolean(s.restricted),
+      ...(evidence && { evidence: JSON.parse(evidence) }) }));
   }
 
   dependentContexts(source: string) {
@@ -64,7 +65,7 @@ export class SqliteStore implements Store {
       .get(mission, source) as { revision: number } | undefined;
     if (!row) throw Error("UNAUTHORIZED");
     const result = this.db.prepare(`
-      UPDATE sources SET content=NULL, revision=revision+1
+      UPDATE sources SET content=NULL, evidence=NULL, revision=revision+1
       WHERE id=? AND revision=? AND content IS NOT NULL
     `).run(source, revision);
     if (!result.changes) throw Error("STALE_REVISION");
@@ -78,8 +79,9 @@ export class SqliteStore implements Store {
   }
 
   addSource(s: Source) {
-    this.db.prepare("INSERT INTO sources(id,mission,origin,content,restricted) VALUES(?,?,?,?,?)")
-      .run(s.id, s.mission, s.origin, s.restricted ? "[restricted]" : s.content, Number(s.restricted));
+    this.db.prepare("INSERT INTO sources(id,mission,origin,content,restricted,evidence) VALUES(?,?,?,?,?,?)")
+      .run(s.id, s.mission, s.origin, s.restricted ? "[restricted]" : s.content, Number(s.restricted),
+        s.evidence && !s.restricted ? JSON.stringify(s.evidence) : null);
   }
 
   decisions({ owner, project }: Boundary, mission: string): Decision[] {

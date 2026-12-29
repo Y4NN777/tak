@@ -6,8 +6,11 @@ export const progressSchema = z.strictObject({ revision: text, summary: text });
 export const sourceSchema = z.strictObject({
   origin: z.enum(["prompt", "correction", "history", "import", "agent", "tool", "progress"]),
   content: text,
+  evidence: z.strictObject({ example: text, counterexample: text }).optional(),
   restricted: z.boolean().default(false),
 }).refine(s => {
+  if (s.evidence && (s.origin !== "correction" || s.restricted ||
+      s.evidence.example.trim() === s.evidence.counterexample.trim())) return false;
   if (s.origin !== "progress" || s.restricted) return true;
   try { return progressSchema.safeParse(JSON.parse(s.content)).success; }
   catch { return false; }

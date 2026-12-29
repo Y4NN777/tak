@@ -193,3 +193,29 @@ Reviewed c668e97 in-host. Gate edits after four reproduced failures, each retain
 | contexts.ts L69 | A stored receipt with the wrong digest still appeared delivered. | a48fdf3 checks receipt identity and timestamp presence. |
 | selection.ts L51 | A TOON-only profile accepted a costlier mixed payload. | 16a2a9b compares against canonical JSON. |
 | formats.ts L10 | 150,000 short code spans caused INVALID_REPRESENTATION below the byte limit. | e8a10fe measures the longest fence iteratively. |
+
+## IL-05 observations and alignment — 2026-12-29
+
+[PR #13](https://github.com/Y4NN777/tak/pull/13) from develop 369f40b. Linux, Node 24.21.0 and npm 11.19.0. Each code commit passed npm run build and focused Vitest checks. Added two forward migrations. The existing Apache-2.0 TypeScript 5.9.3 pin now ships for on-demand parsing.
+
+- S2.1 and S2.2 — 219d8a6 and b0b7696. tests/artifact.test.ts first lacked the parser, then tests/observed.test.ts lacked the report operation. The initial scenario reused the pre-confirmation revision. Corrected the fixture to check both historical and current results. The confirmed preservation rule flags a public signature change with source and observation IDs. Body-only changes, candidates and current named exceptions do not trigger that warning. The proposal keeps the goal, constraints and criteria and limits restoration to the affected function.
+- S2.3 — fc74569, 6d15bd9 and 9146541. Observed a missing normalizer, undefined append and CLI INVALID_INPUT before implementation. tests/observations.test.ts and tests/observed.test.ts cover origin, late events, collisions, restart, mission isolation, unknown identity, missing actions and scoped reports. A Claude result fixture used the existing adapter schema. No external model calls, native action feed or interception. The CLI imports operator-supplied evidence. Comparisons are syntactic and limited to named explicitly typed TypeScript function exports. Without a linked context, rule identity is captured at receipt.
+- S2.4 — 298ee35. The source validator initially rejected evidence. The new test exercises two correction sources with examples, duplicate detection, rejection, explicit project confirmation and another project. Existing discovery and rules suites cover conflict and supersession. No automatic rule activation.
+
+### Pre-Landing Review and EDGE-CASE AUDIT (inline)
+
+Reviewed 9146541 against develop. Gate edits for five reproduced findings, with one passing regression commit per correction. No external reviewer or model used.
+
+| Location before review | Failure observed | Correction |
+|---|---|---|
+| artifact.ts L39 | Renaming a positional parameter triggered drift. | c4a7a72 normalizes names and treats unresolved replacements conservatively. |
+| alignment.ts L9 | Receiving 2 and 3 hid the missing first event. | 4bf7514 checks the sequence prefix and handles late arrival. |
+| alignment.ts L15 | One named action covered an additional export. | 5e39385 limits attribution to one matching change. |
+| alignment.ts L32 | A later project rule retroactively flagged an earlier observation in another mission. | 1ff9c52 compares rule identities and revisions. |
+| observations.ts L17 | The wildcard selector passed as a concrete action. | 04ef41b validates a single identifier. |
+
+### Verification and use on Tak
+
+- npm ci passed. Under local disk load, npm run quality first hit the five-second limit in observed and preparation tests. A focused rerun with a longer diagnostic timeout exposed the multi-edit assertion before its fix. At 04ef41b, `TMPDIR=/dev/shm npm run quality` passed with unchanged test timeouts, 85 tests in 18 files, typecheck, compilation and installed package smoke. No separate lint script.
+- Installed the npm pack archive in an isolated prefix. In a temporary fixture, used mission create, propose, confirm, link, capture, discover, decide, observe and align in separate CLI processes. No active rule before confirmation. A changed signature produced an observed warning and missing-action gap, the later matching event cleared that gap and interception remained false. The internal change produced no warning.
+- Used the earlier installed CLI to confirm a separate authorized IL-05 mission, link a session, capture progress at 9146541 and prepare a local context. The new CLI migrated the state and returned the identical context. Imported the actual src/domain/rules.ts snapshots at 369f40b and 298ee35 twice, yielding one observation. The report correctly exposed missing-action and partial-api. This trial had no API preservation rule and cannot demonstrate a positive drift finding. No global rule was added.

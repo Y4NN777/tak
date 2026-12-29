@@ -9,6 +9,9 @@ const help = `Tak — Your intent. Unbroken.
 
 Usage:
   tk hosts
+  tk mission observe <id> < event.json
+  tk mission observations <id>
+  tk mission align <id> <observation-id>
   tk mission context <id> <max-utf8-bytes>
   tk mission prepare <id> <max-utf8-bytes> < profile.json
   tk mission record|send <id> <context-id>

@@ -37,6 +37,9 @@ export async function missionCommand(args: string[]) {
     if (operation === "list" && args.length === 1) return local.list();
     if (operation === "create" && args.length === 1) return missions.prepare(await input());
     const id = z.uuid().parse(target);
+    if (operation === "observe" && args.length === 2) return await local.observations.append(id, JSON.parse(await input()));
+    if (operation === "observations" && args.length === 2) return local.observations.list(id);
+    if (operation === "align" && args.length === 3) return local.alignment(id, z.uuid().parse(expected));
     if (operation === "prepare" && args.length === 3) {
       const config = profileSchema.parse(JSON.parse(await input()));
       if (config.recipient === "http") config.recipient = configuredProvider().recipient;

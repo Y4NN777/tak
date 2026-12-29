@@ -1,3 +1,6 @@
+import { alignment } from "../application/alignment.js";
+import { Observations } from "../application/observations.js";
+import { SqliteObservations } from "../adapters/storage/observations.js";
 import { SqliteJournal } from "../adapters/storage/journal.js";
 import { Contexts } from "../application/contexts.js";
 import { chmodSync, existsSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
@@ -30,9 +33,12 @@ export function openLocal(
     const missions = new Missions(new SqliteStore(db), owner, project);
     const knowledge = new Knowledge(missions);
     const control = new Control(knowledge);
+    const contexts = new Contexts(knowledge, new SqliteJournal(db));
+    const observations = new Observations(knowledge, contexts, new SqliteObservations(db));
     return {
       missions, knowledge, control,
-      contexts: new Contexts(knowledge, new SqliteJournal(db)),
+      contexts, observations,
+      alignment: (mission: string, id: string) => alignment(knowledge, observations, mission, id),
       list: () => db.prepare("SELECT id FROM missions WHERE owner=? AND project=? ORDER BY rowid")
         .pluck().all(owner, project) as string[],
       close: () => db.close(),

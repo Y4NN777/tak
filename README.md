@@ -58,6 +58,31 @@ Use `mission list` to find local IDs. Propose again to edit or replace a goal, r
 
 To allow a host to inspect one mission, start `tk ipc serve --socket PATH --mission ID` and review the interactive grant. The private file `PATH.grant` holds a temporary credential. Supply it only to the intended local client. A newline-terminated request with schemaVersion 1, command `mission.inspect`, mission ID in `mission` and credential in `token` returns only state, enabled and head. The grant expires with the server. Normal shutdown removes the file. Without this option only `hosts.list` is available.
 
+## Check a public contract
+
+Use a linked session and the originating `mission.active.revision` from `tk mission inspect ID`. This differs from the write head. For example, pipe the following source to `tk mission capture ID HEAD`, run `discover` and inspect the candidate before using `decide`. The examples are optional user evidence. Only explicit confirmation activates the rule.
+
+```json
+{"origin":"correction","content":"Preserve the public API","evidence":{"example":"Keep parse(string)","counterexample":"Replace it with parse(number)"}}
+```
+
+The reference check uses confirmed `api.signature` obligations with value `preserve` and respects named exceptions. Supply complete before and after TypeScript snapshots for one file. Replace the revision and session with your own.
+
+```sh
+tk mission observe "$id" <<'JSON'
+{"schemaVersion":1,"sessionId":"review-session","intentRevision":2,"kind":"artifact","path":"api.ts","revision":"r2","eventId":"diff-2","causeId":"edit-2","before":"export function parse(s:string):number{return +s}","after":"export function parse(s:number):number{return s}"}
+JSON
+tk mission observations "$id"
+tk mission align "$id" '<observation UUID returned by observe>'
+```
+
+A supplied snapshot can show a changed signature even when the action is missing. A matching action report can arrive later through the same command with `{"schemaVersion":1,"sessionId":"review-session","intentRevision":2,"kind":"action","subject":"parse","eventId":"edit-2"}`. Rerun `align` to inspect coverage. An action alone supports suspicion only. Corrections are suggestions. Tak never intercepts or reverts an edit here.
+
+- The comparison covers explicitly typed named exported functions. Re-exports, inferred types and other unsupported exports can yield `partial-api`. This is a syntactic comparison. It cannot prove semantic compatibility or follow changes in referenced types.
+- Optional fields include `contextId`, `attemptId`, `observedAt` and one-based `sequence` per producer and session. Supply the original context ID when available. Otherwise Tak records the rules applicable at import. A later rule change can make that comparison historical. Event IDs must be unique per producer within a mission. Without one, each import remains separate.
+- For a permitted Claude Code JSON result use `kind` of `claude-result`, schema version, intent revision and the original envelope under `result`. Tak uses its session ID and optional UUID. This operator import provides no live action feed or authenticated host attestation.
+- Keep secrets out of imports. The CLI accepts up to 64 KiB of input. Tak stores metadata, changed names and a digest locally. It discards the supplied file bodies and model text. Keep the original artifacts available for inspection.
+
 ## Prepare and review an instruction
 
 To report work, pipe a source such as `{"origin":"progress","content":"{\"revision\":\"r4\",\"summary\":\"Tests pending\"}"}` to `tk mission capture ID HEAD`. The latest report is an unverified observation. A restricted latest report leaves a gap. Tak keeps the criteria pending.
