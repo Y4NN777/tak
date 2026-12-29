@@ -16,6 +16,7 @@ export interface Store {
   snapshot<T>(read: () => T): T;
   sources(mission: string): Source[];
   decisions(scope: Boundary, mission: string): Decision[];
+  dependents(source: string): Array<{ id: string; revision: number }>;
   forget(mission: string, source: string, revision: number): void;
   addSource(source: Source): void;
   putDecision(decision: Decision): void;

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Knowledge } from "./knowledge.js";
-import type { Head } from "./missions.js";
+import { digest, type Head } from "./missions.js";
 
 export const actionSchema = z.enum(["enable", "disable", "pause", "resume", "cancel"]);
 
@@ -20,11 +20,24 @@ export class Control {
     });
   }
 
-  forget(id: string, source: string, revision: number, request: string = randomUUID()) {
+  deletion(id: string, source: string) {
     const m = this.knowledge.missions;
-    return m.store.write(m.scope, request, ["forget", id, source, revision], () => {
+    return m.store.snapshot(() => {
+      m.read(id);
+      const item = m.store.sources(id).find(s => s.id === source);
+      if (!item) throw Error("UNAUTHORIZED");
+      const affected = m.store.dependents(source);
+      return { source: item, count: affected.length, approval: digest([m.scope, id, item, affected]) };
+    });
+  }
+
+  forget(id: string, source: string, approval: string, request: string = randomUUID()) {
+    const m = this.knowledge.missions;
+    return m.store.write(m.scope, request, ["forget", id, source, approval], () => {
       const mission = m.read(id);
-      m.store.forget(id, source, revision);
+      const current = this.deletion(id, source);
+      if (current.approval !== approval) throw Error("STALE_APPROVAL");
+      m.store.forget(id, source, current.source.revision);
       mission.head++;
       m.store.save(m.scope, id, mission);
       return { id, head: mission.head };

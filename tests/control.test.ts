@@ -62,16 +62,17 @@ it("I4 removes source and dependent material even after cancellation without cro
   const saved = k.decide(candidate, candidate.digest!, "project");
   const elsewhere = missions.prepare("another task");
   expect(JSON.stringify(k.view(elsewhere.id))).toContain(text);
-  expect(() => control.forget(elsewhere.id, candidate.source!, 1)).toThrow("UNAUTHORIZED");
+  const { approval } = control.deletion(saved.id, candidate.source!);
+  expect(() => control.forget(elsewhere.id, candidate.source!, approval)).toThrow("UNAUTHORIZED");
   control.transition(saved, "cancel");
-  const removed = control.forget(saved.id, candidate.source!, 1, "delete-1");
-  expect(control.forget(saved.id, candidate.source!, 1, "delete-1")).toEqual(removed);
+  const removed = control.forget(saved.id, candidate.source!, approval, "delete-1");
+  expect(control.forget(saved.id, candidate.source!, approval, "delete-1")).toEqual(removed);
   expect(JSON.stringify(k.view(saved.id))).not.toContain(text);
   expect(JSON.stringify(k.view(elsewhere.id))).not.toContain(text);
   expect(db.prepare("SELECT content,revision FROM sources WHERE id=?").get(candidate.source))
     .toEqual({ content: null, revision: 2 });
   expect(db.prepare("SELECT COUNT(*) AS n FROM decisions").get()).toEqual({ n: 0 });
-  expect(() => control.forget(saved.id, candidate.source!, 1)).toThrow("STALE");
+  expect(() => control.forget(saved.id, candidate.source!, approval)).toThrow("UNAUTHORIZED");
 });
 
 it("allows revoking reusable rules after cancellation without reopening the mission", () => {
@@ -85,4 +86,19 @@ it("allows revoking reusable rules after cancellation without reopening the miss
   expect(k.view(other.id).rules).toHaveLength(0);
   expect(control.status(ref.id).state).toBe("cancelled");
   expect(() => control.transition(removed, "resume")).toThrow("CANCELLED");
+});
+
+it("requires fresh consent when another mission adds a dependent exception during deletion review", () => {
+  const { k, control, active, missions } = setup();
+  const rule = { key: "api", value: "keep", scope: "project" };
+  const input = { origin: "prompt", content: "Keep API" };
+  const parent = k.capture(active, input, rule);
+  k.decide(parent, parent.digest!, "project");
+  const source = k.view(active.id).sources[0]!;
+  const review = control.deletion(active.id, source.id);
+  const child = k.capture(missions.prepare("other"), input,
+    { ...rule, scope: "mission", subject: "parse", value: "change", supersedes: parent.decision });
+  k.decide(child, child.digest!, "mission");
+  expect(() => control.forget(active.id, source.id, review.approval)).toThrow("STALE");
+  expect(k.view(child.id, "parse").rules[0]?.id).toBe(child.decision);
 });

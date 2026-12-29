@@ -51,10 +51,9 @@ export async function missionCommand(args: string[]) {
       if (operation === "discover") return await new Discovery(knowledge).run({ ...ref, source: item });
       if (operation === "edit") return knowledge.edit({ ...ref, decision: item }, JSON.parse(await input()));
       if (operation === "forget") {
-        const source = view.sources.find(s => s.id === item);
-        if (!source) throw Error("UNAUTHORIZED");
-        await approve("forget", { scope, ...ref, source, removes: "source and dependent decisions" });
-        return control.forget(id, item, source.revision);
+        const review = control.deletion(id, item);
+        await approve("forget", { scope, ...ref, source: review.source, dependentDecisions: review.count });
+        return control.forget(id, item, review.approval);
       }
       if (operation === "decide") {
         const candidate = view.candidates.find(c => c.id === item);

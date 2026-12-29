@@ -36,6 +36,16 @@ export class SqliteStore implements Store {
     return rows.map(s => ({ ...s, restricted: Boolean(s.restricted) }));
   }
 
+  dependents(source: string) {
+    return this.db.prepare(`
+      WITH RECURSIVE derived(id) AS (
+        SELECT id FROM decisions WHERE source=?
+        UNION SELECT d.id FROM decisions d JOIN derived ON d.supersedes=derived.id
+      )
+      SELECT id, revision FROM decisions WHERE id IN (SELECT id FROM derived) ORDER BY id
+    `).all(source) as Array<{ id: string; revision: number }>;
+  }
+
   forget(mission: string, source: string, revision: number) {
     if (!this.db.inTransaction) throw Error("TRANSACTION_REQUIRED");
     const row = this.db.prepare("SELECT revision FROM sources WHERE mission=? AND id=?")
