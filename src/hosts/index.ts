@@ -1,3 +1,4 @@
+import { inspectCodex } from "./codex.js";
 import { CommandError, inspectClaudeCode, type CommandRunner } from "./claude-code.js";
 import { fakeHostReport } from "./fake.js";
 import { manualHostReport } from "./manual.js";
@@ -5,6 +6,7 @@ import type { HostReport } from "./types.js";
 
 export interface HostRegistryOptions {
   executable?: string;
+  codexExecutable?: string;
   runner?: CommandRunner;
   now?: () => number;
   ttlMs?: number;
@@ -17,24 +19,24 @@ export interface HostRegistry {
 
 interface DiscoveryFlight {
   controller: AbortController;
-  promise: Promise<HostReport>;
+  promise: Promise<HostReport[]>;
   consumers: number;
   settled: boolean;
 }
 
 export function createHostRegistry(options: HostRegistryOptions = {}): HostRegistry {
-  const executable = options.executable ?? "claude";
+  const executable = options.executable ?? process.env.TAK_CLAUDE_BIN ?? "claude";
   const now = options.now ?? Date.now;
   const ttlMs = options.ttlMs ?? 30_000;
   if (!Number.isSafeInteger(ttlMs) || ttlMs <= 0) {
     throw new RangeError("Host discovery cache TTL must be a positive integer.");
   }
 
-  let cached: { report: HostReport; expiresAt: number } | undefined;
+  let cached: { report: HostReport[]; expiresAt: number } | undefined;
   let inFlight: DiscoveryFlight | undefined;
   let generation = 0;
 
-  const getClaudeReport = (signal?: AbortSignal): Promise<HostReport> => {
+  const getReports = (signal?: AbortSignal): Promise<HostReport[]> => {
     if (signal?.aborted) {
       return Promise.reject(new CommandError("CANCELLED", "Host discovery was cancelled."));
     }
@@ -44,7 +46,8 @@ export function createHostRegistry(options: HostRegistryOptions = {}): HostRegis
     if (!flight) {
       const requestGeneration = generation;
       const controller = new AbortController();
-      const request = inspectClaudeCode(executable, options.runner, controller.signal)
+      const request = Promise.all([inspectClaudeCode(executable, options.runner, controller.signal),
+        inspectCodex(options.codexExecutable, options.runner, controller.signal)])
         .then((report) => {
           if (generation === requestGeneration) {
             cached = { report, expiresAt: now() + ttlMs };
@@ -60,7 +63,7 @@ export function createHostRegistry(options: HostRegistryOptions = {}): HostRegis
     }
 
     flight.consumers += 1;
-    return new Promise<HostReport>((resolve, reject) => {
+    return new Promise<HostReport[]>((resolve, reject) => {
       let released = false;
       const release = () => {
         if (released) return;
@@ -97,8 +100,8 @@ export function createHostRegistry(options: HostRegistryOptions = {}): HostRegis
 
   return {
     async listReports(signal) {
-      const claude = await getClaudeReport(signal);
-      return [manualHostReport, fakeHostReport, claude];
+      const agents = await getReports(signal);
+      return [manualHostReport, fakeHostReport, ...agents];
     },
     invalidate() {
       generation += 1;

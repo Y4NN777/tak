@@ -11,11 +11,21 @@ const DEFAULT_KILL_GRACE_MS = 250;
 const LIVE_COMMAND_TIMEOUT_MS = 90_000;
 const LIVE_PROBE_TIMEOUT_MS = 180_000;
 
-const claudeResponseSchema = z.object({
+export const claudeResponseSchema = z.object({
   session_id: z.string().min(1),
   result: z.string(),
   is_error: z.boolean().optional(),
 });
+
+const terminalReceipt = claudeResponseSchema.extend({
+  session_id: z.uuid(), type: z.literal("result"), is_error: z.literal(false), uuid: z.uuid(),
+});
+
+export function parseTerminal(output: string, operation: string) {
+  const receipt = terminalReceipt.safeParse(parseOutput(output, operation));
+  if (!receipt.success) throw Error(operation + " returned an invalid terminal receipt.");
+  return receipt.data;
+}
 
 export type CommandErrorCode =
   | "SPAWN_FAILED"
@@ -47,6 +57,7 @@ export class CommandError extends Error {
 }
 
 export interface CommandOptions {
+  input?: string;
   cwd: string;
   timeoutMs: number;
   signal?: AbortSignal;
@@ -88,10 +99,11 @@ export const runCommand: CommandRunner = (executable, args, options) => {
     return Promise.reject(commandErrorFromSignal(options.signal));
   }
 
+  if (options.input && Buffer.byteLength(options.input) > 65536) return Promise.reject(Error("INPUT_LIMIT"));
   const child = spawn(executable, args, {
     cwd: options.cwd,
     shell: false,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
   });
 
@@ -150,6 +162,8 @@ export const runCommand: CommandRunner = (executable, args, options) => {
       outputBytes += chunk.byteLength;
     };
 
+    child.stdin.on("error", () => terminate(new CommandError("SPAWN_FAILED", "HOST_INPUT_FAILED")));
+    child.stdin.end(options.input);
     child.stdout.on("data", (chunk: Buffer) => collect(stdout, chunk));
     child.stderr.on("data", (chunk: Buffer) => collect(stderr, chunk));
     child.once("error", (error: NodeJS.ErrnoException) => {
@@ -241,17 +255,13 @@ function unavailableReport(): HostReport {
   };
 }
 
-export function parseClaudeResponse(output: string, operation = "Claude Code probe") {
-  let value: unknown;
-  try {
-    value = JSON.parse(output);
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      throw new Error(`${operation} returned invalid JSON.`);
-    }
-    throw error;
-  }
+function parseOutput(output: string, operation: string): unknown {
+  try { return JSON.parse(output); }
+  catch { throw Error(operation + " returned invalid JSON."); }
+}
 
+export function parseClaudeResponse(output: string, operation = "Claude Code probe") {
+  const value = parseOutput(output, operation);
   const response = claudeResponseSchema.safeParse(value);
   if (!response.success) {
     throw new Error(`${operation} returned no valid session receipt or result.`);
@@ -263,10 +273,10 @@ export function parseClaudeResponse(output: string, operation = "Claude Code pro
 }
 
 export async function inspectClaudeCode(
-  executable = "claude",
+  executable = process.env.TAK_CLAUDE_BIN ?? "claude",
   runner: CommandRunner = runCommand,
   signal?: AbortSignal,
-): Promise<HostReport> {
+): Promise<HostReport & { probeMode?: "--safe-mode" | "--bare" }> {
   let versionResult: CommandResult;
   try {
     versionResult = await runSuccessful(
@@ -299,6 +309,8 @@ export async function inspectClaudeCode(
   const jsonOutput = hasOption(help, "--output-format");
   const resume = hasOption(help, "--resume") || hasOption(help, "-r");
   const tools = hasOption(help, "--tools");
+  const probeMode = hasOption(help, "--safe-mode") ? "--safe-mode"
+    : hasOption(help, "--bare") ? "--bare" : undefined;
   const canSubmit = helpResult.status === 0 && print && jsonOutput && tools;
   const canResume = canSubmit && resume;
   const advertisedCapabilities = noHostCapabilities();
@@ -329,6 +341,7 @@ export async function inspectClaudeCode(
           .join(", ") || "none"
       }`,
     ],
+    ...(probeMode ? { probeMode } : {}),
     version,
   };
 }
@@ -362,7 +375,7 @@ export interface ClaudeLiveProbeResult {
 }
 
 export async function runClaudeLiveProbe(
-  executable = "claude",
+  executable = process.env.TAK_CLAUDE_BIN ?? "claude",
   runner: CommandRunner = runCommand,
   signal?: AbortSignal,
 ): Promise<ClaudeLiveProbeResult> {
@@ -377,21 +390,18 @@ export async function runClaudeLiveProbe(
       throw new Error(`Claude Code live probe is blocked: ${report.detail}`);
     }
 
+    if (!report.probeMode) throw new Error("No supported Claude Code isolation mode advertised.");
+    const flags = ["--print", "--output-format", "json", "--tools", "", report.probeMode];
     const workDirectory = await mkdtemp(join(tmpdir(), "tak-claude-probe-"));
     try {
       const token = `TAK_PROBE_${randomUUID().replaceAll("-", "")}`;
-      const first = parseClaudeResponse(
+      const first = parseTerminal(
         (
           await runSuccessful(
             runner,
             executable,
             [
-              "--print",
-              "--output-format",
-              "json",
-              "--tools",
-              "",
-              "--bare",
+              ...flags,
               `Reply with exactly this token and nothing else: ${token}`,
             ],
             workDirectory,
@@ -406,7 +416,7 @@ export async function runClaudeLiveProbe(
         throw new Error("Claude Code turn probe did not return the expected response.");
       }
 
-      const second = parseClaudeResponse(
+      const second = parseTerminal(
         (
           await runSuccessful(
             runner,
@@ -414,13 +424,8 @@ export async function runClaudeLiveProbe(
             [
               "--resume",
               first.session_id,
-              "--print",
-              "--output-format",
-              "json",
-              "--tools",
-              "",
-              "--bare",
-              `Reply with exactly this token and nothing else: ${token}`,
+              ...flags,
+              "Repeat the token from the previous turn exactly, with no other text.",
             ],
             workDirectory,
             LIVE_COMMAND_TIMEOUT_MS,
@@ -432,6 +437,9 @@ export async function runClaudeLiveProbe(
       );
       if (second.session_id !== first.session_id || second.result.trim() !== token) {
         throw new Error("Claude Code did not return a matching receipt for the resumed session.");
+      }
+      if (first.uuid === second.uuid) {
+        throw Error("Claude Code resume requires distinct successful event receipts.");
       }
 
       return {

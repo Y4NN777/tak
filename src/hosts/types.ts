@@ -13,7 +13,7 @@ export interface HostCapabilities {
 export type HostAvailability = "available" | "unavailable" | "test-only";
 
 export interface HostReport {
-  id: "manual" | "fake" | "claude-code";
+  id: "manual" | "fake" | "claude-code" | "codex";
   label: string;
   availability: HostAvailability;
   detail: string;

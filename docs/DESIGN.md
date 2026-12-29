@@ -34,7 +34,7 @@ The initial companion is a single logical authority per local profile, with seri
 
 The layer maintains the human-authorized reference for the desired outcome, not the workspace. It observes what the host exposes, prepares instructions and requests actions through authorized interfaces. It cannot assume access to hidden reasoning, complete transcripts, tool interception or restoration of agent internals. Host acceptance of an instruction is not evidence of execution or completion.
 
-The initial reference integration is proposed to be Claude Code, using documented native mechanisms where available; Codex is a subsequent adapter candidate. This selection is a design decision to validate during the first integration task, not a claim that any particular hook can replace prompts or resume turns. A manual instruction exchange remains a supported fallback. An integration must demonstrate automatic continuation through a real supported host operation to satisfy the automatic reference path in S4.2; assisted fallback alone does not satisfy that check.
+The initial reference integration is proposed to be Claude Code, using documented native mechanisms where available; Codex exec is the second adapter for fresh sessions. This selection is a design decision to validate during the first integration task, not a claim that any particular hook can replace prompts or resume turns. A manual instruction exchange remains a supported fallback. An integration must demonstrate automatic continuation through a real supported host operation to satisfy the automatic reference path in S4.2; assisted fallback alone does not satisfy that check.
 
 | Capability | When available | When absent |
 |---|---|---|

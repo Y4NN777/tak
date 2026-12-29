@@ -1,8 +1,8 @@
 # Tak — Product and implementation specification
 
-Status: Frame proposal, revision 3 · Tak
+Revision 5 · Approved delivery plan
 
-This is Tak's single specification document. The acceptance criteria define what the product must do; the implementation plan at the end decomposes those criteria into IL-01–IL-10 without adding product requirements. [TODO.md](../TODO.md) is the sole live story-status source, and [PROGRESS.md](../PROGRESS.md) records observed build and verification evidence.
+The [46 baseline checks](#acceptance-criteria) underpin IL-01–IL-10. P0 extends the reference workflow. The [distribution plan](#from-repair-to-plugin-publication) specifies the additional evidence needed to ship it. [TODO.md](../TODO.md) owns priorities, dependencies and status. [PROGRESS.md](../PROGRESS.md) records observed results and limitations.
 
 ## Goal
 
@@ -57,7 +57,7 @@ The continuation policy supports assisted operation (propose, then wait for appr
 
 ## Acceptance criteria
 
-Every check is proposed and unexecuted. The test procedures describe observable behavior, not a chosen implementation or API. Acceptance is based on the checks below; a model's self-report is not a passing result.
+The checkboxes identify acceptance tests. Consult the evidence log for results on each revision. A model's self-report cannot establish a pass.
 
 ### S1 — Capture and augment intent
 
@@ -139,7 +139,7 @@ These checks apply across S1–S9 and support the reference workflow, rather tha
 
 ## Constraints
 
-The human-authorized mandate is the reference for alignment and completion. Agent-generated content and imported material do not independently change authority. Permission checks and host restrictions apply to every continuation and recovery action. Context and evidence must be attributed to the relevant intent and work state; inaccessible information must remain unknown. The layer must not conceal missing observation coverage, unsupported operations, interrupted checks or unknown external effects. Credentials and restricted context must not appear in unauthorized outputs. Initial automatic continuation must have a finite enforceable bound, with a manual pause or cancellation path. The choice of runtime, persistence, inference provider, integration protocol and interface is deferred to Design.
+The human-authorized mandate is the reference for alignment and completion. Agent-generated content and imported material do not independently change authority. Permission checks and host restrictions apply to every continuation and recovery action. Context and evidence must be attributed to the relevant intent and work state; inaccessible information must remain unknown. The layer must not conceal missing observation coverage, unsupported operations, interrupted checks or unknown external effects. Credentials and restricted context must not appear in unauthorized outputs. Initial automatic continuation must have a finite enforceable bound, with a manual pause or cancellation path. See the [build contract](#build-contract) for implementation choices.
 
 ## Risks and assumptions
 
@@ -147,11 +147,11 @@ Host capabilities differ, and native interception or automatic continuation may 
 
 ## Open questions
 
-The design baseline selects a local companion and Claude Code as the first integration candidate; see [DESIGN.md](DESIGN.md) and [ARCHITECTURE.md](ARCHITECTURE.md). Actual host continuation, observation and interruption capabilities remain to be demonstrated in Build. Dependency versions and provider protocol details are implementation decisions. A reproducible product baseline is required before quantitative targets, improvement claims or adoption of a representation based on token savings; this does not block domain modeling. Acceptance checks remain open until their specified evidence is recorded; bootstrap command results are listed in [PROGRESS.md](../PROGRESS.md).
+Which host versions and platforms can we support, and where does Tak improve outcomes? Use PKG-07 and P1-C to answer these questions. REL-01 covers distribution and licensing decisions.
 
 ## Implementation plan
 
-This stable Build plan decomposes the acceptance checks above into implementable stories. It does not add product requirements. The first reference workflow is the authentication defect with a preserved public API. No dashboard, Chrome client, managed inference, distributed scheduler or universal rollback is required. Claude Code is a proposed first reference host; a real supported automatic continuation is a release gate, not assumed capability. Current story status belongs in [TODO.md](../TODO.md); observed commands, results and limitations belong in [PROGRESS.md](../PROGRESS.md).
+The initial reference workflow is an authentication defect with a preserved public API. Claude Code is the first reference host. The [initial release gate](#first-vertical-slice-and-release-gate) requires a real automatic continuation on the reference host. A dashboard, Chrome client, managed inference, distributed scheduler and universal rollback remain outside this plan.
 
 ### Build contract
 
@@ -308,3 +308,143 @@ Implement IL-01 through IL-07 in order of dependencies; IL-08/09 harden the same
 ### Verification record format
 
 For each criterion record ID, status (not run/pass/fail/blocked), commit and artifact identity, environment/host version, command or observable procedure, result/evidence path, and limitation. Do not store credentials or private transcripts in evidence. Fixture results and real host results must be labeled separately. A task is not closed by an agent assertion or by compilation alone.
+
+### P0-A — Native CLI integration
+
+Extend I1, S4 and S7–S8 to Tak-launched Claude Code and Codex sessions. With one reviewed authorization, observe a fresh tool-free turn and optionally one review of its response. Persist causal receipt metadata without operator import. Demonstrate both hosts on synthetic input and reopen state. Reject duplicate or incomplete results, block on unknown effects and revalidate authority before a follow-up. Keep the operator-fed path available.
+
+### P0-B — Bounded tool use
+
+Extend P0-A and S5–S8 to one authorized correction of a named source file after a verified failure. Bind the reviewed agent, source, intent, evidence and local checks. Reject unexpected tool effects or changed authority and preserve unknown outcomes. Run the agreed checks after applying the change. Demonstrate a failing then passing fixture with both hosts and verify current completion after restart.
+
+### P0-C — Interactive Claude Code and Codex sessions
+
+Extend P0-A, S1.6, S3, S4.3 and S7–S8 to project-local hooks. Discover a session without sharing mission data. Require explicit approval for the exact host, project, session and mandate. Deliver current context on user submission and correlate stops without importing transcripts or granting execution authority. Avoid repeating unchanged intent after a matched turn. Withhold stale or unauthorized context and support detachment, expiry and safe restart. Verify two interactive turns per host and retain the manual fallback.
+
+### P0-D — Coordinated multi-file correction
+
+Extend P0-B and S5–S8 to one reviewed set of existing sources. Bind every target and check to the confirmed mandate. Accept only an exact, complete set of updates. Preserve unrelated files and detect changed inputs before installation and verification. Keep interrupted work inspectable without blind replay. Demonstrate a coordinated correction with both hosts, a preserved passing criterion, and current verification after reopening.
+
+## From repair to plugin publication
+
+A developer should be able to install either plugin in a clean environment, confirm a mission, change hosts and finish with current evidence. The packages share the [build contract](#build-contract). Use the [verification record format](#verification-record-format) for each item below. Cite existing evidence only where the tested revision, environment and behavior still apply.
+
+### P1-A — Verified repair loop
+
+Extend [P0-D](#p0-d--coordinated-multi-file-correction) under S4, S5.5 and S7–S9. Before the first dispatch, show the host, files, checks, maximum total repair turns and repetition threshold. Keep single-turn work available. Each round selects a current failing criterion, limits edits to its approved targets and reruns the approved checks. Give the next turn the remaining failure and relevant changes. Preserve passing work. Unknown evidence calls for verification before another edit.
+
+Persist the run ID, cause, target, input identities, consumed budget, receipts, check IDs and stop reason. Enforce limits across restarts. Stop on verified completion, regression, inconclusive checks, repetition, a cycle, exhausted authority or an operator stop. Escalate changed scope or uncertain effects. Never replay an unresolved dispatch.
+
+**Verify** on both hosts with four independent scheduling defects in a disposable booking project. Preserve valid bookings, demonstrate a second targeted turn without renewed steering and interrupt a run between effect and receipt. Reopen, reconcile and finish without duplicate edits. Separately force each stop condition and show the counter before and after a newly approved extension.
+
+### P1-B — Develop Tak with Tak
+
+Use the actual plugin packaging work below as the development mission. Record its starting revision, confirmed constraints, checks and acceptance evidence. Carry it from Claude Code to Codex and back through the same local project. Demonstrate a correction, an interruption and selective recovery. Check that the other host inherits confirmed intent and current evidence while requiring its own session approval. Verify isolation with a second project.
+
+Use Tak to track and verify work outside P0-D's editable scope. Keep unsupported steps explicit and attribute them to the operator. Report actual elapsed time, manual interventions and unfinished work. Use the booking exercise to test the loop and the packaging mission to qualify real development.
+
+### P1-C — Measure the outcome
+
+Apply [S3.7](#s3--maintain-context) and the [evaluation dimensions](PROBLEM.md#evaluation-dimensions) to a reproducible slice of P1-B on each host. Start matched runs from the same revision. Separate necessary approvals from avoidable steering, and report cost when observable. Publish the comparison method and limitations with the results. Withhold unsupported performance or savings claims.
+
+### P1-D — Reuse mission context across long sessions
+
+Extend [P0-C](#p0-c--interactive-claude-code-and-codex-sessions) and [P1-C](#p1-c--measure-the-outcome). The [short-run baseline](../PROGRESS.md#p1-c--paired-packaging-baseline) includes a new store per request. Determine which work can safely be avoided before changing storage or representation defaults.
+
+1. **Profile before optimizing.** Freeze a pre-change Tak revision. Measure first use, reopening the same mission in a new process and subsequent turns in an attached session separately. Time startup, storage, evidence refresh, context selection, rendering, delivery and cleanup. Separate host and verification time. Repeat the same inputs after each optimization and record sample counts, median, tail latency and outliers.
+2. **Reuse the confirmed mission.** Resume by stable owner, project and mission identity. Preserve revisions, corrections, decisions, approvals in their original scope, spent budget and unresolved effects. Recompute affected context when inputs change. Compare each reused result with a fresh composition from the same current state. Bound retained data and honor deletion. Test restart, concurrent correction, revoked access, changed artifacts and a second project.
+3. **Send references only when usable.** Bind a reference to the authorized recipient, session and delivered revision. After a matched delivery and stop, send only relevant changes, current obligations and remaining work when the recipient can resolve unchanged material. Record what each reference replaced and why. A fresh agent needs its own approval and a self-contained handoff. After compaction, a missing receipt, an obsolete reference or uncertain state, rebuild under [S3](#s3--maintain-context). If essential context cannot be supplied, block dispatch and explain the gap. A reference never grants permission or authorizes replay.
+
+**Long-run protocol.** Choose a reproducible development mission designed for at least 12 substantive turns across three sessions. Record early completion without adding artificial turns. Run Claude Code → Codex → Claude Code and the reverse. For each direction compare native tools alone, the frozen Tak revision and optimized Tak from identical project snapshots. Predeclare repetitions, budgets, checkpoints and acceptance checks. Counterbalance order. Allow normal native resume and record manual handoffs. Keep unfinished runs in the results.
+
+Include a late correction that supersedes a decision, an exception that must survive compaction, a passing check to preserve, a failed check to repair, a pause with process restart and an interruption with an uncertain effect. Verify [S8](#s8--resume-interrupted-work) and [S9](#s9--recover-selectively-after-failure) at each handoff. Inspect the actual next action, retained evidence and final artifacts. Reject stale permissions, lost obligations, cross-project disclosure, duplicate effects and false completion.
+
+**Report** the [S3.7 measures](PROBLEM.md#evaluation-dimensions) per turn and whole mission. Compare against the frozen revision to isolate the optimization and against native tools to assess overall value. Separate required approvals from repeated steering, cold setup from reuse, and reference savings from refresh and recovery costs. Count full deliveries, references, fallbacks and time to the first correct action after interruption. Publish the paired results and limitations. Keep the existing behavior when a gain is unproven or correctness, control or fidelity regresses.
+
+### Packaging and installation
+
+#### PKG-01 — Shared release artifacts
+
+Build one versioned core and CLI with thin host packages from a single revision. Record compatible core, schema and host versions. Inspect the packed files and run the installed CLI outside the checkout. Exclude local state, credentials, transcripts and developer-specific absolute paths.
+
+#### PKG-02 — First use
+
+Provide guided initialization and diagnostics for runtime dependencies, command collisions, private storage, host discovery and existing hooks. Show proposed configuration changes and offer a manual fallback. From a clean profile, install without hand-editing JSON, repeat setup without duplicates and verify that declining trust leaves host settings intact.
+
+#### PKG-03 — Claude Code plugin
+
+Package the [interactive session path](#p0-c--interactive-claude-code-and-codex-sessions) using the [Claude Code plugin format](https://code.claude.com/docs/en/plugins). Include `.claude-plugin/plugin.json`, relocatable hooks and skills for starting, inspecting, continuing, pausing, verifying and recovering a mission. Validate the package, install through a test marketplace and exercise those actions in a real session. Confirm that disabling the plugin stops delivery.
+
+#### PKG-04 — Codex plugin
+
+Use a root `plugin.json` following the [OpenAI package format](https://developers.openai.com/plugins/build/plugins). Test two artifacts separately against the same mission.
+
+| Channel | Required behavior |
+|---|---|
+| Local or repository installation | Exercise P0-C on a supported Codex client after hook review. Verify that denied trust keeps the explicit workflow usable. |
+| Public directory | Provide useful explicit skills for mission handoff, inspection and verification. Exclude lifecycle hooks and other ineligible references under the [submission rules](https://developers.openai.com/plugins/deploy/submission). Demonstrate the workflow without an existing local hook installation. |
+
+Expose dependencies and unavailable operations before use. Do not advertise automatic session observation on a surface where it was not verified.
+
+#### PKG-05 — Optional MCP bridge
+
+Expose scoped mission reads and proposals through the [local bridge](ARCHITECTURE.md#5-integration-and-deployment). Test a second client, revoked access and cross-project denial. Keep human approval in Tak. Require this package only for channels that depend on it. Check transport support independently for any public listing.
+
+#### PKG-06 — Upgrade and removal
+
+Upgrade an older installation with active and interrupted missions. Preserve IDs, decisions and evidence. Simulate a failed migration and demonstrate recovery. Detect incompatible core versions before writing. Remove either plugin without damaging the other, unrelated settings or shared data. Exercise explicit deletion separately under I4.
+
+#### PKG-07 — Compatibility matrix
+
+Qualify Linux first. Test macOS and Windows separately before claiming support. Record host surface, OS, architecture, Node version, native SQLite installation and the results of PKG-02 through PKG-06 where applicable. Include paths with spaces and a clean profile without developer tools. Flag untested combinations and unsupported filesystem assumptions.
+
+### Distribution and release
+
+Use the [live queue](../TODO.md#resume-here) to resume work. A source promotion synchronizes reviewed code. A rehearsal tests the process with local artifacts. Distribution requires evidence for the exact candidate and [channel approval](#proposed-release-decisions). These decisions are independent.
+
+#### REL-01 — Ownership and licensing
+
+Ragnang-Newende Yanis Axel DABO ([Y4NN777](https://github.com/Y4NN777)) owns Tak personally and is its initial maintainer. The [public repository](https://github.com/Y4NN777/tak) hosts development, distribution sources and issue tracking. The core, CLI and both plugins are fully open source under [Apache-2.0](../LICENSE). Include the [project notice](../NOTICE) and applicable third-party notices in each distribution.
+
+Use the personal npm account `they4nn777` for `@they4nn777/tak` and `tk` for its executable. Verify the authenticated npm identity, control of the scope and package availability before packaging and again before publishing. Keep the repository root private to npm and build a separate publishable artifact. Use `tak` as the plugin identifier on each host and `tak-plugins` for the Claude Code marketplace, subject to channel collision checks.
+
+Ship runtime assets and user guidance. Exclude development documents and source maps by default from release artifacts. Inspect candidate archives for private content before exposure. Target Linux first with a local `0.2.0-alpha.1` CLI. The [release authorization rules](#proposed-release-decisions) still apply.
+
+#### REL-02 — Release review
+
+Review the actual archives and generated hook commands against I2–I4, S3.3 and S7.3. Inspect dependency licenses, native build requirements, access to local files, outbound payloads and uninstall behavior. Record concrete failures, fixes and regression checks. Block release on unresolved authority, privacy, data-loss or evidence-integrity defects.
+
+#### REL-03 — Onboarding and support
+
+Provide channel-specific prerequisites, installation, first verified mission, cross-host handoff, permission prompts, troubleshooting, removal, privacy disclosures and a support contact. Have a developer unfamiliar with the repository complete the guide using only candidate artifacts. Record every undocumented intervention.
+
+#### REL-04 — Release automation
+
+Review differences in both directions between `develop` and `main`. Rehearse a separate promotion PR, tag, changelog, clean builds, package inspection, checksums and GitHub Release draft. Run the [IL-10 gate](#il-10--release-verification-and-packaging) and applicable extensions on the exact candidate. Verify a failed check prevents publication and rehearse withdrawal or a corrective release. Use the [rehearsal procedure](../README.md#rehearse-a-release) and [candidate checklist](../scripts/gate.mjs) to bind results to the reviewed bytes. A missing result blocks distribution. Publish only the reviewed artifacts.
+
+#### REL-05 — npm
+
+Choose the publishable package explicitly. Keep unrelated packages [private](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#private). Inspect a dry run, verify the intended registry, account and distribution tag, then test the authorized prerelease from a fresh prefix. Compare registry integrity with the reviewed archive and check `tk` resolution and upgrade behavior.
+
+#### REL-06 — Claude Code distribution
+
+Validate the [marketplace catalog](https://code.claude.com/docs/en/plugins/create-marketplace) and versioned sources. Install, update and remove the plugin from an account with only the intended public access. Verify the published marketplace independently of submission to Anthropic’s directory. Track review, requested changes and a live directory install separately.
+
+#### REL-07 — Codex distribution
+
+Release the full PKG-04 package through the documented local installation route. Recheck current directory rules, validate the separate public ZIP and listing metadata, submit for review and track the decision. After approval and authorized publication, install from the live directory with a clean account and verify the advertised operations. Record any channel still awaiting review.
+
+#### REL-08 — External beta
+
+Collect consented feedback from external developers on both hosts, including setup failures and abandoned missions. Repeat P1-C on representative tasks. Triage regressions, publish known limitations and verify fixes on the candidate before recommending a stable release.
+
+### Proposed release decisions
+
+| Candidate | Evidence for the decision |
+|---|---|
+| `0.2.0-alpha.1` | P1-A on both hosts and an installed CLI. |
+| `0.3.0-alpha.1` | Both local plugins, the P1-B handoff and Linux upgrade and removal checks. |
+| `0.4.0-beta.1` | P1-C baseline, reviewed release artifacts and verified external installation on each advertised channel. |
+| `1.0.0` | REL-08 findings resolved or explicitly accepted, supported matrix retested and stable release approved. |
+
+These version labels are proposals. Approval of this plan allows implementation only. Promotion to `main`, public access, registry publication, external submissions and listing publication each require explicit owner authorization. Track each channel separately through preparation, submission where required, approval, publication and a verified installation. Record rejections and the revision to resubmit. A submitted listing remains pending until the live installation succeeds.

@@ -48,7 +48,7 @@ describe("host adapters", () => {
       stdout:
         args[0] === "--version"
           ? "Claude Code 2.1.1"
-          : "-p, --print --output-format --resume --tools",
+          : "-p, --print --output-format --resume --tools --safe-mode",
       stderr: "",
       signal: null,
     });
@@ -76,6 +76,7 @@ describe("host adapters", () => {
 
   it("requires and exercises the real adapter's turn and resume receipt path", async () => {
     const calls: string[][] = [];
+    let remembered = "";
     const runner: CommandRunner = async (_executable, args) => {
       calls.push(args);
       if (args[0] === "--version") {
@@ -84,17 +85,17 @@ describe("host adapters", () => {
       if (args[0] === "--help") {
         return {
           status: 0,
-          stdout: "-p, --print --output-format --resume --tools",
+          stdout: "-p, --print --output-format --resume --tools --safe-mode",
           stderr: "",
           signal: null,
         };
       }
 
       const prompt = args.at(-1) ?? "";
-      const token = prompt.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "";
+      if (!args.includes("--resume")) remembered = prompt.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "";
       return {
         status: 0,
-        stdout: JSON.stringify({ session_id: "probe-session", result: token }),
+        stdout: JSON.stringify({ type: "result", session_id: "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa", uuid: crypto.randomUUID(), is_error: false, result: remembered }),
         stderr: "",
         signal: null,
       };
@@ -131,8 +132,25 @@ describe("host adapters", () => {
     });
     const turnCalls = calls.filter((args) => args.includes("--print"));
     expect(turnCalls).toHaveLength(2);
-    expect(turnCalls.every((args) => args.includes("--tools") && args.includes("") && args.includes("--bare"))).toBe(true);
-    expect(turnCalls[1]).toContain("probe-session");
+    expect(remembered).not.toBe("");
+    expect(turnCalls[1]?.join(" ")).not.toContain(remembered);
+    expect(turnCalls.every((args) => args.includes("--tools") && args.includes("") && args.includes("--safe-mode"))).toBe(true);
+    expect(turnCalls[1]).toContain("aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa");
+  });
+
+  it("rejects a matching session that can only echo the current prompt", async () => {
+    const echo: CommandRunner = async (_, args) => ({
+      status: 0,
+      signal: null,
+      stderr: "",
+      stdout: args.includes("--help") ? "--print --output-format --resume --tools --safe-mode"
+        : args.includes("--version") ? "Claude Code fixture"
+        : JSON.stringify({
+            type: "result", session_id: "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa", is_error: false, uuid: crypto.randomUUID(),
+            result: args.at(-1)?.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "unknown",
+          }),
+    });
+    await expect(runClaudeLiveProbe("claude", echo)).rejects.toThrow(/matching receipt/);
   });
 
   it("distinguishes a simulated turn receipt from a manual handoff", async () => {
@@ -153,7 +171,7 @@ describe("host adapters", () => {
         stdout:
           args[0] === "--version"
             ? "Claude Code 2.1.1"
-            : "-p, --print --output-format --resume --tools",
+            : "-p, --print --output-format --resume --tools --safe-mode",
         stderr: "",
         signal: null,
       };
@@ -165,19 +183,19 @@ describe("host adapters", () => {
     });
 
     const firstReads = await Promise.all([registry.listReports(), registry.listReports()]);
-    expect(calls).toBe(2);
+    expect(calls).toBe(3);
     expect(firstReads[0]?.[2]?.advertisedCapabilities.resume).toBe(true);
 
     await registry.listReports();
-    expect(calls).toBe(2);
+    expect(calls).toBe(3);
 
     now += 101;
     await registry.listReports();
-    expect(calls).toBe(4);
+    expect(calls).toBe(6);
 
     registry.invalidate();
     await registry.listReports();
-    expect(calls).toBe(6);
+    expect(calls).toBe(9);
   });
 
   it("cancels shared discovery only after its last caller disconnects", async () => {
@@ -196,7 +214,7 @@ describe("host adapters", () => {
       if (args[0] !== "--version") {
         return {
           status: 0,
-          stdout: "-p, --print --output-format --resume --tools",
+          stdout: "-p, --print --output-format --resume --tools --safe-mode",
           stderr: "",
           signal: null,
         };
@@ -225,7 +243,7 @@ describe("host adapters", () => {
       stderr: "",
       signal: null,
     });
-    await expect(secondRead).resolves.toHaveLength(3);
+    await expect(secondRead).resolves.toHaveLength(4);
     expect(underlyingAborted).toBe(false);
   });
 });
@@ -276,4 +294,52 @@ describe("bounded host subprocesses", () => {
       code: "OUTPUT_LIMIT",
     });
   });
+});
+
+it("I1 does not certify resume from a replay of the first host event", async () => {
+  const uuid = crypto.randomUUID();
+  let token = "";
+  const replay: CommandRunner = async (_, args) => {
+    token ||= args.at(-1)?.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "";
+    return { status: 0, signal: null, stderr: "",
+      stdout: args.includes("--help") ? "--print --output-format --resume --tools --safe-mode"
+        : args.includes("--version") ? "Claude Code fixture"
+        : JSON.stringify({ type: "result", session_id: "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa", result: token, is_error: false, uuid }) };
+  };
+  await expect(runClaudeLiveProbe("claude", replay)).rejects.toThrow(/distinct/);
+});
+
+it("I1 rejects a nonterminal or unresumable first response before a second call", async () => {
+  let calls = 0;
+  const invalid: CommandRunner = async (_, args) => {
+    const help = args.includes("--help"), version = args.includes("--version");
+    if (!help && !version) calls++;
+    return { status: 0, signal: null, stderr: "",
+      stdout: help ? "--print --output-format --resume --tools --safe-mode"
+        : version ? "Claude Code fixture"
+        : JSON.stringify({ session_id: "invalid", uuid: "a", is_error: false,
+            result: args.at(-1)?.match(/TAK_PROBE_[0-9a-f]+/)?.[0] ?? "" }) };
+  };
+  await expect(runClaudeLiveProbe("claude", invalid)).rejects.toThrow(/terminal/);
+  expect(calls).toBe(1);
+});
+
+it("I1 keeps malformed host output out of probe diagnostics", async () => {
+  const runner: CommandRunner = async (_, args) => ({ status: 0, signal: null, stderr: "",
+    stdout: args.includes("--help") ? "--print --output-format --resume --tools --safe-mode"
+      : args.includes("--version") ? "Claude Code fixture" : "SYNTHETIC_PRIVATE_TEXT" });
+  await expect(runClaudeLiveProbe("claude", runner)).rejects.toThrow("returned invalid JSON");
+});
+
+it("discovers Codex exec options without inferring native evidence or calling a model", async () => {
+  const calls:string[] = [];
+  const registry = createHostRegistry({codexExecutable:"second",runner:async (exe,args) => {
+    if (exe === "second") calls.push(args.join(" "));
+    return {status:0, signal:null,stdout:"--json --ephemeral --ignore-user-config --sandbox",stderr:""};
+  }});
+  const [a,b] = await Promise.all([registry.listReports(),registry.listReports()]);
+  expect(a).toEqual(b);
+  expect(calls).toEqual(["exec --help"]);
+  expect(a.find(r => r.id === "codex")).toMatchObject({ availability:"available",
+    advertisedCapabilities:{submitTurn:true,resume:false},experimentallyVerifiedCapabilities:{submitTurn:false} });
 });

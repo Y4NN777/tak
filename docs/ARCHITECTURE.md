@@ -101,7 +101,7 @@ src/
                    # dispatch, verification, recovery, access
   ports/           # host, inference, verification, clock, credentials
   adapters/
-    host/          # Claude Code first; Codex later; manual fallback
+    host/          # Claude Code, Codex and manual fallback
     inference/     # template, native delegate, BYOK, custom
     verification/ # artifact identity and check receipts
     storage/      # SQLite, migrations, transactions
@@ -300,7 +300,7 @@ flowchart LR
 
 Use a Unix domain socket under a user-private runtime directory (0700, socket 0600) for local JSON commands/events. Verify local peer identity where available and require separate scoped host credentials for integration calls; use a trusted human CLI path for confirmations. Host/MCP credentials cannot invoke human confirmation, approval or grant mutations. Bind approvals to the exact proposal payload digest, mission, intent revision, recipient, scope and capability snapshot; any material edit requires renewed approval. OS-account protection does not prove that a process is human: document the trusted interactive path and do not expose human-approval credentials to integration subprocesses. A same-user hostile process is outside the isolation guarantee of OS-account protection alone: do not claim protection against a compromised account. No public listener by default. A short-lived CLI bridge starts/connects to the companion; a process lock prevents concurrent authority instances. Explicit start/stop/status/doctor commands are proposed. The companion may be launched on demand or supervised by a user service; no root privileges needed.
 
-Claude Code is the first adapter target as chosen in DESIGN; use documented native hooks, skills and supported session/turn operations. Establish actual capability availability and demonstrate S4.2 with a real automatic continuation. If unavailable, keep the assisted path truthful and treat S4.2 as unmet until a supported reference integration is established. Codex and ACP remain subsequent integration options; MCP over stdio exposes scoped reads and proposals through the local bridge. Neither MCP nor a hook automatically guarantees prompt replacement, hidden transcript access or use of the host subscription. Never scrape or modify private host state as an undocumented contract.
+Claude Code is the first adapter target as chosen in DESIGN; use documented native hooks, skills and supported session/turn operations. Establish actual capability availability and demonstrate S4.2 with a real automatic continuation. If unavailable, keep the assisted path truthful and treat S4.2 as unmet until a supported reference integration is established. Codex exec handles fresh turns through the same native port. ACP remains an option; MCP over stdio exposes scoped reads and proposals through the local bridge. Neither MCP nor a hook automatically guarantees prompt replacement, hidden transcript access or use of the host subscription. Never scrape or modify private host state as an undocumented contract.
 
 ### Technology decisions
 
@@ -311,7 +311,7 @@ Claude Code is the first adapter target as chosen in DESIGN; use documented nati
 | Validation | Zod 4.6.7 for external message schemas | Avoid duplicate definitions |
 | Graph | Typed SQL edges and deterministic traversals | FTS or embeddings only if retrieval needs justify them |
 | IPC / CLI | Node net, OS filesystem; commander candidate | Dashboard/local HTTP later |
-| Host integration | Native supported operations, official MCP TypeScript SDK for optional stdio bridge | Claude Code CLI reference probe follows the [official CLI documentation](https://code.claude.com/docs/en/cli-reference); ACP and Codex adapters remain later candidates |
+| Host integration | Native supported operations, official MCP TypeScript SDK for optional stdio bridge | Claude Code CLI reference probe follows the [official CLI documentation](https://code.claude.com/docs/en/cli-reference); Codex uses exec JSON events. ACP remains a candidate |
 | Inference | Template fallback; configurable BYOK/custom HTTP, native delegation where supported | Optional managed LFM2.5 / llama.cpp not an acceptance gate |
 | Context | Canonical JSON; recipient-facing JSON/Markdown and a maintained TOON implementation for measured, suitable collections | `@toon-format/toon` v4.4.0 is an evaluated MIT-licensed candidate; add and pin only after fidelity, conformance and target-tokenizer checks. No custom encoder unless an evidenced incompatibility requires one. |
 | Verification | Node process APIs for explicitly authorized checks, Git and host/CI evidence adapters | No arbitrary check execution from untrusted sources |
