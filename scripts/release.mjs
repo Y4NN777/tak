@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
 import {dirname, join, relative, resolve} from "node:path";
 import {tmpdir} from "node:os";
-import {inspect, inventory, packages, runtimeFiles} from "./artifacts.mjs";
+import {reviewRuntime, inspect, inventory, packages, runtimeFiles} from "./artifacts.mjs";
 
 const run=(cmd,args,cwd=process.cwd())=>execFileSync(cmd,args,{cwd,timeout:60000,maxBuffer:16000000});
 const git=(...args)=>run("git",args).toString().trimEnd();
@@ -13,7 +13,7 @@ const revision=git("rev-parse","HEAD");
 const json=value=>JSON.stringify(value,null,2)+"\n";
 const fixtures=["auth.ts","boundary.test.ts.in","contract.test.ts.in","goal.json"].map(p=>"fixtures/expiry/"+p);
 const shared=["LICENSE","NOTICE"];
-const inputs=[...shared,...fixtures,"tsconfig.json","package.json"];
+const inputs=[...shared,...fixtures,"tsconfig.json","package.json","package-lock.json"];
 
 function snapshot(dir) {
   const sources=[], migrations=[];
@@ -60,6 +60,7 @@ function pack(work,out,manifest,runtime) {
   const files=new Map([["package.json",json(manifest)],["README.md",
     "# Tak — Your intent. Unbroken.\n\n"+(host?"Local "+host+" adapter. Call settings() to print hook settings.":"Run `tk --help` to see commands.")+"\n"]]);
   if(host) files.set("adapter.js",adapter(host));
+  else files.set("THIRD_PARTY.txt",reviewRuntime(JSON.parse(readFileSync(join(work,"package-lock.json")))));
   for(const path of [...shared,...host?[]:runtime]) files.set(path,readFileSync(join(work,path),"utf8"));
   for(const [path,text] of files) {
     inspect(path,text);

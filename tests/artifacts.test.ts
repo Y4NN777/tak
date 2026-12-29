@@ -45,3 +45,19 @@ it("rejects absolute build paths and authenticated registry URLs",async()=>{
   for(const value of ["/mnt/work/tak","https://user:pass@example.invalid/pkg","C:\\work\\project"])
     expect(()=>inspect("package.json",value)).toThrow();
 });
+
+it("requires an exact review of every installed dependency and declared license", async()=>{
+  const {reviewRuntime}=await import(modulePath);
+  const lock=JSON.parse(readFileSync("package-lock.json","utf8"));
+  const notices=reviewRuntime(lock);
+  expect(notices).toContain("typescript@5.9.3 (Apache-2.0)");
+  expect(notices).toContain("better-sqlite3@13.2.0 (MIT)");
+  expect(notices).not.toContain("vitest@");
+  for (const change of [{version:"9.9.9"},{license:"unknown"},{dev:true}]) {
+    const other=structuredClone(lock);
+    Object.assign(other.packages["node_modules/base64-js"],change);
+    expect(()=>reviewRuntime(other)).toThrow();
+  }
+  lock.packages["node_modules/extra"]={version:"1",license:"MIT"};
+  expect(()=>reviewRuntime(lock)).toThrow();
+});

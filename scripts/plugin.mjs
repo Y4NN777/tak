@@ -1,4 +1,4 @@
-import { version } from "./artifacts.mjs";
+import { inspect, version } from "./artifacts.mjs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
@@ -8,9 +8,10 @@ const [, , target, out] = process.argv;
 if (!["claude","codex","directory"].includes(target) || !out) throw Error("Usage: node scripts/plugin.mjs claude|codex NEW_DIRECTORY or directory NEW_ZIP");
 const directory = target === "directory";
 const files = new Map();
-if (!directory) mkdirSync(out); // Never mix a release with stale components.
 function write(path, data) {
-  files.set(path, typeof data === "string" ? data : JSON.stringify(data, null, 2) + "\n");
+  const text = typeof data === "string" ? data : JSON.stringify(data, null, 2) + "\n";
+  inspect(path, text);
+  files.set(path, text);
 }
 function materialize(base) {
   for (const [path, contents] of files) {
@@ -100,5 +101,6 @@ if (directory) {
       hooks: [{ type: "command", command, timeout: event === "SessionEnd" ? 3 : 5 }],
     }]])),
   });
+  mkdirSync(out); // Never mix a release with stale components.
   materialize(out);
 }

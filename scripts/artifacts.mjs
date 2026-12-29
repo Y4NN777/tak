@@ -35,3 +35,30 @@ export function runtimeFiles(sources,emitted) {
   assert(emitted.includes("dist/src/main.js") && emitted.every(p=>tracked.has(p)),"Unexpected compiler output");
   return emitted;
 }
+
+// Review direct and transitive runtime packages together. A new resolution
+// needs a fresh review even if the direct dependency list stayed the same.
+export function reviewRuntime(lock, localPackages=[]) {
+  const reviewed=[
+    "@toon-format/toon@4.4.0 (MIT)",
+    "base64-js@1.5.1 (MIT)",
+    "better-sqlite3@13.2.0 (MIT)",
+    "js-tiktoken@1.0.21 (MIT)",
+    "node-addon-api@8.9.2 (MIT)",
+    "typescript@5.9.3 (Apache-2.0)",
+    "zod@4.6.7 (MIT)",
+  ];
+  const actual=[];
+  for (const [path,pkg] of Object.entries(lock.packages)) {
+    if (!path || pkg.dev || localPackages.includes(path)) continue;
+    const dependency=path.split("node_modules/").at(-1);
+    actual.push(`${dependency}@${pkg.version} (${pkg.license})`);
+  }
+  inventory(reviewed,actual);
+  return [
+    "Reviewed runtime dependencies installed separately by npm:",...reviewed,
+    "See installed packages for their respective notices, including",
+    "typescript/ThirdPartyNoticeText.txt. js-tiktoken declares MIT in package.json.",
+    "better-sqlite3 includes a platform-specific SQLite binding.", "",
+  ].join("\n");
+}
