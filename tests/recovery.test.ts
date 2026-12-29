@@ -81,3 +81,17 @@ it("does not prefer stale passes", async () => {
     expect(recover(k, log, f.id).point.kind).toBe("intent");
   } finally { f.close(); }
 });
+
+it("S9.3 retains only positive proof when a missing runner is restored", async () => {
+  const f = await fixture();
+  try {
+    const { knowledge: k, observations: log } = f.local;
+    const absent = new Verification(k, async () => ({ outcome: "unavailable", reason: "missing-runner" }));
+    const missing = await absent.check(f.id, f.a, ok);
+    const current = await f.v.check(f.id, f.a, ok);
+    const plan = recover(k, log, f.id, "intent-1");
+    expect(plan.retained).toContain(current.id);
+    expect(plan.retained).not.toContain(missing.id);
+    expect(f.v.inspect(f.id).evidence).toContainEqual(missing);
+  } finally { f.close(); }
+});

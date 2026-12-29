@@ -41,6 +41,11 @@ export function assess(k: Knowledge, id: string, starting?: string) {
   });
 }
 
+export function supportingEvidence(view: ReturnType<typeof assess>) {
+  const current = new Set(view.criteria.filter(c => c.status === "satisfied").flatMap(c => c.evidence));
+  return new Set(view.evidence.filter(e => current.has(e.id) && e.outcome === "pass").map(e => e.id));
+}
+
 export class Verification {
   constructor(private k: Knowledge, private run: Runner) {}
 
@@ -57,10 +62,11 @@ export class Verification {
       if (current.fingerprint !== expected) throw Error("STALE_REVISION");
       if (current.completion) throw Error("ALREADY_COMPLETE");
       if (!current.enabled || !current.criteria.length) throw Error("INCOMPLETE");
+      const supporting = supportingEvidence(current);
       const criteria = current.criteria.map(c => {
         if (c.status !== "satisfied" || !c.artifact || !c.evidence.length) throw Error("INCOMPLETE");
         return { id: c.id!, revision: c.revision!, status: "satisfied" as const,
-          artifact: c.artifact, evidence: c.evidence };
+          artifact: c.artifact, evidence: c.evidence.filter(key => supporting.has(key)) };
       });
       (state.completions ??= []).push({
         id: receipt, mission: id, mandate: current.mandate, intentRevision: current.intentRevision,
