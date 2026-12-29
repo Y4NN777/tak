@@ -21,3 +21,11 @@ it("S5.2 requires exact file, complete coverage, structured result and matching 
 it("distinguishes a missing runner from a failed check", async () => {
   expect((await runVitest("/missing", "api.test.ts")).outcome).toBe("unavailable");
 });
+
+it("categorizes dependency failures and rejects incomplete or contradictory success reports", () => {
+  const zero = { ...report("failed"), numTotalTests: 0, numFailedTests: 0,
+    testResults: [{ name: file, status: "failed", assertionResults: [], message: "Cannot find package 'example'" }] };
+  expect(classify(zero, 1, file)).toMatchObject({ outcome: "unavailable", reason: "missing-dependency" });
+  expect(classify({ ...report("passed"), numPendingTests: 1 }, 0, file).outcome).toBe("unavailable");
+  expect(classify({ ...report("passed"), snapshot: { failure: true } }, 0, file).outcome).toBe("unavailable");
+});
