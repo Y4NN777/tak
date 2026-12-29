@@ -53,3 +53,21 @@ it.each(["success","partial","extra","link","race","human","stale"])("checks the
     if (mode!=="human") expect(readdirSync(root).sort()).toEqual(["a.ts","lib"]);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+it("never publishes staged bytes that differ from the reviewed host result",()=>{
+  const dir = mkdtempSync(join(tmpdir(),"changed-stage-"));
+  try {
+    const scratch = join(dir,"scratch");
+    mkdirSync(scratch);
+    const paths = ["a.ts","b.ts"];
+    for (const name of paths) writeFileSync(join(dir,name),"old");
+    const workspace = batch(dir,paths);
+    workspace.stage(scratch);
+    for (const name of paths) writeFileSync(join(scratch,name),"new");
+    const operation = crypto.randomUUID();
+    expect(()=>workspace.apply(scratch,operation,()=>{
+      writeFileSync(join(dir,".tak-edit-"+operation,"new1.ts"),"changed");
+    })).toThrow();
+    expect(paths.map(p=>readFileSync(join(dir,p),"utf8"))).toEqual(["old","old"]);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});

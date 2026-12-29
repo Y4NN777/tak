@@ -79,6 +79,7 @@ export function batch(root:string, files:string[]) {
           const {file,before,old,next} = change;
           const path = join(root,file), temp = join(folder,next);
           const expected = source(folder,next);
+          if (expected.text !== change.text || expected.mode !== before.mode) throw Error("STAGED_FILE_CHANGED");
           renameSync(path,join(folder,old));
           moved.push(change);
           if (digest(source(folder,old)) !== digest(before)) throw Error("WORKSPACE_CHANGED");
