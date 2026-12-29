@@ -62,3 +62,12 @@ it("counts Codex cumulative usage once per resumed session and Claude per turn",
   expect(totals.map(r=>r.turn)).toEqual([1,2,3,4,8,9,10,11,12]);
   expect(totals.reduce((n,r)=>n+r.input,0)).toEqual(27819+61803);
 });
+
+it("preserves the failed exception decision and rejects that release after settlement",()=>{
+  const rows=readFileSync("benchmarks/results/p1d-repeat.jsonl","utf8").trim().split("\n").map(line=>JSON.parse(line));
+  expect(rows).toHaveLength(72);
+  expect(rows.filter(r=>r.settlementSent).map(r=>r.turn)).toEqual(Array(6).fill(10));
+  expect(rows.filter(r=>!r.ok).map(r=>[r.run,r.turn,r.mode])).toEqual([[2,6,"full"]]);
+  expect(schedule.map((_,i)=>verifyRun(rows.filter(r=>r.run===i)))).toEqual([true,true,false,true,true,true]);
+  expect(rows.find(r=>r.run===2 && r.turn===12)).toMatchObject({after:["pass","fail"],packed:false});
+});
