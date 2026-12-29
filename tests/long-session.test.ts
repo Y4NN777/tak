@@ -14,3 +14,21 @@ it("counterbalances three arms and both host directions with one immutable accep
   expect(selection(6,'{"action":"replace","keep":["dist/main.js.map"]}')).toBeNull();
   expect(()=>verifyRun([])).toThrow();
 });
+
+it("cannot grade a sequence of host decisions as a verified release",()=>{
+  const rows=steps.map((_,index)=>({turn:index+1,ok:true}));
+  expect(verifyRun(rows)).toBe(false);
+});
+
+it("requires fresh handoffs, inspection, preservation and the resulting package",()=>{
+  const rows=steps.map((_,i)=>({
+    turn:i+1,run:2,arm:"optimized",agent:i>=4 && i<8?"codex":"claude",ok:true,live:true,
+    mode:[0,4,5,6,8].includes(i)?"full":"reference",before:["pass","fail"],
+    reconciled:i===8,packed:i===11,after:["pass","pass"],
+  }));
+  expect(verifyRun(rows)).toBe(true);
+  for (const [index,change] of [[4,{mode:"reference"}],[5,{live:false}],[6,{before:["fail","fail"]}],
+    [8,{reconciled:false}],[11,{packed:false}],[11,{after:["pass","fail"]}]] as const) {
+    expect(verifyRun(rows.map((r,i)=>i===index?{...r,...change}:r))).toBe(false);
+  }
+});

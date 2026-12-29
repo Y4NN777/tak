@@ -47,7 +47,24 @@ export function selection(i:number,text:string) {
     }).parse(JSON.parse(text)).keep;
   } catch { return null; }
 }
-export function verifyRun(rows:Array<{turn:number;ok:boolean}>) {
+
+type Turn = {
+  turn:number;ok:boolean;run?:number;arm?:string;agent?:string;live?:boolean;
+  mode?:string;before?:readonly string[];after?:readonly string[];reconciled?:boolean;packed?:boolean;incomplete?:boolean;
+};
+export function verifyRun(rows:Turn[]) {
   if (rows.length!==steps.length || rows.some((r,i)=>r.turn!==i+1)) throw Error("INCOMPLETE");
-  return rows.every(r=>r.ok);
+  const id=rows[0]!.run;
+  if (id===undefined) return false;
+  const plan=schedule[id];
+  if (!plan) return false;
+  return rows.every((r,i)=>{
+    const full=[0,4,5,6,8].includes(i);
+    const mode=full?"full":plan.arm==="native"?"resume":"reference";
+    if (r.run!==id || r.arm!==plan.arm || r.agent!==plan.agents[Math.floor(i/4)] ||
+        r.mode!==mode || !r.live || !r.ok || r.incomplete) return false;
+    if ([0,4,6].includes(i) && r.before?.join()!=="pass,fail") return false;
+    if (i===8 && !r.reconciled) return false;
+    return i!==11 || (!!r.packed && r.after?.join()==="pass,pass");
+  });
 }
