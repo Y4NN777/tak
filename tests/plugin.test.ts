@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { symlinkSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, existsSync, copyFileSync, writeFileSync, symlinkSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -93,4 +93,19 @@ it("ships only skills and notices beside the portable directory manifest", () =>
 it("rejects a mismatched plugin before reading input or opening storage", async () => {
   const {runCli} = await import("../src/main.js");
   await expect(runCli(["hook","codex","core=8.8.8,0.2.0-alpha.1"])).rejects.toThrow("INCOMPATIBLE_CORE");
+});
+
+it.each(["claude","codex","directory"])("rejects private inputs before emitting %s",target=>{
+  const dir=mkdtempSync(join(tmpdir(),"tak review "));
+  try {
+    mkdirSync(join(dir,"scripts"));
+    for(const file of ["scripts/plugin.mjs","scripts/artifacts.mjs","package.json","LICENSE"]) {
+      copyFileSync(file,join(dir,file));
+    }
+    writeFileSync(join(dir,"NOTICE"),"Internal location: /home/example/private");
+    expect(()=>execFileSync(process.execPath,["scripts/plugin.mjs",target,"out"],{
+      cwd:dir,stdio:"pipe",
+    })).toThrow(/Unexpected private material in .*NOTICE/);
+    expect(existsSync(join(dir,"out"))).toBe(false);
+  } finally {rmSync(dir,{recursive:true});}
 });
