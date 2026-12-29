@@ -145,3 +145,19 @@ it("does not attribute multiple edits to a single named action", async () => {
     expect(local.alignment(ref.id, multiple.id).gaps).toContain("missing-action");
   } finally { close(); }
 });
+
+it("does not apply a later project obligation to an earlier diff in another mission", async () => {
+  const { local, ref, close } = fixture();
+  try {
+    const diff = await local.observations.append(ref.id, artifact);
+    const k = local.knowledge;
+    const p = k.capture(local.missions.prepare("another task"), { origin: "prompt", content: "Preserve API" },
+      { key: "api.signature", value: "preserve", scope: "project" });
+    k.decide(p, p.digest!, "project");
+    const historical = local.alignment(ref.id, diff.id);
+    expect(historical.warnings).toEqual([]);
+    expect(historical.gaps).toContain("changed-rules");
+    const fresh = await local.observations.append(ref.id, { ...artifact, eventId: "new" });
+    expect(local.alignment(ref.id, fresh.id).warnings).toHaveLength(1);
+  } finally { close(); }
+});

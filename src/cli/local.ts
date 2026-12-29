@@ -34,7 +34,7 @@ export function openLocal(
     const knowledge = new Knowledge(missions);
     const control = new Control(knowledge);
     const contexts = new Contexts(knowledge, new SqliteJournal(db));
-    const observations = new Observations(missions, contexts, new SqliteObservations(db));
+    const observations = new Observations(knowledge, contexts, new SqliteObservations(db));
     return {
       missions, knowledge, control,
       contexts, observations,

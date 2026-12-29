@@ -1,3 +1,4 @@
+import { digest } from "./missions.js";
 import { resolve } from "../domain/rules.js";
 import type { Knowledge } from "./knowledge.js";
 import type { Observation, Observations } from "./observations.js";
@@ -32,8 +33,9 @@ export function alignment(k: Knowledge, log: Observations, mission: string, obse
     const { gaps, action } = coverage(item, events);
     if (!instruction) gaps.push(conflicts.length ? "conflict" : "no-active-mandate");
     else if (instruction.revision !== item.intentRevision) gaps.push("historical-intent");
+    else if (item.ruleSet !== digest(instruction.rules.map(r => [r.id, r.revision]))) gaps.push("changed-rules");
     const subjects = item.kind === "artifact" ? item.changed : item.kind === "action" ? [item.subject] : [];
-    const warnings = !instruction || instruction.revision !== item.intentRevision ? [] : subjects.flatMap(subject => {
+    const warnings = !instruction || gaps.includes("changed-rules") || instruction.revision !== item.intentRevision ? [] : subjects.flatMap(subject => {
       const { rules } = resolve(decisions, subject, new Set());
       return rules.filter(({ rule }) => rule.kind === "obligation" &&
         rule.key === "api.signature" && rule.value === "preserve").map(d => ({
