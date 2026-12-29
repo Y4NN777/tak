@@ -1,6 +1,6 @@
 # Tak — Product and implementation specification
 
-Revision 4 · Approved delivery plan
+Revision 5 · Approved delivery plan
 
 The [46 baseline checks](#acceptance-criteria) underpin IL-01–IL-10. P0 extends the reference workflow. The [distribution plan](#from-repair-to-plugin-publication) specifies the additional evidence needed to ship it. [TODO.md](../TODO.md) owns priorities, dependencies and status. [PROGRESS.md](../PROGRESS.md) records observed results and limitations.
 
@@ -346,6 +346,20 @@ Use Tak to track and verify work outside P0-D's editable scope. Keep unsupported
 ### P1-C — Measure the outcome
 
 Apply [S3.7](#s3--maintain-context) and the [evaluation dimensions](PROBLEM.md#evaluation-dimensions) to a reproducible slice of P1-B on each host. Start matched runs from the same revision. Separate necessary approvals from avoidable steering, and report cost when observable. Publish the comparison method and limitations with the results. Withhold unsupported performance or savings claims.
+
+### P1-D — Reuse mission context across long sessions
+
+Extend [P0-C](#p0-c--interactive-claude-code-and-codex-sessions) and [P1-C](#p1-c--measure-the-outcome). The [short-run baseline](../PROGRESS.md#p1-c--paired-packaging-baseline) includes a new store per request. Determine which work can safely be avoided before changing storage or representation defaults.
+
+1. **Profile before optimizing.** Freeze a pre-change Tak revision. Measure first use, reopening the same mission in a new process and subsequent turns in an attached session separately. Time startup, storage, evidence refresh, context selection, rendering, delivery and cleanup. Separate host and verification time. Repeat the same inputs after each optimization and record sample counts, median, tail latency and outliers.
+2. **Reuse the confirmed mission.** Resume by stable owner, project and mission identity. Preserve revisions, corrections, decisions, approvals in their original scope, spent budget and unresolved effects. Recompute affected context when inputs change. Compare each reused result with a fresh composition from the same current state. Bound retained data and honor deletion. Test restart, concurrent correction, revoked access, changed artifacts and a second project.
+3. **Send references only when usable.** Bind a reference to the authorized recipient, session and delivered revision. After a matched delivery and stop, send only relevant changes, current obligations and remaining work when the recipient can resolve unchanged material. Record what each reference replaced and why. A fresh agent needs its own approval and a self-contained handoff. After compaction, a missing receipt, an obsolete reference or uncertain state, rebuild under [S3](#s3--maintain-context). If essential context cannot be supplied, block dispatch and explain the gap. A reference never grants permission or authorizes replay.
+
+**Long-run protocol.** Choose a reproducible development mission designed for at least 12 substantive turns across three sessions. Record early completion without adding artificial turns. Run Claude Code → Codex → Claude Code and the reverse. For each direction compare native tools alone, the frozen Tak revision and optimized Tak from identical project snapshots. Predeclare repetitions, budgets, checkpoints and acceptance checks. Counterbalance order. Allow normal native resume and record manual handoffs. Keep unfinished runs in the results.
+
+Include a late correction that supersedes a decision, an exception that must survive compaction, a passing check to preserve, a failed check to repair, a pause with process restart and an interruption with an uncertain effect. Verify [S8](#s8--resume-interrupted-work) and [S9](#s9--recover-selectively-after-failure) at each handoff. Inspect the actual next action, retained evidence and final artifacts. Reject stale permissions, lost obligations, cross-project disclosure, duplicate effects and false completion.
+
+**Report** the [S3.7 measures](PROBLEM.md#evaluation-dimensions) per turn and whole mission. Compare against the frozen revision to isolate the optimization and against native tools to assess overall value. Separate required approvals from repeated steering, cold setup from reuse, and reference savings from refresh and recovery costs. Count full deliveries, references, fallbacks and time to the first correct action after interruption. Publish the paired results and limitations. Keep the existing behavior when a gain is unproven or correctness, control or fidelity regresses.
 
 ### Packaging and installation
 

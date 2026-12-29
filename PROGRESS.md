@@ -570,3 +570,9 @@ One sample per task, host and representation. Fresh mission IDs, CLI startup, ca
 Started with failing tests for task pairing, runner telemetry, result aggregation and the missing run ledger. Adversarial checks reproduced acceptance of a negative outcome without dispatch. Commit eceef5e rejects unchecked verdicts, impossible timings and changing model provenance. Tests also cover omitted or duplicated runs, missing measurements, invalid receipts and incorrect or extra manifest fields. The ledger supports recalculating totals, not regrading unretained model responses.
 
 Installed Tak tracked this development mission. Reopened the verified receipt `be7ec9ea-7c0e-4fa2-98a9-a7022d6d45eb` at 677cf9f. Scoped artifact prefixes for packaging-task, packaging-run and packaging-report were `fcb7f09e0b10`, `d796e6c45211` and `62f0342b1173` respectively. `TMPDIR=/dev/shm taskset -c 0-1 npm run quality` passed locally with 245 tests in 55 files, type checking, build and installed package smoke. No live host requests run in CI.
+
+## 2026-12-29 — P1-D proposal review
+
+Documentation only against develop 8b22682. Compared the SPEC and backlog with Git, resolved 62 local links and checked the 19 delivery stories for unique headings and dependency cycles. The 46 baseline checks, existing backlog rows and release section are unchanged. `git diff --check` passed. No implementation, runtime tests or live measurements were performed.
+
+The owner approved P1-D for implementation. Release dependencies remain unchanged.
