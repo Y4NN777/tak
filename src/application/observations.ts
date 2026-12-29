@@ -14,7 +14,7 @@ const lineage = {
 };
 const reported = { ...lineage, eventId: text.optional(), sessionId: text };
 const inputSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ ...reported, kind: z.literal("action"), subject: text }),
+  z.strictObject({ ...reported, kind: z.literal("action"), subject: text.regex(/^[$_\p{ID_Start}][$_\p{ID_Continue}]*$/u) }),
   z.strictObject({ ...reported, kind: z.literal("artifact"), path: text, revision: text,
     before: z.string().max(65536), after: z.string().max(65536) }),
   z.strictObject({ ...lineage, kind: z.literal("claude-result"),

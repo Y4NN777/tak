@@ -25,3 +25,7 @@ it("preserves host result identity without treating text as action or permission
   await expect(normalize({ ...input, result: {} })).rejects.toThrow();
   expect(await normalize({ ...event, kind: "action", subject: "f" })).toMatchObject({ producerId: "manual" });
 });
+
+it("requires a concrete action subject rather than a rule selector", async () => {
+  await expect(normalize({ ...event, kind: "action", subject: "*" })).rejects.toThrow();
+});
