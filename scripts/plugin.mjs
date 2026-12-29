@@ -46,7 +46,7 @@ disable-model-invocation: true
 Use only on explicit request in the intended project. Requires Linux, Node.js >=22.20 and a trusted Tak ${version} installation.
 Prefix every mission command below with \`"$TAK_CLI"\` (operator-provided absolute executable path).
 If unavailable, stop and explain the prerequisite. Use mission inspect ID and read mission.head.
-Show state changes for review. Never enter approval phrases or infer authorization.
+Give instructions for a separate terminal outside the chat. Never suggest shell escapes or uploading private output. Show state changes for review. Never enter approval phrases or infer authorization.
 
 ${body}
 `);

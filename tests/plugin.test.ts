@@ -23,6 +23,7 @@ it("builds an installable Claude marketplace with six operator workflows", () =>
       expect(skill).toContain("TAK_CLI");
       expect(skill).toContain("disable-model-invocation: true");
       expect(skill).toContain("mission.head");
+      expect(skill).toContain("separate terminal");
     }
     expect(()=>execFileSync(process.execPath,["scripts/plugin.mjs","claude",out],{stdio:"pipe"})).toThrow();
   } finally { rmSync(dir,{recursive:true}); }
