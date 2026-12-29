@@ -14,7 +14,13 @@
     "dist/src/",
     "migrations/",
     "fixtures/expiry/",
-    "docs/",
+    "docs/ARCHITECTURE.md",
+    "docs/DESIGN.md",
+    "docs/PROBLEM.md",
+    "docs/SPEC.md",
+    "docs/architecture/deployment.c4",
+    "docs/architecture/interactions.c4",
+    "docs/architecture/structure.c4",
     "README.md"
   ],
   "scripts": {
