@@ -197,3 +197,11 @@ Preserve the intent. Sustain the progress. Recover from failure. Prove the outco
 Run `tk mission restart ID new` for a local handoff. Only copy the context field after reviewing the recipient. With TAK_CLAUDE_BIN set, `restart ID native` also checks advertised resume support for the latest linked session. Use the existing continue command on an eligible stop to actually resume. A session reference does not guarantee accessible history. Neither preview dispatches.
 
 For an unknown attempt, inspect the host or external system first. Leave it unresolved if the outcome is uncertain. After verifying a terminal outcome, run `tk mission reconcile ID OPERATION SESSION finished|failed|cancelled INSPECTION_REF` and confirm the displayed binding. Use a non-sensitive record identifier. Tak trusts the local operator's inspection and cannot independently authenticate that external record. This retires automatic authority, preserves spent turns and never retries the operation. A finished turn is not proof of goal completion.
+
+### Selective recovery
+
+Inspect `tk mission checkpoints ID` and `tk mission evidence ID`. Checkpoint identifiers refer to local records. A turn has a prompt digest when available, an observation may reference a prepared context, and neither gives you an external transcript.
+
+If a current failing Vitest check disproves an assumption, use `tk mission invalidate ID ZERO_BASED_INDEX EVIDENCE_ID`. Review the exact change. Approval creates a new mandate version, retires matching assumptions and detaches the prior progress note. Identical normalized claims in later notes are filtered. Review paraphrases yourself.
+
+Preview `tk mission recover ID [CHECKPOINT]`. The selected point anchors the evidence references. The instruction uses the current mandate and files. To record the reviewed lineage, use `tk mission rebuild ID CHECKPOINT`. Confirmation stores references and a digest, clears automatic authorization and returns local context for review. No file restore, budget reset, tool replay or host send occurs.
