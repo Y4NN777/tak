@@ -371,3 +371,60 @@ Each row uses the reference revision above unless a host run is identified. Fixt
 - `TAK_DIAGRAM_TOOLS=<isolated-prefix> bash scripts/diagrams.sh` with Google Chrome rendered 12 SVGs. LikeC4 1.62.0 validated all three sources and built the site, with a Vite chunk-size warning. Mermaid CLI 12.2.0 rendered six diagrams in each design document. No model changes were needed.
 - The first quality process ended with exit 143 after 133 passing tests and package output. A complete rerun returned 0. After the final restart fix, ran targeted restart, control and dispatch tests (20 passed).
 - Final `TMPDIR=/dev/shm taskset -c 0-3 npm run quality` passed with typecheck, 134 tests in 34 files, build and clean installed package smoke. The isolated CLI verified doctor, expiry and release via Tak and persisted 3/3 after restarting. These checks cover source, scripts, templates, tests, dependencies and migrations. The host runs remain attributed to the revisions above. The updated guard was tested locally without further paid calls.
+
+## Cross-lot acceptance review — 2026-12-29
+
+Reviewed [bdacf18](https://github.com/Y4NN777/tak/commit/bdacf18) against SPEC, DESIGN, ARCHITECTURE and the installed CLI instructions. The table below records the failing regression before each correction. Locations refer to the review baseline except the parser diagnostic introduced during this review. Tests are under tests with the suffix .test.ts. Each fix passed an incremental TypeScript build and targeted Vitest run.
+
+| Gate | Location | Reproduction and observed result | Regression | Fix |
+|---|---|---|---|---|
+| S1.3, I3 | application/knowledge.ts:38 | A material draft still produced a new packet using the old mandate. | preparation | 99bd737 |
+| S8.2 | application/context.ts:27 | A previously prepared packet stayed current after a lost turn receipt. | reconciliation | c76b160 |
+| S7.2 | domain/turn.ts:39 | Two inspected failures left the retry reason empty. | reconciliation | 19fa859 |
+| S5.2 | application/observations.ts:68 | An error flag contradicted a known success and consumed its event ID. | dispatch | 6a5141b |
+| I1 | hosts/claude-code.ts:428 | Identical first and second event receipts certified resume. | hosts | 598ab59 |
+| S5.4, S9.3 | application/verification.ts:63, application/recovery.ts:83 | A missing runner followed by a pass cited the unavailable attempt as positive proof. | verification, recovery | 6dba491 |
+| S2.1 | adapters/artifact.ts:42 | A wider implementation behind unchanged overloads triggered a public API warning. | artifact | 0016d6d |
+| S7.2, S4.3 | application/controller.ts:157 | Losing native support at the retry limit returned another manual retry instruction. | dispatch | b2f765c |
+| I1 | hosts/claude-code.ts:388 | An unusable first session still reached the second probe. The probe now uses the dispatch adapter's terminal schema. | hosts | 377e493 |
+| I4 | 377e493 hosts/claude-code.ts:25 | Malformed host output appeared in a JSON error. The parser now reports only the operation and error category. | hosts | c58216c |
+| I3, S7.4 | application/controller.ts:209 | An unsolicited host cancellation left automatic dispatch advertised without a possible successor. | dispatch | bd05d40 |
+
+The second Codex review flagged the probe mismatch and suggested checking grants after a failed inspection. Inspection already clears the grant. The separate cancellation path reproduced the stale grant. A tool-free Claude review of synthetic state transitions suggested checking changed artifacts and duplicate resolutions at the retry limit. These checks use verification, dispatch and reconciliation fixtures. No model response was used as proof.
+
+### Recheck of the 46 acceptance entries
+
+Use the [IL-10 evidence table](#acceptance-evidence) above for individual test file names. The following groups trace that same set to the exercised implementation at [bd05d40](https://github.com/Y4NN777/tak/commit/bd05d40). Fixture checks are local unless labeled live. The host is Claude Code 2.1.358 on Linux x64 with Node 24.21.0 and npm 11.19.0.
+
+| Entries | Implementation under src | Evidence and limits |
+|---|---|---|
+| S1.1–S1.6 | application/missions, knowledge, discovery and domain/rules | Original request, draft and confirmed views, conflicts, sources and reuse. Local interpretation recognizes the reference vocabulary. |
+| S2.1–S2.4 | adapters/artifact and application/alignment, observations | TypeScript function signatures, scope of correction, partial observations, example retention. No interception claim. |
+| S3.1–S3.7 | application/context, prepare, selection, contexts and adapters/formats | Current obligations, budgets, exclusion, supported formats, corruption and delivery receipts. Live paired measurements below. |
+| S4.1–S4.3 | application/continuation, controller and hosts/continuation | Live native turns, operator-fed stops, controlled capability loss and manual fallback. |
+| S5.1–S5.5 | application/verification, domain/verification, adapters/check and identity | Freshness, conflicts, operator judgment, completion and separate proof references. Live expiry check below. |
+| S6.1–S6.5 | application/missions, knowledge, discovery, observations | Intent revisions, strategy, old turns, explicit scope, stale results, cancellation and deadlines. |
+| S7.1–S7.4 | domain/turn and application/controller, control | Live budget stop, local retry equivalence, permissions, interruptible and noninterruptible fixtures. |
+| S8.1–S8.3 | application/controller, contexts and verification | Process exits before and after the effect, counter, operator inspection, current handoff and native option. |
+| S9.1–S9.5 | application/recovery and context | Read-only timeline, retirement, file preservation, compatible proofs, dependency choice and no replay. Normalized literal filtering cannot recognize all paraphrases. |
+| I1–I4 | hosts/claude-code, cli/doctor, application/control, ipc and adapters/storage | Live probe, lifecycle, local status, restricted sources and deletion. External retention stays outside Tak. |
+
+### Observed checks and live trials
+
+- `TMPDIR=/dev/shm taskset -c 0-3 npm run quality` passed all 146 tests across 34 files, strict typecheck, compilation and installed package checks. All 46 SPEC identifiers matched the individual evidence rows in order. No separate lint script.
+- Used 23 authorized aclaude requests in this review. Three two-call probes, eight matched format runs, two four-call expiry runs and one independent synthetic state review. The probes passed after the replay fix, after schema alignment and on the final code using `TAK_CLAUDE_BIN=aclaude tk host probe claude --live`. No private source or credentials supplied. Live interruption is unsupported.
+- Repeated the IL-10 expiry procedure on 0016d6d and bd05d40. Final installed code archive before documentation edits had SHA-256 b35ac4183a19866172a2241412ab03aa447e1ee43b7e1b47a17eed2d44b9154a. Both fresh sessions suggested GT. Final native plain prompt used 5,131 input and 23 output tokens in 3.49 s. JSON used 5,670 and 47 in 2.90 s. One automatic grant reached 1/1, the same event was rejected, and a separately approved steps edit resumed the same session with a third unique event and correct comparison. Applied the change locally. Both checks passed after the original 1/2 failure, persisted completion 29cdef37-c71a-4e56-aa8d-b0d9f6d5ff00. No host edits or extra follow-up needed.
+- `TAK_CLAUDE_BIN=aclaude npm run benchmark:effectiveness -- --live-eight` at 6dba491 used the unchanged benchmark, sonnet low effort and no tools. All eight results matched exactly. One turn each, no follow-ups, retries, rework, abandoned tasks or Tak inference tokens. Input counts include cache reads and writes. Tiny synthetic tasks and cache differences preclude productivity or savings claims.
+
+| Task | Format | Prep ms | Host ms | Input | Output | Host USD |
+|---|---|---:|---:|---:|---:|---:|
+| signatures | native | 0.0 | 3226.4 | 5027 | 4 | 0.008093 |
+| signatures | json | 33.5 | 3551.8 | 5640 | 4 | 0.010545 |
+| signatures | markdown | 7.4 | 2866.1 | 5814 | 4 | 0.011241 |
+| signatures | toon | 24.3 | 3356.4 | 5621 | 56 | 0.010989 |
+| recovery | toon | 12.0 | 4040.4 | 5636 | 5 | 0.010539 |
+| recovery | markdown | 7.7 | 3004.2 | 5832 | 5 | 0.011323 |
+| recovery | json | 4.9 | 3040.3 | 5658 | 5 | 0.010627 |
+| recovery | native | 0.0 | 5029.7 | 5040 | 5 | 0.008155 |
+
+The pinned diagram check (bash scripts/diagrams.sh with TAK_DIAGRAM_TOOLS) validated three LikeC4 sources, built the site and rendered twelve Mermaid charts. Vite reported a large chunk warning.
