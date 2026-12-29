@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { chmodSync, closeSync, constants, fstatSync, openSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, closeSync, constants, fstatSync, openSync, realpathSync, readSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { editable } from "../domain/intent.js";
+import { sourcePath } from "../domain/intent.js";
 import { digest } from "../application/missions.js";
 
 const limit = 24 * 1024;
@@ -12,7 +12,8 @@ function validate(body: string) {
 }
 
 export function source(root: string, file: string) {
-  const path = join(root, editable.parse(file));
+  const path = join(root, sourcePath.parse(file));
+  if (realpathSync(path) !== path) throw Error("INVALID_SOURCE");
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const stat = fstatSync(fd);
