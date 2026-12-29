@@ -298,3 +298,76 @@ Linux, Node 24.21.0, npm 11.19.0, [6eabc6c](https://github.com/Y4NN777/tak/commi
 - S9.3 and S9.4 passed in recovery. New constraint and changed file survived. Current evidence was reassessed. Missing dependency, correction and reconstruction produced distinct explanations. Rejected an artifact change during approval. The context revision stores lineage and a digest, no host snapshot.
 - Review reproduced stale default selection and repetition of retired guidance in a new progress note. Both regression tests passed after correction.
 - A first full run during diagram rendering exceeded the preparation test timeout. With the original thresholds, `TMPDIR=/dev/shm taskset -c 0-3 npm run quality` passed 128 tests, compilation, typecheck and installed CLI smoke. The isolated package verified 3/3 Tak checks (checkpoints, invalidation, recovery) and its persisted completion.
+
+## IL-10 Linux package and release checks — 2026-12-29
+
+Reference revision [877f5fe](https://github.com/Y4NN777/tak/commit/877f5fe), Linux x64, Node 24.21.0, npm 11.19.0. Scope is the operator-fed, tool-free Claude Code path with local Vitest verification. No npm publication, autonomous workspace editing, background listener, remote rollback, native interrupt guarantee or performance target.
+
+### Real host and negative controls
+
+With explicit permission, ran six requests through aclaude (Claude Code 2.1.358). Synthetic temporary directories, no tools or private repository material, isolated TAK_HOME, separate CLI processes. No retries or abandoned calls. Only synthetic goal data and decisions reached the model. Review decisions were relayed through a terminal. Use the README expiry exercise and these steps to reproduce with separate authorization.
+
+1. Installed the 2aa87d0 package, created the fixture mandate and confirmed the project decision “Internal refactoring allowed in this project” through capture, discover and decide. Contract passed and boundary failed. Invalidated assumption 0 with the negative check and ran the checks again at revision 3. Inspected recovery. Removed the temporary dependency link before any host call.
+2. Compared the plain goal, constraints, rule, progress and criterion conditions against the compact JSON context from restart new. Two fresh safe print sessions, sonnet low effort, one request per arm, 95 second cap, same tool permissions. Both returned GT on the first attempt. Native input including caches 5,119 tokens, output 38, 4.40 s wall, USD 0.008801. JSON input 5,669, output 54, 3.82 s, USD 0.011161. Model claude-sonnet-5-6. No extra steering, no rework and no Tak inference calls in the pair. One operator-applied comparison change per arm, identical contract and boundary checks, each went from 1/2 to 2/2. Native check collection initially failed to parse console output, then succeeded with the JSON reporter writing a file. Historical matched format trials are under IL-04 S3.7. No general improvement inferred.
+3. Linked the JSON session and supplied its terminal result. Inspected restart native and next, approved one automatic turn, then submitted the stop via react. Same session, GT, budget 1/1, duplicate rejected. Returned to assisted mode and reviewed the steps edit before one dispatch. Three distinct events in one session. The response gave correct numbered advice, conflicting with the fixture's two-letter-only wording. Applied the strict comparison locally, repeated both checks, completed and reopened. Receipt 05590b9b-2ba5-45d2-9314-50c978d8d28b.
+4. Review also reproduced accidental discovery of the deliberately failing test. Packaged both test files as .in templates and made numbered replies an explicit exception. Installed 285cd84 (archive SHA-256 45d672614ba478733f12d1296058407785f4719f1da150ee7313053ea043b958). Repeated the setup and JSON seed in a separate directory. Request five returned GT (5,673 input, 58 output, 4.28 s, USD 0.011217). Verified zero attempts before approval and one after. Request six resumed that session and supplied numbered instructions including the correct code `return expiry > now;` without the shorthand GT. The model response is advice. Only local checks established correctness. Confirmed 2/2 after reopen, receipt 37330ae9-9980-42a6-93d9-8b57630d9ac6. Both Tak runs ended with artifact digest prefixes 4e6dd8ccaa16 and 47c4f580bd1e. Usage metrics for the separate continuation probes are not retained by the turn adapter.
+
+### Acceptance evidence
+
+Each row uses the reference revision above unless a host run is identified. Fixture references are Vitest file stems under tests, run with `npm test`. The two historical revisions differ in fixture wording and template packaging. The dispatch and host adapter paths are unchanged. The final restart guard also withholds context during mandate review. Live checks use the procedure above. Missing host support is tested with controlled fixtures.
+
+| ID | Result | Evidence and scope |
+|---|---|---|
+| S1.1 | pass | mission, original and edited goals |
+| S1.2 | pass | rules and context, conflicting decisions block composition |
+| S1.3 | pass | mission, unauthorized edits and confirmation |
+| S1.4 | pass | discovery, explicit instructions versus imported examples |
+| S1.5 | pass | discovery and rules, duplicates, exceptions and conflicts |
+| S1.6 | pass | rules, reuse across sessions and project isolation |
+| S2.1 | pass | artifact and observed, TypeScript public surface |
+| S2.2 | pass | observed, scoped restoration with internal work preserved |
+| S2.3 | pass | observed, hidden action and late coverage |
+| S2.4 | pass | observed, correction examples and confirmed scope |
+| S3.1 | pass | context, current observation and active decisions |
+| S3.2 | pass | context, exact byte budget and exceptions |
+| S3.3 | pass | control and provider, restricted inputs withheld |
+| S3.4 | pass | context and rules, scoped confirmed decisions |
+| S3.5 | pass | selection and formats, measured tokenizer or fallback |
+| S3.6 | pass | formats and preparation, round trips, damage and unknown receipt |
+| S3.7 | pass | live pair above, effectiveness and IL-04 matched trials |
+| S4.1 | pass | continuation, target and current progress |
+| S4.2 | pass | live steps 3–4 and dispatch, automatic, edit, approval and deduplication |
+| S4.3 | pass | handoff and live session continuation |
+| S5.1 | pass | verdicts and verification, explicit judgment |
+| S5.2 | pass | check, identity and verification, attributed file evidence |
+| S5.3 | pass | verification and verdicts, stale and contested results |
+| S5.4 | pass | verification and both reopened live receipts |
+| S5.5 | pass | continuation and verification, correction versus missing evidence |
+| S6.1 | pass | mission and rules, exceptions and version history |
+| S6.2 | pass | mission, strategy versus intent |
+| S6.3 | pass | dispatch and verification, changes during work |
+| S6.4 | pass | rules, exact scope and revocation |
+| S6.5 | pass | discovery, saturation, cancellation, deadline and stale result |
+| S7.1 | pass | dispatch, two-turn cap and extension, live one-turn cap |
+| S7.2 | pass | dispatch, repeated failure and changed input |
+| S7.3 | pass | dispatch, denied expansion and stale approval |
+| S7.4 | pass | dispatch, interruptible fixture and unsupported stop |
+| S8.1 | pass | restart, missing file and partial work |
+| S8.2 | pass | interruption and reconciliation, process exits and inspection |
+| S8.3 | pass | restart, live new context and native resume |
+| S9.1 | pass | checkpoints, read-only history and gaps |
+| S9.2 | pass | invalidation and live negative check |
+| S9.3 | pass | recovery, current decision and artifact identity |
+| S9.4 | pass | recovery, dependency versus invalid assumption |
+| S9.5 | pass | checkpoints and recovery, unchanged counter |
+| I1 | pass | doctor, hosts and live session receipts |
+| I2 | pass | control, disable and re-enable |
+| I3 | pass | control and ipc, state and pause |
+| I4 | pass | control and preparation, source and derivative deletion within Tak only |
+
+### Build and review
+
+- The first focused tests failed on missing doctor, fixture and diagram script. The fixture review reproduced unintended discovery and conflicting response requirements as described above. A final review reproduced a restart preview while a material mandate change awaited approval. The new regression test in restart now withholds that handoff.
+- `TAK_DIAGRAM_TOOLS=<isolated-prefix> bash scripts/diagrams.sh` with Google Chrome rendered 12 SVGs. LikeC4 1.62.0 validated all three sources and built the site, with a Vite chunk-size warning. Mermaid CLI 12.2.0 rendered six diagrams in each design document. No model changes were needed.
+- The first quality process ended with exit 143 after 133 passing tests and package output. A complete rerun returned 0. After the final restart fix, ran targeted restart, control and dispatch tests (20 passed).
+- Final `TMPDIR=/dev/shm taskset -c 0-3 npm run quality` passed with typecheck, 134 tests in 34 files, build and clean installed package smoke. The isolated CLI verified doctor, expiry and release via Tak and persisted 3/3 after restarting. These checks cover source, scripts, templates, tests, dependencies and migrations. The host runs remain attributed to the revisions above. The updated guard was tested locally without further paid calls.

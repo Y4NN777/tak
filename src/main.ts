@@ -8,6 +8,7 @@ import { closeIpcServer, startIpcServer, type IpcServerOptions } from "./ipc/ser
 const help = `Tak — Your intent. Unbroken.
 
 Usage:
+  tk doctor
   tk hosts
   tk mission observe <id> < event.json
   tk mission observations <id>
@@ -109,6 +110,13 @@ export async function runCli(args: string[]): Promise<number> {
       const { missionCommand } = await import("./cli/mission.js");
       printJson(await missionCommand(args.slice(1)));
       return 0;
+    }
+    case "doctor": {
+      if (args.length !== 1) throw Error("Usage: tk doctor");
+      const { doctor } = await import("./cli/doctor.js");
+      const report = await doctor();
+      printJson(report);
+      return report.storage === "ready" ? 0 : 1;
     }
     case "hosts":
       if (args.length !== 1) throw new Error("Usage: tk hosts");

@@ -27,7 +27,7 @@ export class Controller {
       const status = new Control(this.k).status(id);
       const observations = this.log.list(id);
       const attempts = this.history(id);
-      const ready = status.state === "active" && status.next !== "reconcile";
+      const ready = status.state === "active" && status.next !== null && status.next !== "reconcile";
       const candidate = this.k.missions.read(id).sessions?.at(-1);
       const session = ready && available && z.uuid().safeParse(candidate).success ? candidate : null;
       const material = ready ? compose(this.k, id) : null;

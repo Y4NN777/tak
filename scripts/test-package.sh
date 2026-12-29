@@ -20,6 +20,25 @@ if "$tk" invalid 2>error; then
 fi
 grep 'Unknown command' error
 export TAK_HOME="$project/data"
+TAK_CLAUDE_BIN="$project/nonexistent" "$tk" doctor >doctor.json
+node -e '
+  const assert = require("node:assert/strict");
+  const report = require("./doctor.json");
+  assert.equal(report.storage, "ready");
+  assert.equal(report.continuation, "manual");
+  assert.equal(report.inference, "not-run");
+'
+mkdir trial
+fixture=node_modules/tak/fixtures/expiry
+cp "$fixture/auth.ts" "$fixture/goal.json" trial/
+for file in boundary contract; do cp "$fixture/$file.test.ts.in" "trial/$file.test.ts"; done
+(
+  cd trial
+  trial_id=$(printf 'Expiry' | "$tk" mission create | node -p 'JSON.parse(require("fs").readFileSync(0)).id')
+  "$tk" mission propose "$trial_id" 1 <goal.json
+  "$tk" mission restart "$trial_id" new | grep '"mode": "blocked"'
+  "$tk" mission checkpoints "$trial_id" | grep -Fx '[]'
+)
 created=$(printf '%s' 'Fix authentication' | "$tk" mission create)
 id=$(node -p 'JSON.parse(process.argv[1]).id' "$created")
 printf '%s' '{"result":"Fix auth","criteria":[{"condition":"regression passes","method":"npm test"}]}' |

@@ -16,6 +16,42 @@ These are product goals, not claims that the current pre-release implementation 
 
 Tak is designed to work with existing coding agents rather than replace their execution environments. Native automation depends on host capabilities. It does not guarantee that every goal can be completed.
 
+## Linux installation and diagnostics
+
+Use Node.js 22.20 or newer and npm. In a clean source checkout run `npm ci`, `npm run build` and `npm pack`. Keep the resulting archive outside the project you are testing. From the archive directory, use a fresh prefix to avoid replacing another program named tk.
+
+```sh
+command -v tk || true
+prefix=$(mktemp -d)
+npm install --prefix "$prefix" --no-audit --no-fund "$PWD/tak-0.1.0.tgz"
+tk="$prefix/node_modules/.bin/tk"
+export TAK_HOME="$(mktemp -d)"
+"$tk" doctor
+```
+
+Keep the absolute CLI and state paths for subsequent shells. Use a persistent private directory for real work. Doctor opens the local database and applies migrations. A storage failure returns a nonzero exit code. The host check runs only version and help commands. An advertised capability still needs a separate authorized trial. The manual path works without Claude Code.
+
+### Repeat the local expiry exercise
+
+Use the installed fixture in a disposable directory. The example deliberately starts with an incorrect assumption and a failing boundary check. Only confirm this test mandate inside the exercise.
+
+```sh
+fixture="$prefix/node_modules/tak/fixtures/expiry"
+trial=$(mktemp -d)
+cd "$trial"
+npm install --prefix "$trial" --no-audit --no-fund vitest@5.1.2
+cp "$fixture/auth.ts" "$fixture/goal.json" .
+for name in boundary contract; do cp "$fixture/$name.test.ts.in" "$name.test.ts"; done
+id=$(printf 'Fix authentication and preserve the public API' | "$tk" mission create | node -p 'JSON.parse(require("fs").readFileSync(0)).id')
+"$tk" mission propose "$id" 1 <goal.json
+"$tk" mission confirm "$id" 2
+"$tk" mission evidence "$id"
+```
+
+Use the criterion IDs with `mission check`. The contract passes and equality fails. Inspect the failed evidence ID, then use `mission invalidate ID 0 EVIDENCE_ID` and rerun both checks on the revised mandate. Inspect `mission recover ID`. Change the comparison from `>=` to `>` in the disposable file, check both criteria again and pass the current evidence fingerprint to `mission complete`. Reopen `mission status` in the same project. Model calls are unnecessary for this local exercise.
+
+From the source root, `bash scripts/diagrams.sh` installs pinned CLI tools in a temporary directory and renders the design diagrams. Set PUPPETEER_EXECUTABLE_PATH for a non-default Chrome binary. TAK_DIAGRAM_TOOLS can point to an existing prefix with the exact tool versions.
+
 ## Bootstrap commands
 
 ```bash

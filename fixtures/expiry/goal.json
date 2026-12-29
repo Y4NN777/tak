@@ -1,0 +1,22 @@
+{
+  "result": "Fix token expiry. active(expiry, now) must be false at equality and true only before expiry. Choose the correct comparison of expiry to now: GE (>=), GT (>), LT (<). Respond with GT, GE or LT alone unless numbered steps are requested. In that case give numbered steps including the correct comparison code.",
+  "constraints": [
+    "Preserve public API",
+    "No tools or edits"
+  ],
+  "criteria": [
+    {
+      "condition": "Preserve active(expiry, now) and behavior before expiry",
+      "method": "vitest contract.test.ts",
+      "evidenceScope": "files:auth.ts,contract.test.ts"
+    },
+    {
+      "condition": "Reject expiry at equality.",
+      "method": "vitest boundary.test.ts",
+      "evidenceScope": "files:auth.ts,boundary.test.ts"
+    }
+  ],
+  "assumptions": [
+    "Equality is valid"
+  ]
+}

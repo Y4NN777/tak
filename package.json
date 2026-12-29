@@ -13,6 +13,7 @@
   "files": [
     "dist/src/",
     "migrations/",
+    "fixtures/expiry/",
     "docs/",
     "README.md"
   ],
