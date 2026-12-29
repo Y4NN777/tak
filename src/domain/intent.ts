@@ -42,6 +42,8 @@ export interface Version {
 }
 
 export interface Mission {
+  recoveries?: Array<{ id: string; revision: number; at: string; context: string;
+    parent: string; actor: string; assessment: string; retained: string[] }>;
   invalidations?: { revision: number; index: number; evidence: string }[];
   attempts?: Attempt[];
   grant?: Grant;

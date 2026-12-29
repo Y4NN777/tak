@@ -7,7 +7,8 @@ import type { Observations } from "./observations.js";
 
 interface Point {
   id: string;
-  kind: "intent" | "verification" | "observation" | "turn";
+  kind: "intent" | "verification" | "observation" | "turn" | "recovery";
+  parent?: string;
   revision: number;
   at: string;
   context?: string;
@@ -30,6 +31,7 @@ export function timeline(k: Knowledge, log: Observations, id: string) {
     for (const a of m.attempts ?? []) points.push({ id: a.operation, kind: "turn", at: a.ended ?? a.reserved,
       revision: a.revision, outcome: a.status, cursor: a.checkpoint?.cursor ?? a.cause,
       ...(a.checkpoint && { context: a.checkpoint.promptDigest }) });
+    for (const r of m.recoveries ?? []) points.push({ ...r, kind: "recovery" });
     points.sort((a, b) => a.at.localeCompare(b.at));
     return points.map(p => ({ ...p, intent: "intent-" + p.revision,
       missing: ["host-history", ...(!p.context ? ["context"] : []), ...(!p.cursor ? ["cursor"] : [])] }));
@@ -97,4 +99,21 @@ export function recover(k: Knowledge, log: Observations, id: string, selected?: 
       missing: [...point.missing, ...missing], assessment: view.fingerprint,
       dispatched: false, workspaceRestored: false };
   });
+}
+
+export async function recordRecovery(k: Knowledge, log: Observations, id: string, point: string, approve: Approve) {
+  const service = k.missions;
+  const plan = recover(k, log, id, point);
+  const expected = digest(plan);
+  await approve("rebuild", { ...plan, scope: service.scope, revokeAutomatic: true });
+  const revision = randomUUID();
+  const receipt = service.change(plan, revision, ["rebuild", point, expected], m => {
+    const current = recover(k, log, id, point);
+    if (digest(current) !== expected) throw Error("STALE_APPROVAL");
+    (m.recoveries ??= []).push({ id: revision, parent: point, revision: current.context.intent.revision,
+      at: new Date().toISOString(), actor: service.scope.owner, context: digest(current.context),
+      assessment: current.assessment, retained: current.retained });
+    delete m.grant;
+  });
+  return { ...receipt, revision, context: plan.context, dispatched: false };
 }

@@ -1,4 +1,4 @@
-import { timeline, invalidate, recover } from "../application/recovery.js";
+import { timeline, invalidate, recover, recordRecovery } from "../application/recovery.js";
 import { Controller } from "../application/controller.js";
 import { propose } from "../application/continuation.js";
 import { claudeTurnHost } from "../hosts/continuation.js";
@@ -45,6 +45,9 @@ export async function missionCommand(args: string[]) {
     if (operation === "attempts" && args.length === 2) return turns.history(id);
     if (operation === "checkpoints" && args.length === 2) return timeline(knowledge, local.observations, id);
     if (operation === "recover" && args.length <= 3) return recover(knowledge, local.observations, id, expected);
+    if (operation === "rebuild" && expected && args.length === 3) {
+      return await recordRecovery(knowledge, local.observations, id, expected, approve);
+    }
     if (operation === "invalidate" && args.length === 4) {
       return await invalidate(knowledge, id, Number(expected), z.uuid().parse(detail), approve);
     }

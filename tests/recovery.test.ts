@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { fixture } from "./turn-fixture.js";
 import { writeFileSync, readFileSync } from "node:fs";
 import { Verification } from "../src/application/verification.js";
-import { invalidate, recover } from "../src/application/recovery.js";
+import { invalidate, recover, recordRecovery, timeline } from "../src/application/recovery.js";
 import { Controller } from "../src/application/controller.js";
 
 const ok = async () => {};
@@ -55,5 +55,20 @@ it("S9.4 distinguishes correction from missing dependencies", async () => {
     expect(recover(k, observations, f.id)).toMatchObject({ action: "restore-dependency",
       reason: expect.stringContaining(check.id) });
     expect(() => recover(k, observations, f.id, "absent")).toThrow("UNKNOWN_POINT");
+  } finally { f.close(); }
+});
+
+it("links an approved context revision and rejects artifact changes during approval", async () => {
+  const f = await fixture();
+  try {
+    const { knowledge: k, observations: log } = f.local;
+    const point = f.v.inspect(f.id).evidence[0]!.id;
+    await expect(recordRecovery(k, log, f.id, point, async () => {
+      writeFileSync(f.dir + "/internal.test.ts", "another");
+    })).rejects.toThrow("STALE");
+    await recordRecovery(k, log, f.id, point, ok);
+    const last = timeline(k, log, f.id).at(-1);
+    expect(last).toMatchObject({ kind: "recovery", parent: point, context: expect.any(String) });
+    expect(f.m.read(f.id).recoveries).toHaveLength(1);
   } finally { f.close(); }
 });

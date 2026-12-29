@@ -19,6 +19,7 @@ Usage:
   tk mission attempts <id>
   tk mission checkpoints <id>
   tk mission recover <id> [checkpoint]
+  tk mission rebuild <id> <checkpoint>
   tk mission invalidate <id> <assumption-index> <negative-evidence-id>
   tk mission restart <id> native|new
   tk mission reconcile <id> <operation> <session> finished|failed|cancelled <inspection-ref>
