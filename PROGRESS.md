@@ -529,3 +529,44 @@ A terminal harness applied the owner's approvals for the mandate, individual tur
 - Final `mission check` artifact prefixes were interactive `66e7d3190736`, archive `4b96cc64e6e7` and pack-guard `c5fa4109aa06`. Reopened verified receipt `4cc28160-97ee-499d-a538-10071c685c2c`. Only the packaging checks needed fresh results. The receipt covers these checks, with installation and host evidence recorded separately.
 
 The inventory verifies names. A matching path can contain stale or sensitive data. Bare npm pack can still collect matching untracked JavaScript or SQL files that the installation check rejects. No public artifact review, performance comparison, plugin generation or publication was performed.
+
+## P1-C — Paired packaging baseline
+
+### Method
+
+Replayed two bounded decisions from [P1-B](#p1-b--packaging-handoff) at its starting revision `4535228`. [The fixed inputs](benchmarks/packaging-task.ts) reconstruct the broad npm entries and representative path lists. One task selects referenced documents while excluding internal records. The other preserves runtime files, migrations and expiry templates while excluding local data. Fixtures use inert contents and decoys. This measures a packaging decision under fresh sessions. It does not reproduce the whole development handoff.
+
+The [runner at 66e7aed](https://github.com/Y4NN777/tak/commit/66e7aed) used Linux x64, Node 24.21.0, npm 11.19.0 and one sequential pass. Each host saw the same tasks with independent sessions. Compared a direct plaintext brief without Tak context against a fresh confirmed Tak mission rendered as JSON, Markdown or TOON. Forced renderings are experiments outside production selection. Markdown embeds formatted JSON. All arms use the same native transport and receipt parser, 16 KiB prompt limit, 90 s host deadline, one tool-free turn and no retry. Claude used direct → JSON → Markdown → TOON for documents and the reverse for runtime. Codex used the opposite order.
+
+Each prompt had to preserve the goal, private scope, exclusion policy, base revision, path inventory and output contract. The Tak renderers also round-trip the canonical data. Each answer had to parse as the strict object, retain the revision and private flag, and select exactly the required paths without duplicates. Only validated literals reached a temporary manifest. The checker ran `npm pack --ignore-scripts --json` with a 20 s deadline and compared its inventory to the expected paths plus package.json. No response was executed as code. A bad answer fails, a missing receipt or failed verifier is incomplete.
+
+Times include local preparation (including Tak store startup, confirmation, capture, rendering and cleanup), native CLI execution, verification and temporary directory overhead. Host counts include system context. Claude input includes uncached tokens plus cache reads and writes. Codex input includes cache hits already. Output is the reported total. No separate Tak model calls, tokens or inference cost. USD is Claude's reported estimate, not a bill. Codex cost and independent confirmation of the serving model are blocked by absent receipt fields. Cross-host token counts are not interchangeable.
+
+### Observations on 2026-12-29
+
+[All 16 measurements](benchmarks/results/p1c.jsonl) and [offline replay](README.md#reproduce-the-packaging-comparison). Totals below cover two tasks per row. Claude Code 2.1.358 via aclaude reported claude-sonnet-5-6. Codex CLI 0.177.4 was explicitly configured for gpt-6.3-astra. All 16 payloads retained mandatory content and all 16 answers passed the revision, privacy, exact selection and npm checks. No failures, abandoned or incomplete runs.
+
+| Host | Brief | Input | Output | Tokens | Prep s | Host s | Total s | USD |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Claude | native | 6150 | 456 | 6606 | 0.001 | 10.793 | 15.357 | 0.0181150 |
+| Claude | json | 7077 | 618 | 7695 | 2.215 | 9.295 | 14.086 | 0.0174682 |
+| Claude | markdown | 7326 | 732 | 8058 | 1.493 | 9.055 | 13.127 | 0.0196042 |
+| Claude | toon | 7055 | 680 | 7735 | 1.696 | 9.604 | 13.004 | 0.0180002 |
+| Codex | native | 30210 | 209 | 30419 | <0.001 | 23.686 | 27.017 | blocked |
+| Codex | json | 30838 | 210 | 31048 | 9.592 | 21.178 | 33.430 | blocked |
+| Codex | markdown | 31078 | 183 | 31261 | 8.260 | 19.826 | 32.788 | blocked |
+| Codex | toon | 30898 | 219 | 31117 | 5.668 | 20.446 | 29.715 | blocked |
+
+The direct brief used the fewest total tokens on both hosts. Among the Tak renderings, JSON used the fewest total tokens on both. TOON had 22 fewer **input** tokens than JSON on Claude but needed 62 more **output** tokens. Claude’s direct runs had fewer cached input tokens than its assisted runs, so token and cost rankings differ. All eight Claude turns cost an estimated USD 0.0731876.
+
+The Tak runs took less elapsed time on Claude and more on Codex in this sample. Codex runtime preparation alone took 8.772 s for JSON, 7.572 s for Markdown and 5.071 s for TOON. These observations include creating and discarding a fresh store for each assisted run. Timings do not isolate serialization or steady-state reuse. Keep the outliers. Profile local startup and storage separately before changing the default.
+
+One owner authorization covered the development mandate and live batch. The harness supplied one brief per run and applied fixture confirmations programmatically. No individual turn required another operator decision. There were zero steering messages, clarification exchanges, retries or manual corrections in the arms by design. This cannot estimate the developer effort of writing a brief, configuring Tak or handling real interruptions. Local development checks and the batch authorization are outside the timed arms.
+
+One sample per task, host and representation. Fresh mission IDs, CLI startup, cache state, provider routing and concurrent local development can affect counts and elapsed time. No isolated tokenizer measurement of the user prompt, statistical ranking, default format change or savings claim follows from these results.
+
+### Verification and review
+
+Started with failing tests for task pairing, runner telemetry, result aggregation and the missing run ledger. Adversarial checks reproduced acceptance of a negative outcome without dispatch. Commit eceef5e rejects unchecked verdicts, impossible timings and changing model provenance. Tests also cover omitted or duplicated runs, missing measurements, invalid receipts and incorrect or extra manifest fields. The ledger supports recalculating totals, not regrading unretained model responses.
+
+Installed Tak tracked this development mission. Reopened the verified receipt `be7ec9ea-7c0e-4fa2-98a9-a7022d6d45eb` at 677cf9f. Scoped artifact prefixes for packaging-task, packaging-run and packaging-report were `fcb7f09e0b10`, `d796e6c45211` and `62f0342b1173` respectively. `TMPDIR=/dev/shm taskset -c 0-1 npm run quality` passed locally with 245 tests in 55 files, type checking, build and installed package smoke. No live host requests run in CI.

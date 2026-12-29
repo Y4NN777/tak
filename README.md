@@ -316,6 +316,16 @@ The package smoke test requires a Git checkout and `tar`. Stage new source files
 
 Run `npm run benchmark:ipc` to measure sequential local `hosts.list` socket latency, throughput, event-loop delay, process CPU and RSS. The benchmark uses the actual host-discovery path and does not make live model requests.
 
+### Reproduce the packaging comparison
+
+To reproduce the [paired packaging measurements](PROGRESS.md#p1-c--paired-packaging-baseline), install dependencies and run `npm run build` in a source checkout. Recalculate the recorded totals offline with the first command. The last command sends 16 potentially billable requests to Claude Code and Codex. Run it only after explicit approval for the fixed packaging inputs, using a new output file outside the checkout.
+
+```sh
+node dist/benchmarks/packaging-report.js < benchmarks/results/p1c.jsonl
+# Optional live replay with authorized host executables
+TAK_CLAUDE_BIN=aclaude TAK_CODEX_BIN=codex node dist/benchmarks/packaging-run.js --live-16 > ../paired-local.jsonl
+```
+
 ## Documentation
 
 1. [Problem](docs/PROBLEM.md) — users, problems, goals and success criteria.
