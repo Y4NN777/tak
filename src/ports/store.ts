@@ -15,6 +15,7 @@ export interface Receipt {
 export interface Store {
   sources(mission: string): Source[];
   decisions(scope: Boundary, mission: string): Decision[];
+  forget(mission: string, source: string, revision: number): void;
   addSource(source: Source): void;
   putDecision(decision: Decision): void;
   load(scope: Boundary, id: string): unknown;

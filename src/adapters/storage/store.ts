@@ -32,6 +32,25 @@ export class SqliteStore implements Store {
     return rows.map(s => ({ ...s, restricted: Boolean(s.restricted) }));
   }
 
+  forget(mission: string, source: string, revision: number) {
+    if (!this.db.inTransaction) throw Error("TRANSACTION_REQUIRED");
+    const row = this.db.prepare("SELECT revision FROM sources WHERE mission=? AND id=?")
+      .get(mission, source) as { revision: number } | undefined;
+    if (!row) throw Error("UNAUTHORIZED");
+    const result = this.db.prepare(`
+      UPDATE sources SET content=NULL, revision=revision+1
+      WHERE id=? AND revision=? AND content IS NOT NULL
+    `).run(source, revision);
+    if (!result.changes) throw Error("STALE_REVISION");
+    this.db.prepare(`
+      WITH RECURSIVE derived(id) AS (
+        SELECT id FROM decisions WHERE source=?
+        UNION SELECT d.id FROM decisions d JOIN derived ON d.supersedes=derived.id
+      )
+      DELETE FROM decisions WHERE id IN (SELECT id FROM derived)
+    `).run(source);
+  }
+
   addSource(s: Source) {
     this.db.prepare("INSERT INTO sources(id,mission,origin,content,restricted) VALUES(?,?,?,?,?)")
       .run(s.id, s.mission, s.origin, s.restricted ? "[restricted]" : s.content, Number(s.restricted));

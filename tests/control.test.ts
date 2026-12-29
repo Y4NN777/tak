@@ -53,3 +53,23 @@ it("I4/S3.3 excludes restricted input from views, inference and recipient payloa
   expect(() => k.capture(a, input, { key: "test", value: input.content, scope: "mission" })).toThrow("UNAUTHORIZED");
   await expect(new Discovery(k).run(a)).rejects.toThrow("UNAUTHORIZED");
 });
+
+it("I4 removes source and dependent material even after cancellation without cross-scope deletion", () => {
+  const { k, control, db, active, missions } = setup();
+  const text = "source-to-forget";
+  const candidate = k.capture(active, { origin: "prompt", content: text },
+    { key: "note", value: text, scope: "project" });
+  const saved = k.decide(candidate, candidate.digest!, "project");
+  const elsewhere = missions.prepare("another task");
+  expect(JSON.stringify(k.view(elsewhere.id))).toContain(text);
+  expect(() => control.forget(elsewhere.id, candidate.source!, 1)).toThrow("UNAUTHORIZED");
+  control.transition(saved, "cancel");
+  const removed = control.forget(saved.id, candidate.source!, 1, "delete-1");
+  expect(control.forget(saved.id, candidate.source!, 1, "delete-1")).toEqual(removed);
+  expect(JSON.stringify(k.view(saved.id))).not.toContain(text);
+  expect(JSON.stringify(k.view(elsewhere.id))).not.toContain(text);
+  expect(db.prepare("SELECT content,revision FROM sources WHERE id=?").get(candidate.source))
+    .toEqual({ content: null, revision: 2 });
+  expect(db.prepare("SELECT COUNT(*) AS n FROM decisions").get()).toEqual({ n: 0 });
+  expect(() => control.forget(saved.id, candidate.source!, 1)).toThrow("STALE");
+});

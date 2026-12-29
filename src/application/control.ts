@@ -20,6 +20,17 @@ export class Control {
     });
   }
 
+  forget(id: string, source: string, revision: number, request: string = randomUUID()) {
+    const m = this.knowledge.missions;
+    return m.store.write(m.scope, request, ["forget", id, source, revision], () => {
+      const mission = m.read(id);
+      m.store.forget(id, source, revision);
+      mission.head++;
+      m.store.save(m.scope, id, mission);
+      return { id, head: mission.head };
+    });
+  }
+
   payload(id: string, recipient: "local" | "external") {
     if (recipient !== "local") {
       this.knowledge.missions.read(id);
