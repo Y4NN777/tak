@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import {it,expect} from "vitest";
-import { schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
+import { settlement, schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
 
 it("counterbalances three arms and both host directions with one immutable acceptance plan",()=>{
   expect(schedule.map(s=>s.arm)).toEqual(["native","frozen","optimized","optimized","frozen","native"]);
@@ -42,4 +42,9 @@ it("reproduces the paired outcomes including both failed deliveries",()=>{
   const diagnostic=readFileSync("benchmarks/results/p1d-diagnostic.jsonl","utf8").trim().split("\n").map(line=>JSON.parse(line));
   expect(diagnostic.filter(r=>r.live)).toHaveLength(4);
   expect(verifyRun(diagnostic)).toBe(false);
+});
+
+it("unblocks the next batch only after the installed effect matches",()=>{
+  expect(()=>settlement(["other"],["migration"])).toThrow();
+  expect(settlement(["migration"],["migration"])).toContain("Inspection complete");
 });

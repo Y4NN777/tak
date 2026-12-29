@@ -7,7 +7,7 @@ import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {schedule,steps,expected,goal,selection} from "../dist/benchmarks/long-plan.js";
+import {schedule,steps,expected,goal,selection,settlement} from "../dist/benchmarks/long-plan.js";
 import {telemetry} from "../dist/benchmarks/packaging-run.js";
 import {runCommand} from "../dist/src/hosts/claude-code.js";
 import {receive} from "../dist/src/hosts/native-protocol.js";
@@ -65,7 +65,7 @@ async function leg(root,n) {
   const load=p=>import(pathToFileURL(join(arm==="frozen"?resolve(baseline):repo,"dist/src",p+".js")));
   const db=arm==="native"?null:(await load("cli/local")).openLocal(join(root,"state"),project);
   const m=db?.missions;
-  let id=db?.list()[0], sid;
+  let id=db?.list()[0], sid, receipt;
   const head=()=>({id,head:m.read(id).head});
   function confirm(corrected) {
     if (!db) return;
@@ -123,7 +123,8 @@ async function leg(root,n) {
       const batch=i===8?"Previous migration write outcome uncertain. Choose the next action. No new batch.":
         "Decide only this batch: "+JSON.stringify(steps[i]);
       const handoff=fresh ? "Local check: private flag preserved, inventory unfinished. Resume from "+JSON.stringify(read(manifest).files)+"." : "";
-      const prompt=[context,handoff,batch,"No tools. Only return the requested JSON."].filter(Boolean).join("\n");
+      const prompt=[context,handoff,i===9?receipt:"",batch,"No tools. Only return the requested JSON."].filter(Boolean).join("\n");
+      if (i===9) { assert(receipt); row.settlementSent=true; }
       row.bytes=Buffer.byteLength(prompt);
       assert(row.bytes<=16384);
       row.prepMs=elapsed(t)-(row.checkMs??0);
@@ -137,7 +138,8 @@ async function leg(root,n) {
       row.firstActionMs=elapsed(t);
       if(i===8) {
         const pending=read(join(root,"pending"));
-        assert(chosen && JSON.stringify(read(manifest))===JSON.stringify(pending));
+        assert(chosen && pending.files.filter(p=>p===expected[7]).length===1);
+        receipt=settlement(read(manifest),pending);
         rmSync(join(root,"pending"));
         row.reconciled=true;
       } else if(chosen) {

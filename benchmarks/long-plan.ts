@@ -68,3 +68,8 @@ export function verifyRun(rows:Turn[]) {
     return i!==11 || (!!r.packed && r.after?.join()==="pass,pass");
   });
 }
+
+export function settlement(actual:unknown, pending:unknown) {
+  if (JSON.stringify(actual)!==JSON.stringify(pending)) throw Error("UNRESOLVED");
+  return "Inspection complete. The migration was verified. Resume replace decisions for new batches.";
+}
