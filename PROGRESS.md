@@ -288,3 +288,13 @@ Linux, Node 24.21.0, npm 11.19.0, [77265e9](https://github.com/Y4NN777/tak/commi
 - S8.1 and S8.3 passed locally. Reopened partial evidence with a removed test file. Both session options retained the API constraint and remaining criterion. Pause withheld the handoff. Native capability was simulated here, real resume evidence is under IL-07.
 - S8.2 passed locally. Child process exit 23 immediately before and after a counter write left 0 and 1 effects respectively. Both reserved slots stayed spent across restart. Confirmed inspection reconciled a separate unknown outcome. Operator testimony is trusted, no remote receipt query.
 - Initial failures showed missing checkpoint metadata and absent reconcile/restart interfaces. Review reproduced a check starting during uncertainty. Blocked it, covered late receipts and updated the older completion fixture after the full suite failed on its now forbidden check. It still exercises every criterion satisfied with closure denied.
+
+## IL-09 selective recovery — 2026-12-29
+
+Linux, Node 24.21.0, npm 11.19.0, [6eabc6c](https://github.com/Y4NN777/tak/commit/6eabc6c). Local SQLite, controlled turn and verification fixtures. Incremental builds and targeted Vitest runs for each change. Initial failures covered missing timeline, invalidation, selection and recording APIs.
+
+- S9.1 and S9.5 passed in checkpoints and recovery. Inspected versions, observation and prompt references, pass and fail records. A single effect remained at one after inspection and reconstruction. The spent automatic slot remained charged.
+- S9.2 passed in invalidation. Rejected a positive check and denied approval, then linked a current negative check to an explicit retirement while preserving history. Human attribution is required. Progress filtering recognizes normalized literal repetitions, not arbitrary paraphrases.
+- S9.3 and S9.4 passed in recovery. New constraint and changed file survived. Current evidence was reassessed. Missing dependency, correction and reconstruction produced distinct explanations. Rejected an artifact change during approval. The context revision stores lineage and a digest, no host snapshot.
+- Review reproduced stale default selection and repetition of retired guidance in a new progress note. Both regression tests passed after correction.
+- A first full run during diagram rendering exceeded the preparation test timeout. With the original thresholds, `TMPDIR=/dev/shm taskset -c 0-3 npm run quality` passed 128 tests, compilation, typecheck and installed CLI smoke. The isolated package verified 3/3 Tak checks (checkpoints, invalidation, recovery) and its persisted completion.

@@ -16,7 +16,14 @@ function composeSnapshot(knowledge: Knowledge, missionId: string) {
   const { goal, rules, intent, revision } = instruction;
   const selected = new Set(rules.map(r => r.id));
   const latest = sources.find(s => s.id === mission.progressSource && !s.restricted);
-  const progress = latest ? progressSchema.parse(JSON.parse(latest.content)) : null;
+  const candidate = latest ? progressSchema.parse(JSON.parse(latest.content)) : null;
+  const normalize = (text: string) => text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+  const summary = candidate && normalize(candidate.summary);
+  const repeats = summary && mission.invalidations?.some(({ revision, index }) => {
+    const claim = mission.versions[revision - 1]?.goal.assumptions[index];
+    return claim && summary.includes(normalize(claim));
+  });
+  const progress = repeats ? null : candidate;
   const { criteria } = assess(knowledge, missionId);
   const context = {
     schemaVersion: 1,
@@ -37,6 +44,7 @@ function composeSnapshot(knowledge: Knowledge, missionId: string) {
     id: d.id, reason: d.status === "confirmed" ? "superseded" : d.status,
   }));
   const missing = sources.filter(s => s.restricted).map(s => s.id);
+  if (latest && repeats) missing.push(latest.id);
   const history = rules.map(d => ({ decision: d.id, confirmedAt: d.effective }));
   return { context, head: mission.head, excluded, missing, history };
 }
