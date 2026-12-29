@@ -41,7 +41,10 @@ type Imported = Awaited<ReturnType<typeof normalize>>;
 type Native = Omit<Extract<Imported, { kind: "claude-result" }>, "kind" | "producerId"> & {
   kind: "native-result"; producerId: "claude" | "codex";
 };
-type Interactive = Omit<Native, "kind" | "error" | "responseDigest"> & { kind:"interactive-prompt" | "interactive-stop" };
+type Interactive = Omit<Native, "kind" | "error" | "responseDigest"> & {
+  kind:"interactive-prompt" | "interactive-stop";
+  delivery?: {mode:"full"|"reference";reason:string;changed:number;omitted:number};
+};
 export type Observation = (Imported | Native | Interactive) & {
   id: string; mission: string; receivedAt: string; intentId: string; ruleSet: string;
 };
