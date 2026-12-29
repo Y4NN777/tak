@@ -719,3 +719,11 @@ The focused tests failed first on the unsupported targets. Review checked explic
 ## 2026-12-29 — Interactive mission walkthrough
 
 Selected the five-stop mission diagram from five HTML proposals. The initial copy omitted resuming the paused mission. A Chromium assertion caught this before revision. The final copy makes resumption and the operator edit explicit. With Playwright, checked all five steps, restart, keyboard selection and horizontal fit at 320, 390, 768, 941, 1024 and 1440 px. No external assets, model calls or CLI access from the example. Source for Pages is site/index.html only.
+
+## 2026-12-29 — PKG-06 upgrade and removal
+
+On Linux x64, built and installed the scoped packages from 8a0cffa. Ran `node scripts/verify-upgrade.mjs OLD_PACKAGE_DIR NEW_PACKAGE_DIR` with the retained IL-10 schema-7 installation and the installed schema-8 core. The rehearsal uses disposable stores, synthetic checks and an interrupted host double. An injected failure during migration rolled back the new table and ledger entry. Reopening with the old installation preserved both snapshots. Retry retained the active decision, pending candidate, evidence, attempts, heads and IDs. The unknown attempt still required reconciliation. Explicit I4 deletion removed the active decision after restart without changing the other mission. Initial synthetic stops without matching rule or check state were rejected before the fixture was corrected.
+
+Installed both native plugins into temporary profiles with spaces, removed both in each order with the real Claude Code and Codex plugin and marketplace commands, and verified the surviving installation, unrelated settings and unchanged database SHA-256 after each removal. No model calls. Both generated SessionStart commands registered synthetic sessions with the installed core. The pre-guard CLI and mismatched version arguments refused the events before creating TAK_HOME. Existing unversioned hooks need replacement.
+
+Red tests reproduced acceptance of unknown or renamed migrations, attempted writes on a history gap, missing plugin guards and initialization with no migration files. Review added the unrelated database case. Tak verified control, database, interruption and plugin tests. Older binaries cannot retroactively enforce the new schema checks. Keep the closed original store until the upgrade trial succeeds.
