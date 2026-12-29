@@ -55,3 +55,19 @@ it("locks the local draft to reviewed bytes and makes withdrawal terminal",()=>{
     expect(()=>call("prepare",dir,sha)).toThrow();
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+it("refuses a promotion that drops a main-only commit",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"promotion "));
+  const git=(...args:string[])=>execFileSync("git",args,{cwd:dir,encoding:"utf8"}).trim();
+  try {
+    git("init","-q");
+    const commit=()=>git("-c","user.name=Test","-c","user.email=test@example.org","commit","--allow-empty","-qm","fixture");
+    commit();
+    const old=git("rev-parse","HEAD");
+    commit();
+    git("update-ref","refs/remotes/origin/main","HEAD");
+    git("switch","--detach","-q",old);
+    expect(()=>execFileSync("bash",[process.cwd()+"/scripts/rehearse.sh"],{cwd:dir,stdio:"pipe"}))
+      .toThrow(/Reconcile main/);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
