@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 const name = "@they4nn777/tak";
-const version = "0.2.0-alpha.1";
+export const version = "0.2.0-alpha.1";
 // Local qualification targets. Native client installation is tested separately.
 const hosts = {claude:"2.1.358",codex:"0.180.0"};
 

@@ -51,3 +51,31 @@ it("rolls back the whole pending batch and reuses the last valid schema",()=>{
     expect(applyMigrations(db,dir)).toEqual([2,3]);
   } finally {db.close();}
 });
+
+it.each(["future","gap","renamed"])("refuses %s migration history before any write", kind => {
+  const dir = mkdtempSync(join(tmpdir(),"tak old core "));
+  temporaryDirectories.push(dir);
+  const db = openDatabase();
+  try {
+    for (const n of [1,2]) writeFileSync(join(dir,`00${n}_step.sql`),`CREATE TABLE item${n}(id INTEGER)`);
+    applyMigrations(db,dir);
+    if (kind === "future") db.exec("UPDATE schema_migrations SET version=3 WHERE version=2");
+    if (kind === "gap") db.exec("DELETE FROM schema_migrations WHERE version=1");
+    if (kind === "renamed") db.exec("UPDATE schema_migrations SET name='unknown' WHERE version=1");
+    db.pragma("query_only=ON");
+    expect(()=>applyMigrations(db,dir)).toThrow("INCOMPATIBLE_SCHEMA");
+  } finally { db.close(); }
+});
+
+it("does not initialize an unrelated store or an empty migration bundle",()=>{
+  const dir = mkdtempSync(join(tmpdir(),"tak incomplete "));
+  temporaryDirectories.push(dir);
+  const db = openDatabase();
+  try {
+    expect(()=>applyMigrations(db,dir)).toThrow("INCOMPATIBLE_SCHEMA");
+    writeFileSync(join(dir,"001_first.sql"),"CREATE TABLE item(id INTEGER)");
+    db.exec("CREATE TABLE unrelated(id INTEGER)");
+    expect(()=>applyMigrations(db,dir)).toThrow("INCOMPATIBLE_SCHEMA");
+    expect(db.prepare("SELECT name FROM sqlite_master").pluck().all()).toEqual(["unrelated"]);
+  } finally { db.close(); }
+});

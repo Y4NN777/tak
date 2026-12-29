@@ -179,6 +179,17 @@ Start Codex in your project. Open `/hooks` and inspect the four commands before 
 
 **Manual workflow for either package.** Select `$tak:inspect` and review status in your own terminal. Use `$tak:continue` with the part of `"$TAK_CLI" mission restart ID new` you approve for sharing. Use `$tak:verify` to review missing checks against `"$TAK_CLI" mission evidence ID`. Only the operator can authorize a check or make a human judgment.
 
+## Upgrade or remove Tak
+
+1. Stop all writers and close attached sessions. Keep your old installation. With the store closed, make a private copy of the entire TAK_HOME directory, including any SQLite sidecars. Use a separate, empty prefix for the new CLI and keep the same project path.
+2. Run the new CLI's `doctor` against a disposable copy of the store first. Opening a store can migrate it. Compare `mission list`, `mission inspect ID`, `mission attempts ID` and `mission evidence ID` with the original. Resolve unknown effects before continuing. Repeat on the original only after the trial succeeds.
+3. If migration fails, stop. The pending SQL batch rolls back. Verify the old store with the old binary before resuming. Never edit the migration ledger or point an older binary at a successfully upgraded store. To restore a backup, keep the failed directory separately and review any later changes first.
+4. Rebuild the matching plugins and replace the old installations using their individual instructions above. Set TAK_CLI to the new absolute path, restart and review hooks again. An incompatible plugin command may fail before session discovery. Use manual mode until the pair matches. Reattach explicitly.
+
+Removing one plugin leaves the other client, the CLI and shared missions in place. If you installed project hooks separately, remove only the matching Tak commands from that project. Keep unrelated entries. Remove the CLI only after all consumers have stopped using it.
+
+For explicit source deletion, follow the [local mission controls](#try-a-local-mission). Uninstalling never requests that action.
+
 ## Connect an interactive session
 
 Use a trusted project and a private `TAK_HOME` outside it. Run the host and Tak as the same user, from the same project root, with the same state directory. Review the generated commands. They run with your local permissions and refer to the current Node and installed Tak paths. Regenerate them if either moves.
