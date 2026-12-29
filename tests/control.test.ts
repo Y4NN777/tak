@@ -40,3 +40,16 @@ it("I2/I3 persists controls, preserves records and suppresses assistance", async
   expect(() => control.transition(cancelled, "resume")).toThrow("CANCELLED");
   expect(() => missions.propose(cancelled, {})).toThrow("CANCELLED");
 });
+
+it("I4/S3.3 excludes restricted input from views, inference and recipient payloads", async () => {
+  const { k, control, active } = setup();
+  const input = { origin: "prompt", content: "SYNTHETIC_SECRET", restricted: true };
+  const a = k.capture(active, input);
+  const snapshot = k.view(a.id);
+  expect(JSON.stringify(snapshot)).not.toContain(input.content);
+  expect(snapshot.sources[0]?.restricted).toBe(true);
+  expect(control.payload(a.id, "local").missing).toContain(a.source);
+  expect(control.payload(a.id, "external")).toMatchObject({ instruction: null, reason: "TRANSMISSION_DISABLED" });
+  expect(() => k.capture(a, input, { key: "test", value: input.content, scope: "mission" })).toThrow("UNAUTHORIZED");
+  await expect(new Discovery(k).run(a)).rejects.toThrow("UNAUTHORIZED");
+});

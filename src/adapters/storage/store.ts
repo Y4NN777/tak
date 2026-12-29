@@ -34,7 +34,7 @@ export class SqliteStore implements Store {
 
   addSource(s: Source) {
     this.db.prepare("INSERT INTO sources(id,mission,origin,content,restricted) VALUES(?,?,?,?,?)")
-      .run(s.id, s.mission, s.origin, s.content, Number(s.restricted));
+      .run(s.id, s.mission, s.origin, s.restricted ? "[restricted]" : s.content, Number(s.restricted));
   }
 
   decisions({ owner, project }: Boundary, mission: string): Decision[] {

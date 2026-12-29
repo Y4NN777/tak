@@ -20,6 +20,16 @@ export class Control {
     });
   }
 
+  payload(id: string, recipient: "local" | "external") {
+    if (recipient !== "local") {
+      this.knowledge.missions.read(id);
+      return { instruction: null, missing: [], reason: "TRANSMISSION_DISABLED" };
+    }
+    const { instruction, sources } = this.knowledge.view(id);
+    const missing = sources.filter(s => s.restricted).map(s => s.id);
+    return { instruction, missing, reason: missing.length ? "RESTRICTED_SOURCES" : null };
+  }
+
   status(id: string) {
     const { mission: m, conflicts } = this.knowledge.view(id);
     const state = m.cancelled ? "cancelled" : m.disabled ? "disabled" : m.paused ? "paused"
