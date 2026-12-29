@@ -108,3 +108,20 @@ it("uses one snapshot when another writer revokes a rule mid-inspection", () => 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("keeps named exceptions in the complete mandate and detects conflicts only where subjects overlap", () => {
+  const m = new Missions(new SqliteStore(setup()), "alice", "tak");
+  const k = new Knowledge(m);
+  const draft = m.propose(m.prepare("fix"), { result: "fix", criteria: [{ condition: "ok", method: "test" }] });
+  const base = k.capture(m.confirm(draft, draft.digest!), prompt, keep);
+  let ref = k.decide(base, base.digest!, "project");
+  for (const subject of ["parse", "login"]) {
+    const item = k.capture(ref, prompt, { ...keep, subject, value: subject, supersedes: base.decision });
+    ref = k.decide(item, item.digest!, "project");
+  }
+  expect(k.view(ref.id).instruction?.rules.map(d => d.rule.subject)).toEqual(["*", "parse", "login"]);
+  const conflict = k.capture(ref, prompt, { ...keep, subject: "parse", value: "reject" });
+  k.decide(conflict, conflict.digest!, "project");
+  expect(k.view(ref.id).instruction).toBeNull();
+  expect(k.view(ref.id, "login").instruction?.rules).toHaveLength(1);
+});

@@ -42,15 +42,30 @@ export function validateException(rule: Rule, decisions: Decision[]) {
 }
 
 export function resolve(decisions: Decision[], subject: string, corrections: Set<string>) {
-  const applicable = decisions.filter(d => d.rule.subject === "*" || d.rule.subject === subject);
-  const hidden = new Set(applicable.filter(d => d.status === "confirmed").map(d => d.rule.supersedes));
-  const visible = applicable.filter(d => !hidden.has(d.id) && ["confirmed", "candidate"].includes(d.status));
+  const applicable = decisions.filter(d => subject === "*" || d.rule.subject === "*" || d.rule.subject === subject);
+  // A named exception hides its parent only for that subject. A full
+  // inspection needs both the general rule and its exceptions.
+  const hidden = new Map<string, Set<string>>();
+  for (const { status, rule } of applicable) {
+    if (status !== "confirmed" || !rule.supersedes) continue;
+    const subjects = hidden.get(rule.supersedes) ?? new Set<string>();
+    subjects.add(rule.subject);
+    hidden.set(rule.supersedes, subjects);
+  }
+  const excluded = (id: string, name: string) =>
+    hidden.get(id)?.has("*") || hidden.get(id)?.has(name);
+  const visible = applicable.filter(d =>
+    !excluded(d.id, subject === "*" ? d.rule.subject : subject) &&
+    (d.status === "confirmed" || d.status === "candidate"));
   const rules = visible.filter(d => d.status === "confirmed");
   const relations = [];
   const conflicts = [];
   for (const [index, a] of visible.entries()) {
     for (const b of visible.slice(index + 1)) {
       if (a.rule.key !== b.rule.key || a.rule.kind !== b.rule.kind) continue;
+      const overlap = a.rule.subject === "*" ? b.rule.subject : a.rule.subject;
+      if (b.rule.subject !== "*" && b.rule.subject !== overlap) continue;
+      if (excluded(a.id, overlap) || excluded(b.id, overlap)) continue;
       const pair = { left: a.id, right: b.id, sources: [a.source, b.source] };
       if (a.rule.value === b.rule.value) {
         relations.push({ ...pair, kind: "duplicate" });
