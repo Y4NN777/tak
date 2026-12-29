@@ -91,3 +91,7 @@ export function restoreStatus(previous:Map<string,string>, packet:{
 export function usageRows<T extends {agent:string;turn:number}>(rows:readonly T[]) {
   return rows.filter((r,i)=>r.agent==="claude" || r.turn%4===0 || i===rows.length-1);
 }
+
+export function retryAllowed(turn:number, used:number[]) {
+  return used.length<2 && !used.some(t=>Math.ceil(t/4)===Math.ceil(turn/4));
+}

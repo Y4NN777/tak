@@ -7,15 +7,16 @@ import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {schedule,steps,expected,goal,selection,settlement,restoreStatus} from "../dist/benchmarks/long-plan.js";
+import {schedule,steps,expected,goal,selection,settlement,restoreStatus,retryAllowed} from "../dist/benchmarks/long-plan.js";
 import {telemetry} from "../dist/benchmarks/packaging-run.js";
 import {runCommand} from "../dist/src/hosts/claude-code.js";
 import {receive} from "../dist/src/hosts/native-protocol.js";
 import {runVitest} from "../dist/src/adapters/check.js";
 
 const [flag,baseline,index,folder,part] = process.argv.slice(2);
-assert(["--live","--fixture","--check"].includes(flag) && baseline && /^[0-5]$/.test(index));
-const live=flag==="--live";
+assert(["--bounded","--live","--fixture","--check"].includes(flag) && baseline && /^[0-5]$/.test(index));
+const bounded=flag==="--bounded";
+const live=bounded || flag==="--live";
 const {arm,agents}=schedule[Number(index)];
 const file=fileURLToPath(import.meta.url);
 const repo=dirname(dirname(file));
@@ -49,6 +50,7 @@ function initialize(root) {
   mkdirSync(project);
   mkdirSync(join(root,"host"));
   symlinkSync(join(repo,"node_modules"),join(project,"node_modules"));
+  save(join(root,"corrections"),[]);
   save(join(project,"package.json"),{name:"local-slice",version:"0.0.0",private:true,files:["dist/main.log"]});
   for (const path of steps.flat()) {
     mkdirSync(dirname(join(project,path)),{recursive:true});
@@ -143,7 +145,22 @@ async function leg(root,n) {
       row.hostMs=elapsed(host);
       sid=answer.session;
       Object.assign(row,answer.usage);
-      const chosen=selection(i,answer.response);
+      let chosen=selection(i,answer.response);
+      const budget=join(root,"corrections");
+      if (bounded && !chosen && retryAllowed(i+1,read(budget))) {
+        save(budget,[...read(budget),i+1]);
+        const retry="Decision rejected. No edit applied. Recheck the confirmed policy and exceptions. "+batch+" No tools. Only JSON.";
+        row.rejected={...answer.usage,hostMs:row.hostMs,bytes:row.bytes};
+        row.bytes+=Buffer.byteLength(retry);
+        const revised=await ask(agent,sid,retry,join(root,"host"),i);
+        row.hostMs=elapsed(host);
+        // Codex reports session totals. Claude reports per-response usage.
+        for (const key of ["input","output","cacheRead","cacheWrite","usd"]) {
+          const value=revised.usage[key];
+          row[key]=agent==="codex"?value:row[key]==null || value==null?null:row[key]+value;
+        }
+        chosen=selection(i,revised.response);
+      }
       row.ok=!!chosen;
       row.firstActionMs=elapsed(t);
       if(i===8) {

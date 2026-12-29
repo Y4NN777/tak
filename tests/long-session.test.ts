@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import {it,expect} from "vitest";
-import { goal, usageRows, restoreStatus, settlement, schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
+import { retryAllowed, goal, usageRows, restoreStatus, settlement, schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
 
 it("counterbalances three arms and both host directions with one immutable acceptance plan",()=>{
   expect(schedule.map(s=>s.arm)).toEqual(["native","frozen","optimized","optimized","frozen","native"]);
@@ -82,4 +82,11 @@ it("states an unambiguous manifest policy before and after the correction",()=>{
     expect(policy).toContain(corrected?"exclude ALL source maps":"only .js.map files");
     expect(policy).not.toContain("api.test.ts.in");
   }
+});
+
+it("limits rejected decisions to one correction per session and two per run",()=>{
+  expect(retryAllowed(6,[])).toBe(true);
+  expect(retryAllowed(6,[5])).toBe(false);
+  expect(retryAllowed(9,[2,6])).toBe(false);
+  expect(retryAllowed(10,[2])).toBe(true);
 });
