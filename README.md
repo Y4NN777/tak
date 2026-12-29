@@ -61,6 +61,18 @@ Keep the three tarballs and `release.json` together. The index records SHA-256, 
 
 The scoped core provides `tk`. Each private adapter imports that same core and exposes `settings()` to print the corresponding hook configuration. These local packages do not install hooks or register plugins. The [plugin plan](docs/SPEC.md#packaging-and-installation) tracks client-specific installation separately. The root `npm pack` command still builds the development archive.
 
+### Rehearse a release
+
+Use a clean, trusted Linux checkout with the [build prerequisites](#build-local-release-artifacts), zip, unzip, sha256sum, Git identity and sandboxed Chrome for [diagram compilation](scripts/diagrams.sh). Fetch main, develop and tags. Inspect both sides of `git log --left-right origin/main...origin/develop` and the file changes. Resolve any main-only work through a reviewed branch first. Run `npm run rehearse` on the proposed head.
+
+The command prints a private temporary directory. It simulates a separate promotion merge and annotated tag in a clone with no remote, installs locked dependencies, runs quality and diagrams, builds the kit, verifies its checksums and installs the packaged release. Only a successful run prints the candidate digest. Keep it independently with the build log. The local draft previews the GitHub payload. Nothing is uploaded.
+
+1. Review the merge parents, tag, changes, release notes, archive inventory and the [release gate](docs/SPEC.md#rel-04--release-automation). Use the exact kit for live trials under separate approval. Keep evidence private.
+2. In the rehearsal clone set `dir=../draft` and `digest` to the recorded digest. For each row of `checks.json` enter the observed status and an evidence reference. Only use `pass` for reviewed results. Run `node scripts/draft.mjs review "$dir" "$digest"`. This validates completeness and candidate identity. A reviewer must verify the referenced evidence. Missing human feedback still blocks release.
+3. To retire this local candidate run `node scripts/draft.mjs withdraw "$dir" "$digest"` and confirm review fails. Retain its records. A correction requires a new candidate and fresh evidence. If already public, stop further distribution and seek approval for a channel-specific correction.
+
+A real promotion needs a separate authorized PR into main. Repeat qualification at its actual merge SHA. Do not reuse rehearsal receipts for a different commit. Only the reviewed kit and checksum manifest with the matching draft metadata are in scope. Each public action requires [owner authorization](docs/SPEC.md#proposed-release-decisions).
+
 ### Repeat the local expiry exercise
 
 Use the installed fixture in a disposable directory. The example deliberately starts with an incorrect assumption and a failing boundary check. Only confirm this test mandate inside the exercise.
