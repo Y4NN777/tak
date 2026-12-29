@@ -31,8 +31,10 @@ export class Knowledge {
     const sources = this.missions.store.sources(id);
     const corrections = new Set(sources.filter(s => s.origin === "correction").map(s => s.id));
     const { rules, conflicts, relations } = resolve(decisions, subject, corrections);
+    const examples = new Map(sources.filter(s => s.evidence).map(s => [s.id, s.evidence]));
     const candidates = decisions.filter(d => d.status === "candidate")
-      .map(d => ({ ...d, digest: this.approval(mission, d) }));
+      .map(d => ({ ...d, ...(examples.has(d.source) && { evidence: examples.get(d.source) }),
+        digest: this.approval(mission, d) }));
     const instruction = mission.active && !mission.disabled && !mission.paused && !mission.cancelled && !conflicts.length ? {
       intent: mission.intentId, revision: mission.active.revision, goal: mission.active.goal, rules,
     } : null;

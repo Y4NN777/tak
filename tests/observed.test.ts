@@ -77,3 +77,29 @@ it("S2.1–S2.3 warns on the exact contract and preserves the mandate without cl
     expect(() => local.alignment(ref.id, "missing")).toThrow("UNKNOWN_OBSERVATION");
   } finally { close(); }
 });
+
+it("S2.4 retains correction examples across sessions without granting authority", async () => {
+  const { Discovery } = await import("../src/application/discovery.js");
+  const { local, dir, ref, close } = fixture();
+  const k = local.knowledge;
+  const other = openLocal(dir, "unrelated");
+  const same = openLocal(dir, "project");
+  try {
+    const evidence = { example: "Keep parse(s:string)", counterexample: "Replace parse(s:string) by parse(n:number)" };
+    const correction = { origin: "correction", content: "Preserve the public API in this project", evidence };
+    expect(() => k.capture(ref, { ...correction, origin: "agent" })).toThrow();
+    const first = await new Discovery(k).run(k.capture(ref, correction));
+    const second = await new Discovery(k).run(k.capture(first, correction));
+    const view = same.knowledge.view(ref.id);
+    expect(view.rules).toEqual([]);
+    expect(view.candidates[0]).toMatchObject({ source: first.source, sourceRevision: 1,
+      evidence, rule: { scope: "project" } });
+    expect(view.relations).toContainEqual(expect.objectContaining({ kind: "duplicate", sources: [first.source, second.source] }));
+    const rejected = k.revoke(second, first.decision!);
+    expect(k.view(ref.id).rules).toEqual([]);
+    const candidate = k.view(ref.id).candidates[0]!;
+    k.decide({ ...rejected, decision: candidate.id }, candidate.digest, "project");
+    expect(same.knowledge.view(same.missions.prepare("next").id).rules).toHaveLength(1);
+    expect(other.knowledge.view(other.missions.prepare("next").id).rules).toEqual([]);
+  } finally { same.close(); other.close(); close(); }
+});
