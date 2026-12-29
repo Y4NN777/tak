@@ -238,3 +238,24 @@ it("a pause committed between reservation and launch prevents the send and spend
     expect(other.control.status(f.id).continuation.used).toBe(0);
   } finally { other.close(); f.close(); }
 });
+
+it("S7.3 rejects permission expansion and stale reviews without consuming the stop", async () => {
+  const f = await fixture();
+  try {
+    const cause = await f.stop();
+    let starts = 0;
+    const c = controller(f.local, fake(async ({ session }) => {
+      starts++;
+      return { status: "finished", session, event: crypto.randomUUID(), response: "Advice" };
+    }));
+    await expect(c.send(f.id, cause, approve, "external-write")).rejects.toThrow("PERMISSION_REQUIRED");
+    const { writeFileSync } = await import("node:fs");
+    await expect(c.send(f.id, cause, async () => {
+      writeFileSync(f.dir + "/regression.test.ts", "updated");
+    })).rejects.toThrow("STALE_APPROVAL");
+    expect(starts).toBe(0);
+    expect(c.history(f.id)).toEqual([]);
+    await c.send(f.id, cause, approve);
+    expect(starts).toBe(1);
+  } finally { f.close(); }
+});
