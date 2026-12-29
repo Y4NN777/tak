@@ -1,12 +1,19 @@
 import type { Agent } from "./native.js";
 
+export interface Checkpoint {
+  id:string;
+  approval:string;
+  criteria:string[];
+}
+
 export interface Session {
   agent: Agent;
   session: string;
   generation: string;
   expires: number;
   binding?: { referenceReady?:boolean; mission:string; approval:string; revision:number; ruleSet:string };
-  pending?: { id:string; turn:string | null };
+  acknowledged?: Checkpoint;
+  pending?: { id:string; turn:string | null; snapshot?:Checkpoint };
 }
 
 export interface Sessions {

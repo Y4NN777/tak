@@ -35,13 +35,13 @@ export class Interactive {
     const view = assess(this.k,id);
     if (view.completion) throw Error("INACTIVE");
     const progress = { id, revision, next:view.next, status:view.criteria.map(c => [c.id,c.status]) };
-    const reference = JSON.stringify({ guidance:"Use the previously supplied Tak mandate. No new permissions.",...progress });
+    const criteria = view.criteria.map(c=>digest([c.id,c.status,c.artifact,c.evidence.at(-1) ?? null]));
     const additionalContext = JSON.stringify({
       guidance:"Tak confirmed mission. Preserve satisfied criteria. Follow the user's current instructions. No additional permissions.",
       ...progress,goal,rules:confirmed.rules,
     });
     if (Buffer.byteLength(additionalContext)>6000) throw Error("INTERACTIVE_CONTEXT_LIMIT");
-    return { confirmed,binding,additionalContext,reference };
+    return { confirmed,binding,additionalContext,criteria,progress };
   }
 
   async attach(id:string,agent:Agent,session:string,approve:Approve) {
@@ -58,6 +58,7 @@ export class Interactive {
       if (digest(current) !== digest(review)) throw Error("STALE_APPROVAL");
       current.item.binding = current.binding;
       delete current.item.pending;
+      delete current.item.acknowledged;
       this.sessions.save(current.item);
       return current.binding;
     });
@@ -70,6 +71,7 @@ export class Interactive {
     return this.sessions.atomic(() => {
       if (digest(this.find(agent,session) ?? null) !== digest(item)) throw Error("STALE_APPROVAL");
       delete item.binding;
+      delete item.acknowledged;
       delete item.pending;
       this.sessions.save(item);
       return { detached:true };
@@ -93,6 +95,7 @@ export class Interactive {
       if (!item.binding) return {};
       if (kind === "SessionStart") {
         delete item.binding.referenceReady;
+        delete item.acknowledged;
         delete item.pending;
         this.sessions.save(item);
         return {};
@@ -108,8 +111,9 @@ export class Interactive {
         const causeId = item.pending.id;
         this.log.insert({ ...base,kind:"interactive-stop",id:randomUUID(),eventId:"stop:"+causeId,
           causeId,payloadRef:digest([session,turn,causeId]) });
+        if (item.pending.snapshot) item.acknowledged = item.pending.snapshot;
+        else delete item.acknowledged;
         delete item.pending;
-        item.binding.referenceReady = true;
         this.sessions.save(item);
         return {};
       }
@@ -118,9 +122,23 @@ export class Interactive {
       const id = randomUUID();
       const eventId = "prompt:"+digest([session,turn ?? id]);
       if (this.log.known(mission,agent,eventId)) return {};
-      const additionalContext = item.binding.referenceReady && !item.pending ? plan.reference : plan.additionalContext;
-      this.log.insert({ ...base,kind:"interactive-prompt",id,eventId,payloadRef:digest(additionalContext) });
-      item.pending = { id,turn };
+      const prior = item.acknowledged;
+      const { criteria, progress } = plan;
+      const changes = progress.status.filter((_,i)=>criteria[i]!==prior?.criteria[i]);
+      const reference = JSON.stringify({
+        guidance:"Reuse confirmed mandate. Apply status changes by ID. No new permissions.",
+        id:mission,revision,next:progress.next,changes,
+      });
+      const valid = prior && prior.approval===approval && prior.criteria.length===criteria.length;
+      const reason = item.pending ? "missing-stop" : !valid ? "refresh" :
+        Buffer.byteLength(reference)>=Buffer.byteLength(plan.additionalContext) ? "full-shorter" : "matched-stop";
+      const reuse = reason==="matched-stop";
+      const additionalContext = reuse ? reference : plan.additionalContext;
+      this.log.insert({ ...base,kind:"interactive-prompt",id,eventId,payloadRef:digest(additionalContext),
+        ...(reuse && prior && {causeId:prior.id}),
+        delivery:{mode:reuse?"reference":"full",reason,changed:changes.length,
+          omitted:reuse ? criteria.length-changes.length : 0} });
+      item.pending = { id,turn,snapshot:{id,approval,criteria} };
       this.sessions.save(item);
       return { hookSpecificOutput:{hookEventName:kind,additionalContext} };
     });
