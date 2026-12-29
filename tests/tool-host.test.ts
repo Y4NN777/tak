@@ -43,3 +43,19 @@ it("checks Claude tool scope, paired results and permission denials", async () =
     await expect(run("claude",frames(events))).rejects.toThrow("INVALID_NATIVE_RECEIPT");
   }
 });
+
+it("accepts only a matched Codex exec envelope around one checked file change",async()=>{
+  const call=(type:string,id="exec1",tool="exec")=>({type,item:{type:"tool_call",id,tool}});
+  const open=call("item.started"), close=call("item.completed");
+  const pair=[edit(path,true),edit(path)];
+  const receipt=(frames:unknown[])=>run("codex",[thread,turn,...frames,answer,end]);
+  expect((await receipt([open,...pair,close])).response).toBe("done");
+  for(const frames of [
+    [open,close,...pair], [open,...pair], [...pair,close], [open,...pair,call("item.completed","other")],
+    [open,...pair,call("item.completed","exec1","shell")], [open,...pair,close,open,close],
+    [open,edit("/other",true),edit("/other"),close],
+    [open,edit(path,true),close,edit(path)],
+    [open,{type:"item.completed",item:{type:"command_execution"}},...pair,close],
+    [open,{...pair[0],item:{...pair[0]!.item,status:"failed"}},edit(path),close],
+  ]) await expect(receipt(frames)).rejects.toThrow("INVALID_NATIVE_RECEIPT");
+});

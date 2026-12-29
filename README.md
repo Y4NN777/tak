@@ -4,6 +4,8 @@
 
 **Your intent. Unbroken.**
 
+I started designing Tak after reading about agent workflows and getting tired of explaining the same request over and over.
+
 Tak works alongside Claude Code and Codex to keep your coding agent focused on what you actually asked for. State your goal once. Tak carries your constraints, confirmed decisions and next steps across sessions. When the agent says it’s done, Tak checks the evidence. If an attempt goes wrong, you can recover without silently discarding good work or undoing decisions you already confirmed.
 
 **Linux preview.** You decide what to share, which checks to run and when to continue. Automatic delivery depends on the client and your approval.
@@ -58,6 +60,18 @@ To give a new developer the complete local trial, install zip and unzip and run 
 Keep the three tarballs and `release.json` together. The index records SHA-256, revision, exact core and schema, and host version targets. Verify trusted local output only. The verifier installs dependencies with npm in a fresh temporary directory and runs the installed CLI. It needs executable storage under /tmp and may use the network. A checksum alone cannot authenticate a publisher.
 
 The scoped core provides `tk`. Each private adapter imports that same core and exposes `settings()` to print the corresponding hook configuration. These local packages do not install hooks or register plugins. The [plugin plan](docs/SPEC.md#packaging-and-installation) tracks client-specific installation separately. The root `npm pack` command still builds the development archive.
+
+### Rehearse a release
+
+Use a clean, trusted Linux checkout with the [build prerequisites](#build-local-release-artifacts), zip, unzip, sha256sum, Git identity and sandboxed Chrome for [diagram compilation](scripts/diagrams.sh). Fetch main, develop and tags. Inspect both sides of `git log --left-right origin/main...origin/develop` and the file changes. Resolve any main-only work through a reviewed branch first. Run `npm run rehearse` on the proposed head.
+
+The command prints a private temporary directory. It simulates a separate promotion merge and annotated tag in a clone with no remote, installs locked dependencies, runs quality and diagrams, builds the kit, verifies its checksums and installs the packaged release. Only a successful run prints the candidate digest. Keep it independently with the build log. The local draft previews the GitHub payload. Nothing is uploaded.
+
+1. Review the merge parents, tag, changes, release notes, archive inventory and the [release gate](docs/SPEC.md#rel-04--release-automation). Use the exact kit for live trials under separate approval. Keep evidence private.
+2. In the rehearsal clone set `dir=../draft` and `digest` to the recorded digest. For each row of `checks.json` enter the observed status and an evidence reference. Only use `pass` for reviewed results. Run `node scripts/draft.mjs review "$dir" "$digest"`. This validates completeness and candidate identity. A reviewer must verify the referenced evidence. Missing human feedback still blocks release.
+3. To retire this local candidate run `node scripts/draft.mjs withdraw "$dir" "$digest"` and confirm review fails. Retain its records. A correction requires a new candidate and fresh evidence. If already public, stop further distribution and seek approval for a channel-specific correction.
+
+A real promotion needs a separate authorized PR into main. Repeat qualification at its actual merge SHA. Do not reuse rehearsal receipts for a different commit. Only the reviewed kit and checksum manifest with the matching draft metadata are in scope. Each public action requires [owner authorization](docs/SPEC.md#proposed-release-decisions).
 
 ### Repeat the local expiry exercise
 

@@ -38,6 +38,35 @@ function claudeEdit(output: string, files: Set<string>) {
   return JSON.stringify(last);
 }
 
+// Codex 0.180 can bracket a single patch with exec lifecycle events.
+// Only remove that exact envelope. The original change pair must still pass
+// the path, status and identity checks below. No command events are allowed.
+const patchCall = z.strictObject({
+  type:z.literal("tool_call"), tool:z.literal("exec"), id:z.string().min(1).max(128).regex(/^\S+$/),
+});
+function patchFrames(frames: ReturnType<typeof JSON.parse>[]) {
+  const calls = new Set<string>();
+  const result = [];
+  for (let i = 0; i < frames.length; i++) {
+    const open = frames[i];
+    if (open.item?.type !== "tool_call") {
+      result.push(open);
+      continue;
+    }
+    const {id} = patchCall.parse(open.item);
+    const start = frames[i+1], done = frames[i+2], close = frames[i+3];
+    if (calls.has(id) || open.type !== "item.started" || close.type !== "item.completed" ||
+        patchCall.parse(close.item).id !== id ||
+        start.type !== "item.started" || done.type !== "item.completed" ||
+        start.item.type !== "file_change" || done.item.type !== "file_change" ||
+        start.item.id !== done.item.id) throw Error();
+    calls.add(id);
+    result.push(start,done);
+    i += 3;
+  }
+  return result;
+}
+
 // Never include untrusted host output in parse errors.
 export function receive(agent: Agent, output: string, file?: string | string[]): NativeReceipt {
   try {
@@ -56,7 +85,8 @@ export function receive(agent: Agent, output: string, file?: string | string[]):
     let receipt: NativeReceipt | undefined;
     const pending = new Map<string,string>();
     const ids = new Set<string>();
-    for (const frame of frames.slice(2, -1)) {
+    const items = frames.slice(2, -1);
+    for (const frame of file ? patchFrames(items) : items) {
       if (receipt) throw Error();
       if (file && frame.item.type === "file_change") {
         const { id, status, changes } = z.object({
