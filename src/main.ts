@@ -9,6 +9,7 @@ import { closeIpcServer, startIpcServer, type IpcServerOptions } from "./ipc/ser
 const help = `Tak — Your intent. Unbroken.
 
 Usage:
+  tk init [manual|claude|codex] [--apply]
   tk doctor
   tk hosts
   tk hooks claude|codex
@@ -113,6 +114,13 @@ export async function runCli(args: string[]): Promise<number> {
   }
 
   switch (args[0]) {
+    case "init": {
+      const {initialize}=await import("./cli/setup.js");
+      const report=await initialize(args.slice(1),fileURLToPath(import.meta.url),process.cwd(),process.env,
+        async(action,details)=>(await import("./cli/mission.js")).approve(action,details));
+      printJson(report);
+      return report.state==="blocked" ? 1 : 0;
+    }
     case "hooks":
     case "hook": {
       const agent = args[1];
