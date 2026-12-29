@@ -11,7 +11,7 @@ export const interpret: Infer = async (content) => {
   const scope = /\b(this project|project-wide|ce projet)\b/i.test(content) ? "project" : "mission";
   const subject = /(?:except|sauf|only for)\s+`?([\w.]+)/i.exec(content)?.[1] ?? "*";
   const api = /\b(api|public signatures?)\b/i.test(content);
-  const preserve = /preserv|préserv|keep|do not change|don't change|unchanged|ne pas modifier/i.test(content);
+  const preserve = /preserv|préserv|keep|do not change|don't change|unchanged|intact|ne pas modifier/i.test(content);
   const change = /change|modify|modifier|breaking/i.test(content);
   if (api && (preserve || change)) {
     return { scope, subject, key: "api.signature", value: preserve ? "preserve" : "change" };

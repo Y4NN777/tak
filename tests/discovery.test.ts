@@ -72,3 +72,16 @@ it("rejects a project decision confirmed elsewhere while inference was pending",
   await expect(pending).rejects.toThrow("STALE");
   expect(k.view(ref.id).candidates).toEqual([]);
 });
+
+it("recognizes possible obsolete choices, near duplicates and one-off exceptions", async () => {
+  const { k, ref } = fixture();
+  const d = new Discovery(k);
+  const first = await d.run(ref);
+  const second = await d.run(k.capture(first, { origin: "correction", content: "Leave public signatures intact" }));
+  const exception = await d.run(k.capture(second, { origin: "correction", content: "Change API only for parse" }));
+  const result = k.view(ref.id, "parse");
+  expect(result.relations.some(r => r.kind === "duplicate")).toBe(true);
+  expect(result.candidates[2]?.rule.subject).toBe("parse");
+  expect(result.relations.some(r => r.kind === "possible-obsolescence")).toBe(true);
+  expect(k.view(exception.id, "login").relations.some(r => r.kind === "conflict")).toBe(false);
+});

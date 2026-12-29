@@ -41,7 +41,7 @@ export function validateException(rule: Rule, decisions: Decision[]) {
   }
 }
 
-export function resolve(decisions: Decision[], subject: string) {
+export function resolve(decisions: Decision[], subject: string, corrections: Set<string>) {
   const applicable = decisions.filter(d => d.rule.subject === "*" || d.rule.subject === subject);
   const hidden = new Set(applicable.filter(d => d.status === "confirmed").map(d => d.rule.supersedes));
   const visible = applicable.filter(d => !hidden.has(d.id) && ["confirmed", "candidate"].includes(d.status));
@@ -56,6 +56,7 @@ export function resolve(decisions: Decision[], subject: string) {
         relations.push({ ...pair, kind: "duplicate" });
       } else if (a.rule.exclusive || b.rule.exclusive) {
         relations.push({ ...pair, kind: "conflict" });
+        if (corrections.has(b.source)) relations.push({ ...pair, kind: "possible-obsolescence" });
         if (a.status === "confirmed" && b.status === "confirmed") conflicts.push(pair);
       }
     }

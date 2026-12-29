@@ -24,10 +24,11 @@ export class Knowledge {
   view(id: string, subject = "*") {
     const mission = this.missions.inspect(id);
     const decisions = this.records(id);
-    const { rules, conflicts, relations } = resolve(decisions, subject);
+    const sources = this.missions.store.sources(id);
+    const corrections = new Set(sources.filter(s => s.origin === "correction").map(s => s.id));
+    const { rules, conflicts, relations } = resolve(decisions, subject, corrections);
     const candidates = decisions.filter(d => d.status === "candidate")
       .map(d => ({ ...d, digest: this.approval(mission, d) }));
-    const sources = this.missions.store.sources(id);
     const instruction = mission.active && !conflicts.length ? {
       intent: mission.intentId, revision: mission.active.revision, goal: mission.active.goal, rules,
     } : null;
