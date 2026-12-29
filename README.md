@@ -47,6 +47,8 @@ tk mission status "$id"
 tk mission link "$id" 3 review-session
 ```
 
+Run `tk mission context ID 8192` to preview the confirmed local mandate. The byte limit applies to the UTF-8 `payload` string, excluding diagnostics and the canonical copy. Confirmation dates can be omitted to fit. If the obligations, exceptions and pending criteria cannot fit, the command fails with `INSUFFICIENT_CONTEXT`. This preview neither records delivery nor sends data.
+
 Use `mission list` to find local IDs. Propose again to edit or replace a goal, retaining IDs for existing criteria. Only a reviewed confirmation activates the revision. The operator types the requested phrase in a terminal after reviewing the exact change. No human approval commands are exposed to the host socket. This relies on a trusted terminal and OS account. It cannot isolate hostile processes running as that user.
 
 - Use `mission pause|resume|disable|enable|cancel ID HEAD` to control assistance. Cancel ends local assistance. Host interruption, evidence collection and automatic dispatch remain unavailable.

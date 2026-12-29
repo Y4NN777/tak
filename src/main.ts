@@ -9,6 +9,7 @@ const help = `Tak — Your intent. Unbroken.
 
 Usage:
   tk hosts
+  tk mission context <id> <max-utf8-bytes>
   tk mission create | list
   tk mission inspect <id> [subject] | status <id>
   tk mission propose|confirm|pause|resume|enable|disable|cancel <id> <head>

@@ -1,3 +1,4 @@
+import { prepareLocal } from "../application/context.js";
 import { Discovery } from "../application/discovery.js";
 import { createInterface } from "node:readline/promises";
 import { z } from "zod";
@@ -34,6 +35,7 @@ export async function missionCommand(args: string[]) {
     if (operation === "list" && args.length === 1) return local.list();
     if (operation === "create" && args.length === 1) return missions.prepare(await input());
     const id = z.uuid().parse(target);
+    if (operation === "context" && args.length === 3) return prepareLocal(knowledge, id, Number(expected));
     if (operation === "inspect" && args.length <= 3) return knowledge.view(id, expected);
     if (operation === "status" && args.length === 2) return control.status(id);
     const head = z.coerce.number().int().positive().parse(expected);

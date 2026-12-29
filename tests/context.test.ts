@@ -78,3 +78,30 @@ it("S3.2 keeps every exception before optional detail and enforces the exact UTF
   expect(() => prepareLocal(k, ref.id, NaN)).toThrow("INVALID_BUDGET");
   expect(full.delivery).toBe("not-sent");
 });
+
+it("previews a local CLI context without mutating the mission or sending it", async () => {
+  const { openLocal } = await import("../src/cli/local.js");
+  const { missionCommand } = await import("../src/cli/mission.js");
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "tak-preview-"));
+  const previous = process.env.TAK_HOME;
+  process.env.TAK_HOME = dir;
+  try {
+    const db = openLocal();
+    const m = db.missions;
+    const candidate = m.propose(m.prepare("fix"), { result: "fix", criteria: [{ condition: "ok", method: "test" }] });
+    const { id, head } = m.confirm(candidate, candidate.digest!);
+    db.close();
+    await expect(missionCommand(["context", id, "4096"])).resolves.toMatchObject({
+      head, delivery: "not-sent", format: "json", canonical: { mission: id },
+    });
+    await expect(missionCommand(["context", id, "1"])).rejects.toThrow("INSUFFICIENT_CONTEXT");
+    await expect(missionCommand(["status", id])).resolves.toMatchObject({ head });
+  } finally {
+    if (previous === undefined) delete process.env.TAK_HOME;
+    else process.env.TAK_HOME = previous;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
