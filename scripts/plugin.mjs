@@ -13,7 +13,7 @@ const { version } = JSON.parse(readFileSync(new URL("../package.json", import.me
 const name = "tak";
 const root = "plugins/tak/";
 const manifest = {
-  name, version, license: "Apache-2.0",
+  name, version, author: { name: "Y4NN777" }, license: "Apache-2.0",
   description: "Carry a confirmed coding goal across sessions and check evidence. Requires the Tak CLI on Linux.",
 };
 write(".claude-plugin/marketplace.json", {
@@ -30,7 +30,7 @@ const actions = {
   continue: ["Hand off a confirmed Tak mission to this session",
     'Review mission status ID. If paused, ask the operator to review mission resume ID HEAD first. Preview mission restart ID new locally. Ask before sharing the reviewed handoff with this session. Stop on a stale mandate or unresolved conflict.'],
   pause: ["Pause Tak assistance on the selected mission",
-    'Inspect mission inspect ID. Ask the operator to run mission pause ID HEAD and verify with mission status ID. This does not terminate a running host process.'],
+    'Read mission inspect ID. Ask the operator to run mission pause ID HEAD and verify with mission status ID. This does not terminate a running host process.'],
   verify: ["Verify a Tak mission against current evidence",
     'Read mission evidence ID. For a trusted Vitest criterion, show the scope and ask the operator to run mission check ID CRITERION_ID. Leave human judgments to the operator. Re-read evidence. Only report completion with a current receipt.'],
   recover: ["Preview selective recovery after a failed Tak attempt",
@@ -40,11 +40,12 @@ for (const [action, [description, body]] of Object.entries(actions)) {
   write(root + "skills/" + action + "/SKILL.md", `---
 name: ${action}
 description: ${description}
+disable-model-invocation: true
 ---
 
 Use only on explicit request in the intended project. Requires Linux, Node.js >=22.20 and a trusted Tak ${version} installation.
 Prefix every mission command below with \`"$TAK_CLI"\` (operator-provided absolute executable path).
-If unavailable, stop and explain the prerequisite. Use mission inspect ID for the current head.
+If unavailable, stop and explain the prerequisite. Use mission inspect ID and read mission.head.
 Show state changes for review. Never enter approval phrases or infer authorization.
 
 ${body}
