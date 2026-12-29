@@ -1,3 +1,4 @@
+import { version } from "./artifacts.mjs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
@@ -18,7 +19,8 @@ function materialize(base) {
     writeFileSync(file, contents);
   }
 }
-const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
+const { version: dev } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
+if (![dev,version].every(v => /^[0-9A-Za-z.-]+$/.test(v))) throw Error("Invalid version");
 const name = "tak";
 const root = directory ? "" : "plugins/tak/";
 const manifest = {
@@ -69,7 +71,7 @@ name: ${action}
 description: ${description}
 ${target === "claude" ? "disable-model-invocation: true\n" : ""}---
 
-${directory ? "Manual workflow only. No automatic observation, delivery or execution. " : ""}Use only on explicit request in the intended project. Requires Linux, Node.js >=22.20 and a trusted Tak ${version} installation.
+${directory ? "Manual workflow only. No automatic observation, delivery or execution. " : ""}Use only on explicit request in the intended project. Requires Linux, Node.js >=22.20 and a trusted Tak ${version} installation or matching development build.
 Prefix every mission command below with \`"$TAK_CLI"\` (operator-provided absolute executable path).
 If unavailable, stop and explain the prerequisite. Use mission inspect ID and read mission.head.
 Give instructions for a separate terminal outside the chat. Never suggest shell escapes or uploading private output. Show state changes for review. Never enter approval phrases or infer authorization.
@@ -91,7 +93,7 @@ if (directory) {
   }
 } else {
   // Never resolve an unrelated tk from the host's PATH.
-  const command = `case "$TAK_CLI" in /*) if [ -x "$TAK_CLI" ]; then exec "$TAK_CLI" hook ${target}; fi;; esac`;
+  const command = `case "$TAK_CLI" in /*) if [ -x "$TAK_CLI" ]; then exec "$TAK_CLI" hook ${target} core=${dev},${version}; fi;; esac`;
   const events = ["SessionStart","UserPromptSubmit","Stop","SessionEnd"];
   write(root + "hooks/hooks.json", {
     hooks: Object.fromEntries(events.map(event => [event, [{

@@ -45,7 +45,7 @@ it("routes Claude events through an explicit executable across spaces or stays s
       });
       expect(run("tk")).toBe("");
       expect(run("")).toBe("");
-      expect(run(cli)).toBe("hook claude\n");
+      expect(run(cli)).toBe("hook claude core=0.1.0,0.2.0-alpha.1\n");
     }
   } finally { rmSync(dir,{recursive:true}); }
 });
@@ -65,7 +65,7 @@ it("builds a portable Codex marketplace with matching reviewable hooks", () => {
     const {hooks} = read(entry.source.path+"/hooks/hooks.json");
     expect(Object.keys(hooks)).toEqual(["SessionStart","UserPromptSubmit","Stop","SessionEnd"]);
     for (const groups of Object.values<any>(hooks)) {
-      expect(groups[0].hooks[0].command).toContain('"$TAK_CLI" hook codex');
+      expect(groups[0].hooks[0].command).toContain('"$TAK_CLI" hook codex core=0.1.0,0.2.0-alpha.1');
     }
     expect(readFileSync(join(out,entry.source.path,"skills/continue/SKILL.md"),"utf8")).toContain("mission restart ID new");
   } finally { rmSync(dir,{recursive:true}); }
@@ -88,4 +88,9 @@ it("ships only skills and notices beside the portable directory manifest", () =>
     }
     expect(()=>execFileSync(process.execPath,["scripts/plugin.mjs","directory",zip],{stdio:"pipe"})).toThrow();
   } finally { rmSync(dir,{recursive:true}); }
+});
+
+it("rejects a mismatched plugin before reading input or opening storage", async () => {
+  const {runCli} = await import("../src/main.js");
+  await expect(runCli(["hook","codex","core=8.8.8,0.2.0-alpha.1"])).rejects.toThrow("INCOMPATIBLE_CORE");
 });

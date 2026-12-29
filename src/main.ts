@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
-import { stat, unlink, writeFile } from "node:fs/promises";
+import { readFile, stat, unlink, writeFile } from "node:fs/promises";
 import { inspectClaudeCode, runClaudeLiveProbe } from "./hosts/claude-code.js";
 import { listHostReports } from "./hosts/index.js";
 import { closeIpcServer, startIpcServer, type IpcServerOptions } from "./ipc/server.js";
@@ -124,7 +124,17 @@ export async function runCli(args: string[]): Promise<number> {
     case "hooks":
     case "hook": {
       const agent = args[1];
-      if (args.length !== 2 || (agent !== "claude" && agent !== "codex")) throw Error("INVALID_AGENT");
+      if (agent !== "claude" && agent !== "codex") throw Error("INVALID_AGENT");
+      if (args[0] === "hook" && args.length === 3) {
+        // Check the installed package before consuming a host event or opening the store.
+        const path = import.meta.url.endsWith(".ts") ? "../package.json" : "../../package.json";
+        const pkg = JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
+        const versions = /^core=([0-9A-Za-z.-]+),([0-9A-Za-z.-]+)$/.exec(args[2]!);
+        const compatible = versions && (pkg.name === "tak"
+          ? pkg.version === versions[1]
+          : pkg.name === "@they4nn777/tak" && pkg.version === versions[2] && pkg.tak?.core === pkg.version);
+        if (!compatible) throw Error("INCOMPATIBLE_CORE");
+      } else if (args.length !== 2) throw Error("INVALID_AGENT");
       if (args[0] === "hooks") {
         const { settings } = await import("./hosts/hooks.js");
         printJson(settings(agent,process.execPath,fileURLToPath(import.meta.url)));
