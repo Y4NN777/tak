@@ -49,10 +49,12 @@ export async function missionCommand(args: string[]) {
       return await local.interactive[operation](id,z.enum(["claude","codex"]).parse(expected),routingId.parse(detail),approve);
     }
     if ((operation === "native" && (args.length === 3 || (args.length === 4 && detail === "review"))) ||
+        (operation === "repair" && args.length === 5) ||
         (operation === "work" && args.length >= 4 && args.length <= 11)) {
       const agent = z.enum(["claude","codex"]).parse(expected);
       const executable = agent === "claude" ? process.env.TAK_CLAUDE_BIN : process.env.TAK_CODEX_BIN;
       const run = new NativeRun(knowledge, local.observations, nativeHost(agent, executable ?? agent));
+      if (operation === "repair") return await run.repair(id,local.verification,Number(detail),Number(args[4]),approve);
       if (operation === "work") return await run.work(id, args.length === 4 ? detail! : args.slice(3), local.verification, approve);
       return await run.run(id, approve, detail === "review");
     }

@@ -22,6 +22,7 @@ Usage:
   tk mission assisted <id> <head>
   tk mission native <id> claude|codex [review]
   tk mission work <id> claude|codex <file.ts> [more.ts ...]
+  tk mission repair <id> claude|codex <max-turns> <repeat-limit>
   tk mission react <id> < event.json
   tk mission attempts <id>
   tk mission checkpoints <id>
