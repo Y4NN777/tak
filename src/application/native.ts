@@ -15,12 +15,12 @@ type Approve = (action: string, details: unknown) => Promise<void>;
 export class NativeRun {
   constructor(private k: Knowledge, private log: Observations, private host: NativeHost) {}
 
-  private write(id: string, operation: string, change: (m: Mission) => void) {
+  private write(id: string, operation: string, change: (m: Mission) => void | false) {
     const service = this.k.missions;
     service.store.write(service.scope, randomUUID(), ["native", id, operation], () => {
       const m = service.read(id);
-      change(m);
-      service.store.save(service.scope, id, m);
+      const save = change(m) !== false;
+      if (save) service.store.save(service.scope, id, m);
       return { id, head: m.head };
     });
   }
@@ -87,6 +87,7 @@ export class NativeRun {
           try { guard(operation); }
           catch { attempt.status = "not-sent"; attempt.ended = new Date().toISOString(); return; }
           pending = this.host.start(prompt, cwd, abort.signal);
+          return false; // A launch must never overwrite control changes.
         });
         if (!pending) throw Error("STALE_APPROVAL");
         timer = setInterval(() => {
@@ -97,7 +98,8 @@ export class NativeRun {
         let changed = false;
         this.write(id, operation, m => {
           const a = m.attempts!.find(a => a.operation === operation)!;
-          if (a.status !== "unknown" || m.attempts!.some(t => t.event === receipt.event)) throw Error("INVALID_RECEIPT");
+          if (a.status !== "unknown" || m.sessions?.includes(receipt.session) ||
+              m.attempts!.some(t => t.event === receipt.event || t.session === receipt.session)) throw Error("INVALID_RECEIPT");
           try { guard(operation); } catch { changed = true; }
           const ended = new Date().toISOString();
           const responseDigest = digest(receipt.response);
