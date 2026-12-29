@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { stat } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
 import { inspectClaudeCode, runClaudeLiveProbe } from "./hosts/claude-code.js";
 import { listHostReports } from "./hosts/index.js";
 import { closeIpcServer, startIpcServer } from "./ipc/server.js";
@@ -82,7 +81,7 @@ export async function runCli(args: string[]): Promise<number> {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   runCli(process.argv.slice(2))
     .then((exitCode) => {
       process.exitCode = exitCode;
