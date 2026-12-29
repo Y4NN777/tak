@@ -1,3 +1,4 @@
+import { request as benchmarkRequest } from "../benchmarks/client.js";
 import { createConnection, type Socket } from "node:net";
 import { chmodSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -65,6 +66,21 @@ function readResponse(socket: Socket): Promise<unknown> {
 }
 
 describe("Unix IPC", () => {
+  it("keeps the benchmark client connected during asynchronous discovery", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "tak-ipc-test-"));
+    temporaryDirectories.push(directory);
+    const socketPath = join(directory, "tak.sock");
+    const server = await startIpcServer(socketPath, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      return [fakeHostReport];
+    });
+    try {
+      await expect(benchmarkRequest(socketPath)).resolves.toBeUndefined();
+    } finally {
+      await closeIpcServer(server, socketPath);
+    }
+  });
+
   it("serves a validated host-list request through a private socket", async () => {
     const directory = mkdtempSync(join(tmpdir(), "tak-ipc-test-"));
     temporaryDirectories.push(directory);

@@ -26,6 +26,7 @@ tk ipc serve --socket /path/to/private-directory/tak.sock
 ```
 
 `tk hosts` lists manual, test-only fake, and detected Claude Code capabilities. The live probe makes two model requests, disables Claude tools, uses a temporary empty working directory, and may incur provider charges and create Claude Code session history. Run it only when explicitly authorized. IPC accepts read-only `hosts.list` requests and requires a user-owned private parent directory.
+Send one newline-terminated JSON request per connection. Keep the client open until the server ends the response. Closing the client early cancels pending discovery.
 
 ## Status
 
