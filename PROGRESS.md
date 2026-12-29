@@ -646,3 +646,22 @@ Regression tests first exposed a partial migration batch, repeated artifact meas
 
 The checked archive installed locally with `npm pack` and `npm install --prefix`. The installed CLI verified the development mission after running `mission check` for database, mission-reuse and long-session, then `mission complete` and a fresh status read. Each code change passed a TypeScript build and focused Vitest checks. An initial `npm run quality` on two CPUs timed out in interruption and preparation at the 5 s test limit (258/260 passed).
 The unchanged suite passed on retry with `TMPDIR=/dev/shm taskset -c 6-8 npm run quality` (57 files, 260 tests, typecheck, build and package smoke). No test thresholds changed.
+
+#### Owner-requested six-delivery gate
+
+The original 4/6 and repeat 5/6 remain above. This third round uses the same oracle, checks, inventory and schedules. A failing policy test showed that the previous instructions left the exact selection count implicit. The shared brief now explicitly requires one path per batch and separates mandatory templates from excluded tests. The wording change applies to every arm. No change to the Tak runtime or scoring to accept an invalid artifact.
+
+Run `node benchmarks/long-session.mjs --bounded FROZEN_ROOT INDEX` at 56d85de with the same built 2350e16 baseline. The owner authorized 84 calls. One correction is allowed per session and at most two per run, after a rejected proposal and before applying any edit. A correction repeats the batch without giving the expected answer. Rejected usage is nested in the [ledger](benchmarks/results/p1d-gate.jsonl) and already included in totals. The first-action column measures time to the accepted choice. Reproduce the table metrics with `node benchmarks/long-report.mjs benchmarks/results/p1d-gate.jsonl`.
+
+| Run | Route | Arm | Correct | Pack | Bytes | Short | Prep / host / checks | Total | First 1 / 5 / 9 | Claude | Codex |
+|---|---|---|---|---|---:|---:|---|---:|---|---|---|
+| 0 | CXC | native | 12/12 | True | 6262 | 874 | 1879 / 52041 / 18036 | 71972 | 12858 / 7661 / 3314 | 27849 / 895 / 24786 / 3035 / 0.07172 | 61859 / 69 / 59358 |
+| 1 | CXC | frozen | 12/12 | True | 10537 | 2778 | 2552 / 46514 / 11338 | 60460 | 12291 / 8004 / 3164 | 31325 / 635 / 27010 / 4287 / 0.07928 | 63620 / 69 / 47266 |
+| 2 | CXC | optimized | 12/12 | True | 10612 | 2853 | 2381 / 69322 / 11574 | 83302 | 12150 / 12027 / 6655 | 37062 / 1379 / 31997 / 5033 / 0.12326 | 63601 / 69 / 47254 |
+| 3 | XCX | optimized | 12/12 | True | 10449 | 2690 | 998 / 116701 / 9822 | 127596 | 10694 / 6742 / 8562 | 18362 / 581 / 15071 / 3277 / 0.05915 | 124520 / 133 / 100331 |
+| 4 | XCX | frozen | 12/12 | True | 10537 | 2778 | 1181 / 117270 / 14354 | 132911 | 16883 / 8808 / 9864 | 17879 / 331 / 14827 / 3038 / 0.04953 | 124756 / 133 / 93063 |
+| 5 | XCX | native | 12/12 | True | 6262 | 874 | 1614 / 126787 / 36538 | 164968 | 50962 / 6841 / 9823 | 15469 / 304 / 13350 / 2105 / 0.03946 | 121910 / 133 / 91257 |
+
+**6/6 verified packages.** All 72 scheduled turns succeeded after one bounded correction (73 host calls). Claude Code in optimized run 2 needed a second proposal on turn 2. The first was rejected before writing. All six inspections were correct on the first attempt. All 12 final checks passed and all inventories matched. No fixture substitution, reconstructed leg or abandoned run in this round. The correction adds 163 bytes and outweighs the 88-byte reference reduction on that route. This gate demonstrates delivery on this workload with feedback. It does not demonstrate a general advantage over native tools or resolve the cause of the earlier rejected decisions.
+
+The installed Tak CLI correctly invalidated the prior completion on changed benchmark inputs, checked database, mission-reuse and long-session again and returned verified after a fresh completion.
