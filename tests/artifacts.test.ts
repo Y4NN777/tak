@@ -1,0 +1,23 @@
+import {expect,it} from "vitest";
+import {readFileSync} from "node:fs";
+const modulePath="../scripts/artifacts.mjs";
+const {packages}=await import(modulePath);
+const root=JSON.parse(readFileSync("package.json","utf8"));
+const sha="a".repeat(40);
+
+it("pins both adapters to one core revision and schema",()=>{
+  const [core,claude,codex]=packages(root,sha,["001_init.sql","002_more.sql"]);
+  expect(core.name).toBe("@they4nn777/tak");
+  expect(core.bin.tk).toBe("dist/src/main.js");
+  expect(root.private).toBe(true);
+  expect(core.scripts).toBeUndefined();
+  expect([claude.tak.host,codex.tak.host]).toEqual(["claude","codex"]);
+  for(const adapter of [claude,codex]){
+    expect(adapter.peerDependencies).toEqual({[core.name]:core.version});
+    expect(adapter.tak).toMatchObject({revision:sha,schema:2,core:core.version});
+    expect(adapter.private).toBe(true);
+    expect(adapter.dependencies).toBeUndefined();
+    expect(adapter.tak.hostVersion).toMatch(/^\d+\.\d+\.\d+$/);
+  }
+  expect(()=>packages(root,sha,["001_init.sql","003_gap.sql"])).toThrow();
+});
