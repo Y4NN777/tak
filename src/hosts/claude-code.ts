@@ -57,6 +57,7 @@ export class CommandError extends Error {
 }
 
 export interface CommandOptions {
+  input?: string;
   cwd: string;
   timeoutMs: number;
   signal?: AbortSignal;
@@ -98,10 +99,11 @@ export const runCommand: CommandRunner = (executable, args, options) => {
     return Promise.reject(commandErrorFromSignal(options.signal));
   }
 
+  if (options.input && Buffer.byteLength(options.input) > 65536) return Promise.reject(Error("INPUT_LIMIT"));
   const child = spawn(executable, args, {
     cwd: options.cwd,
     shell: false,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
   });
 
@@ -160,6 +162,8 @@ export const runCommand: CommandRunner = (executable, args, options) => {
       outputBytes += chunk.byteLength;
     };
 
+    child.stdin.on("error", () => terminate(new CommandError("SPAWN_FAILED", "HOST_INPUT_FAILED")));
+    child.stdin.end(options.input);
     child.stdout.on("data", (chunk: Buffer) => collect(stdout, chunk));
     child.stderr.on("data", (chunk: Buffer) => collect(stderr, chunk));
     child.once("error", (error: NodeJS.ErrnoException) => {

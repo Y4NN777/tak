@@ -37,12 +37,22 @@ export async function normalize(raw: unknown) {
   return { ...event, producerId: "manual", payloadRef } as const;
 }
 
-export type Observation = Awaited<ReturnType<typeof normalize>> & {
+type Imported = Awaited<ReturnType<typeof normalize>>;
+type Native = Omit<Extract<Imported, { kind: "claude-result" }>, "kind" | "producerId"> & {
+  kind: "native-result"; producerId: "claude" | "codex";
+};
+export type Observation = (Imported | Native) & {
   id: string; mission: string; receivedAt: string; intentId: string; ruleSet: string;
 };
 
 export class Observations {
   constructor(private knowledge: Knowledge, private contexts: Contexts, private log: ObservationLog) {}
+
+  // Called inside the same transaction as the attempt settlement.
+  recordNative(item: Extract<Observation, { kind: "native-result" }>) {
+    if (!item.eventId || this.log.known(item.mission, item.producerId, item.eventId)) throw Error("EVENT_COLLISION");
+    this.log.insert(item);
+  }
 
   list(id: string) {
     this.knowledge.missions.read(id);

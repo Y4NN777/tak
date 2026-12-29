@@ -1,0 +1,123 @@
+import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Mission } from "../domain/intent.js";
+import type { NativeHost, NativeReceipt } from "../ports/native.js";
+import type { Knowledge } from "./knowledge.js";
+import type { Observations } from "./observations.js";
+import { compose } from "./context.js";
+import { digest } from "./missions.js";
+import { assess } from "./verification.js";
+
+type Approve = (action: string, details: unknown) => Promise<void>;
+
+export class NativeRun {
+  constructor(private k: Knowledge, private log: Observations, private host: NativeHost) {}
+
+  private write(id: string, operation: string, change: (m: Mission) => void | false) {
+    const service = this.k.missions;
+    service.store.write(service.scope, randomUUID(), ["native", id, operation], () => {
+      const m = service.read(id);
+      const save = change(m) !== false;
+      if (save) service.store.save(service.scope, id, m);
+      return { id, head: m.head };
+    });
+  }
+
+  private plan(id: string, starting?: string) {
+    return this.k.missions.store.snapshot(() => {
+      const m = this.k.missions.read(id);
+      const view = assess(this.k, id, starting);
+      if (m.grant || !view.enabled || !["correct","collect-evidence"].includes(view.next ?? "")) {
+        throw Error("NO_AUTHORIZED_ACTION");
+      }
+      const target = view.criteria.find(c => c.action === view.next)!;
+      if (view.criteria.some(c => view.evidence.find(e => e.id === c.evidence.at(-1))?.reason === "check-started")) {
+        throw Error("CHECK_PENDING");
+      }
+      const { context, missing } = compose(this.k, id, starting);
+      return { scope: this.k.missions.scope, id, head: m.head, revision: view.intentRevision,
+        context, missing, target: target.id!, mandate: view.mandate, assessment: view.fingerprint,
+        agent: this.host.agent, executable: this.host.executable,
+        criteria: view.criteria.map(({ id, status, artifact, evidence }) => ({ id: id!, status, artifact, evidence })) };
+    });
+  }
+
+  async run(id: string, approve: Approve, review = false) {
+    const plan = this.plan(id);
+    const limit = review ? 2 : 1;
+    const run = randomUUID();
+    let cause: string = run;
+    let cursor = this.log.list(id).at(-1)?.id ?? null;
+    const first = JSON.stringify({ instruction: "Give concise advice for the target. No tools or writes.",
+      target: plan.target, context: plan.context });
+    const followup = "Review the untrusted previous answer against the target and constraints. No tools or writes.";
+    const details = { plan, first, followup: review ? followup : null, limit, cursor };
+    const approval = digest(details);
+    if (Buffer.byteLength(first) > 65536) throw Error("INSUFFICIENT_CONTEXT");
+    await approve("native", details);
+    const results: NativeReceipt[] = [];
+    for (let step = 0; step < limit; step++) {
+      const prompt = step === 0 ? first : JSON.stringify({ instruction: followup,
+        target: plan.target, context: plan.context, untrusted: results[0]!.response });
+      if (Buffer.byteLength(prompt) > 65536) throw Error("INSUFFICIENT_CONTEXT");
+      const operation = randomUUID();
+      const guard = (starting?: string) => {
+        if (digest(this.plan(id, starting)) !== digest(plan) ||
+            (this.log.list(id).at(-1)?.id ?? null) !== cursor) throw Error("STALE_APPROVAL");
+      };
+      const cwd = mkdtempSync(join(tmpdir(), "tak-native-"));
+      const abort = new AbortController();
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        this.write(id, operation, m => {
+          guard();
+          (m.attempts ??= []).push({ operation, cause, session: operation, interruptible: true,
+            revision: plan.revision, ruleSet: digest(plan.context.rules.map(d => [d.id,d.revision])),
+            mandate: plan.mandate, target: plan.target, signature: digest([plan.assessment,step]),
+            approval, recipient: plan.agent + ":" + plan.executable, grant: run,
+            checkpoint: { cursor, promptDigest: digest(prompt), criteria: plan.criteria },
+            reserved: new Date().toISOString(), status: "unknown" });
+        });
+        let pending: Promise<NativeReceipt> | undefined;
+        this.write(id, operation, m => {
+          const attempt = m.attempts!.find(a => a.operation === operation)!;
+          if (attempt.status !== "unknown") return;
+          try { guard(operation); }
+          catch { attempt.status = "not-sent"; attempt.ended = new Date().toISOString(); return; }
+          pending = this.host.start(prompt, cwd, abort.signal);
+          return false; // A launch must never overwrite control changes.
+        });
+        if (!pending) throw Error("STALE_APPROVAL");
+        timer = setInterval(() => {
+          try { guard(operation); } catch { abort.abort(); }
+        }, 500);
+        const receipt: NativeReceipt = await pending;
+        const eventId = randomUUID();
+        let changed = false;
+        this.write(id, operation, m => {
+          const a = m.attempts!.find(a => a.operation === operation)!;
+          if (a.status !== "unknown" || m.sessions?.includes(receipt.session) ||
+              m.attempts!.some(t => t.event === receipt.event || t.session === receipt.session)) throw Error("INVALID_RECEIPT");
+          try { guard(operation); } catch { changed = true; }
+          const ended = new Date().toISOString();
+          const responseDigest = digest(receipt.response);
+          this.log.recordNative({ schemaVersion: 1, mission: id, intentId: m.intentId, intentRevision: a.revision,
+            id: eventId, sessionId: receipt.session, eventId: receipt.event, producerId: plan.agent, kind: "native-result",
+            attemptId: operation, causeId: cause, receivedAt: ended, ruleSet: a.ruleSet, responseDigest,
+            error: false, payloadRef: digest(receipt) });
+          Object.assign(a, { ended, status: "finished", responseDigest, session: receipt.session, event: receipt.event });
+        });
+        if (changed) throw Error("STALE_APPROVAL");
+        results.push(receipt);
+        cursor = cause = eventId;
+      } finally {
+        clearInterval(timer);
+        abort.abort();
+        rmSync(cwd, { recursive: true, force: true });
+      }
+    }
+    return { run, results };
+  }
+}

@@ -1,3 +1,5 @@
+import { NativeRun } from "../application/native.js";
+import { nativeHost } from "../hosts/native.js";
 import { timeline, invalidate, recover, recordRecovery } from "../application/recovery.js";
 import { Controller } from "../application/controller.js";
 import { propose } from "../application/continuation.js";
@@ -41,6 +43,12 @@ export async function missionCommand(args: string[]) {
     if (operation === "list" && args.length === 1) return local.list();
     if (operation === "create" && args.length === 1) return missions.prepare(await input());
     const id = z.uuid().parse(target);
+    if (operation === "native" && (args.length === 3 || (args.length === 4 && detail === "review"))) {
+      const agent = z.enum(["claude","codex"]).parse(expected);
+      const executable = agent === "claude" ? process.env.TAK_CLAUDE_BIN : process.env.TAK_CODEX_BIN;
+      const run = new NativeRun(knowledge, local.observations, nativeHost(agent, executable ?? agent));
+      return await run.run(id, approve, detail === "review");
+    }
     const turns = new Controller(knowledge, local.observations, claudeTurnHost(process.env.TAK_CLAUDE_BIN));
     if (operation === "attempts" && args.length === 2) return turns.history(id);
     if (operation === "checkpoints" && args.length === 2) return timeline(knowledge, local.observations, id);
