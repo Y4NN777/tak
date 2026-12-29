@@ -1,0 +1,51 @@
+import { execFileSync } from "node:child_process";
+import { symlinkSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+
+it("builds an installable Claude marketplace with six operator workflows", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tak package "));
+  try {
+    const out = join(dir, "market");
+    execFileSync(process.execPath, ["scripts/plugin.mjs","claude",out]);
+    const read = (name:string) => readFileSync(join(out,name),"utf8");
+    const market = JSON.parse(read(".claude-plugin/marketplace.json"));
+    expect(market.plugins).toEqual([{name:"tak",source:"./plugins/tak"}]);
+    const root = "plugins/tak/";
+    expect(JSON.parse(read(root+".claude-plugin/plugin.json")).name).toBe("tak");
+    const actions = {start:"create",inspect:"status",continue:"restart",pause:"pause",verify:"evidence",recover:"recover"};
+    expect(readdirSync(join(out,root,"skills")).sort()).toEqual(Object.keys(actions).sort());
+    for (const [action, command] of Object.entries(actions)) {
+      const skill = read(root+"skills/"+action+"/SKILL.md");
+      expect(skill).toContain("name: "+action+"\n");
+      expect(skill).toContain("mission "+command);
+      expect(skill).toContain("TAK_CLI");
+      expect(skill).toContain("disable-model-invocation: true");
+      expect(skill).toContain("mission.head");
+      expect(skill).toContain("separate terminal");
+    }
+    expect(()=>execFileSync(process.execPath,["scripts/plugin.mjs","claude",out],{stdio:"pipe"})).toThrow();
+  } finally { rmSync(dir,{recursive:true}); }
+});
+
+it("routes Claude events through an explicit executable across spaces or stays silent", () => {
+  const dir = mkdtempSync(join(tmpdir(),"tak plugin "));
+  try {
+    const out = join(dir,"market");
+    execFileSync(process.execPath,["scripts/plugin.mjs","claude",out]);
+    const { hooks } = JSON.parse(readFileSync(join(out,"plugins/tak/hooks/hooks.json"),"utf8"));
+    expect(Object.keys(hooks)).toEqual(["SessionStart","UserPromptSubmit","Stop","SessionEnd"]);
+    const cli = join(dir,"echo");
+    symlinkSync("/bin/echo", cli);
+    for (const group of Object.values<any>(hooks)) {
+      const {command} = group[0].hooks[0];
+      const run = (TAK_CLI:string) => execFileSync("/bin/sh",["-c",command],{
+        cwd:dir,env:{TAK_CLI},encoding:"utf8",
+      });
+      expect(run("tk")).toBe("");
+      expect(run("")).toBe("");
+      expect(run(cli)).toBe("hook claude\n");
+    }
+  } finally { rmSync(dir,{recursive:true}); }
+});
