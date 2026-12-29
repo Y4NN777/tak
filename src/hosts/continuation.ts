@@ -26,7 +26,7 @@ export function claudeTurnHost(executable?: string, runner: CommandRunner = runC
       if (!executable || !recipient || turn.recipient !== recipient || !z.uuid().safeParse(turn.session).success) {
         return { status: "unknown" };
       }
-      const args = ["--resume", turn.session, "--safe-mode", "--print", "--output-format", "json", "--tools", "", turn.prompt];
+      const args = ["--resume", turn.session, "--safe-mode", "--print", "--output-format", "json", "--tools", "", "--", turn.prompt];
       const result = await runner(executable, args, { cwd: process.cwd(), signal, timeoutMs: 90_000 });
       if (result.status !== 0 || result.signal) return { status: "unknown" };
       const parsed = terminal.safeParse(JSON.parse(result.stdout));

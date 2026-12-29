@@ -10,7 +10,7 @@ it("S4.3 resumes only the specified session with tools disabled and validates th
     if (args[0] === "--help") return ok("--print --resume --safe-mode --output-format --tools");
     if (args[0] === "--version") return ok("test");
     calls++;
-    expect(args).toEqual(["--resume", session, "--safe-mode", "--print", "--output-format", "json", "--tools", "", "prompt"]);
+    expect(args).toEqual(["--resume", session, "--safe-mode", "--print", "--output-format", "json", "--tools", "", "--", "prompt"]);
     return ok(JSON.stringify({ type: "result", is_error: false, uuid: event, session_id: reported, result: "ok" }));
   });
   const recipient = await host.refresh();
