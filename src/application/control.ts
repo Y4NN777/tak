@@ -60,7 +60,10 @@ export class Control {
       this.knowledge.missions.read(id);
       return { instruction: null, missing: [], reason: "TRANSMISSION_DISABLED" };
     }
-    const { instruction, sources } = this.knowledge.view(id);
+    const { mission, instruction, sources } = this.knowledge.view(id);
+    if (mission.attempts?.some(a => a.status === "unknown")) {
+      return { instruction: null, missing: [], reason: "UNRESOLVED_TURN" };
+    }
     const missing = sources.filter(s => s.restricted).map(s => s.id);
     return { instruction, missing, reason: missing.length ? "RESTRICTED_SOURCES" : null };
   }
@@ -74,7 +77,7 @@ export class Control {
     const { criteria, next, completion } = view;
     const { mission: m, conflicts } = this.knowledge.view(id);
     const state = m.cancelled ? "cancelled" : m.disabled ? "disabled" : m.paused ? "paused"
-      : conflicts.length ? "blocked" : completion ? "verified" : m.active ? "active" : "awaiting-confirmation";
+      : conflicts.length ? "blocked" : completion ? "verified" : m.active && !m.proposal ? "active" : "awaiting-confirmation";
     const continuation = usage(m.attempts, m.grant, signature(view));
     const latest = m.attempts?.at(-1);
     const hostStop = latest?.status === "cancelled" ? "confirmed" :

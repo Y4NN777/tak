@@ -262,3 +262,43 @@ it("S7.3 rejects permission expansion and stale reviews without consuming the st
     expect(starts).toBe(1);
   } finally { f.close(); }
 });
+
+it("S5.2 refuses contradictory error flags on an acknowledged successful result", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local);
+    await c.send(f.id, await f.stop(), approve);
+    const turn = c.history(f.id)[0]!;
+    await expect(f.local.observations.append(f.id, {
+      schemaVersion: 1, kind: "claude-result", intentRevision: 1,
+      result: { type: "result", uuid: turn.event, session_id: f.session, result: "Advice", is_error: true },
+    })).rejects.toThrow("RECEIPT_MISMATCH");
+    await f.stop(turn.event);
+  } finally { f.close(); }
+});
+
+it("S7.2 still escalates equivalent retries when native capability disappears", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local);
+    for (let i = 0; i < 2; i++) await c.send(f.id, await f.stop(), approve);
+    const manual = controller(f.local, { ...fake(), refresh: async () => null });
+    await expect(manual.send(f.id, await f.stop(), approve)).rejects.toThrow("REPETITION_LIMIT");
+    expect(c.history(f.id)).toHaveLength(2);
+  } finally { f.close(); }
+});
+
+it("I3 stops advertising automatic dispatch after an unsolicited terminal cancellation", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local, { ...fake(async ({ session }) => ({ session, status: "cancelled" })),
+      interruptible: true });
+    const cause = await f.stop();
+    await c.authorize(f.id, cause, 2, 2, approve);
+    await c.send(f.id, cause, approve);
+    expect(f.local.control.status(f.id)).toMatchObject({ automaticDispatch: false,
+      hostStop: "confirmed", continuation: { used: 1 } });
+    await expect(c.send(f.id, await f.stop(), async () => { throw Error("APPROVAL_REQUIRED"); }))
+      .rejects.toThrow("APPROVAL_REQUIRED");
+  } finally { f.close(); }
+});

@@ -10,6 +10,7 @@ function surface(source: string) {
   if (program.getSyntacticDiagnostics().length) throw Error("INVALID_ARTIFACT");
   const printer = ts.createPrinter({ removeComments: true });
   const signatures = new Map<string, string>();
+  const overloads = new Set<string>();
   const unknown = new Set<string>();
   let wildcard = false;
   let incomplete = false;
@@ -24,6 +25,11 @@ function surface(source: string) {
       continue;
     }
     if (!ts.canHaveModifiers(node) || !ts.getModifiers(node)?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
+    if (ts.isFunctionDeclaration(node) && node.name) {
+      // TypeScript callers see the overload declarations, not their implementation.
+      if (!node.body) overloads.add(node.name.text);
+      else if (overloads.has(node.name.text)) continue;
+    }
     if (!ts.isFunctionDeclaration(node) || !node.name || !node.type ||
         node.parameters.some(p => !p.type || p.initializer || !ts.isIdentifier(p.name)) ||
         node.modifiers?.some(m => m.kind === ts.SyntaxKind.DefaultKeyword)) {

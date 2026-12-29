@@ -1,7 +1,7 @@
 import { compose } from "./context.js";
 import { randomUUID } from "node:crypto";
 import { digest } from "./missions.js";
-import { assess } from "./verification.js";
+import { assess, supportingEvidence } from "./verification.js";
 import type { Knowledge } from "./knowledge.js";
 import type { Observations } from "./observations.js";
 
@@ -80,7 +80,7 @@ export function recover(k: Knowledge, log: Observations, id: string, selected?: 
     const retired = invalid && m.versions[invalid.revision - 1]?.goal.assumptions[invalid.index];
     const safe = points.filter(p => !retired ||
       !m.versions[p.revision - 1]?.goal.assumptions.includes(retired));
-    const reusable = new Set(view.criteria.filter(c => c.status === "satisfied").flatMap(c => c.evidence));
+    const reusable = supportingEvidence(view);
     const point = selected ? points.find(p => p.id === selected) :
       safe.filter(p => p.outcome === "pass" && reusable.has(p.id)).at(-1)
         ?? safe.filter(p => p.kind === "intent").at(-1);

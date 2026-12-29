@@ -200,3 +200,18 @@ it("does not reuse a check across a dirty edit or a new mandate during execution
     expect(current.evidence).toContainEqual(late);
   } finally { close(); }
 });
+
+it("S5.4 keeps inconclusive attempts in history outside the completion proof", async () => {
+  const { local, ref, id, close } = fixture();
+  try {
+    const ok = async () => {};
+    const absent = new Verification(local.knowledge, async () => ({ outcome: "unavailable", reason: "missing-runner" }));
+    const missing = await absent.check(ref.id, id(0), ok);
+    const v = new Verification(local.knowledge, async () => ({ outcome: "pass", reason: "fixture" }));
+    for (const i of [0, 1, 2]) await v.check(ref.id, id(i), ok);
+    await v.judge(ref.id, id(3), "pass", ok);
+    const receipt = v.complete(ref.id, v.inspect(ref.id).fingerprint);
+    expect(receipt.criteria[0]?.evidence).not.toContain(missing.id);
+    expect(v.inspect(ref.id).evidence).toContainEqual(missing);
+  } finally { close(); }
+});

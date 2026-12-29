@@ -62,7 +62,7 @@ tk ipc serve --socket /path/to/private-directory/tak.sock
 ```
 
 `tk hosts` lists manual, test-only fake, and detected Claude Code capabilities. The live probe makes two model requests, disables Claude tools, uses a temporary empty working directory, and may incur provider charges and create Claude Code session history. Run it only when explicitly authorized. IPC accepts read-only `hosts.list` requests and requires a user-owned private parent directory.
-Set `TAK_CLAUDE_BIN` to a trusted executable path or command name to select a Claude Code wrapper. The live probe prefers `--safe-mode` for signed-in users and falls back to `--bare` on older clients advertising it. The second turn must recall the first token in the same session.
+Set `TAK_CLAUDE_BIN` to a trusted executable path or command name to select a Claude Code wrapper. The live probe prefers `--safe-mode` for signed-in users and falls back to `--bare` on older clients advertising it. The second turn must recall the first token in the same session. Both turns must return successful terminal results with a valid session UUID and distinct event UUIDs.
 
 Send one newline-terminated JSON request per connection. Keep the client open until the server ends the response. Closing the client early cancels pending discovery.
 
@@ -75,7 +75,7 @@ After installing the archive in a dedicated project, run the following commands 
 ```sh
 printf '%s' 'Fix authentication without breaking the API' | tk mission create
 id='<returned mission UUID>'
-printf '%s' '{"result":"Fix authentication","constraints":["Keep the API"],"criteria":[{"condition":"Regression passes","method":"npm test"}]}' |
+printf '%s' '{"result":"Fix authentication","constraints":["Keep the API"],"criteria":[{"condition":"Regression passes","method":"vitest tests/api.test.ts"}]}' |
   tk mission propose "$id" 1
 tk mission inspect "$id"
 tk mission confirm "$id" 2
@@ -83,9 +83,9 @@ tk mission status "$id"
 tk mission link "$id" 3 review-session
 ```
 
-Run `tk mission context ID 8192` to preview the confirmed local mandate. The byte limit applies to the UTF-8 `payload` string, excluding diagnostics and the canonical copy. Confirmation dates can be omitted to fit. If the obligations, exceptions and pending criteria cannot fit, the command fails with `INSUFFICIENT_CONTEXT`. This preview neither records delivery nor sends data.
+Replace the example test path with an existing Vitest file in the project. Run `tk mission context ID 8192` to preview the confirmed local mandate. The byte limit applies to the UTF-8 `payload` string, excluding diagnostics and the canonical copy. Confirmation dates can be omitted to fit. If the obligations, exceptions and pending criteria cannot fit, the command fails with `INSUFFICIENT_CONTEXT`. This preview neither records delivery nor sends data.
 
-Use `mission list` to find local IDs. Propose again to edit or replace a goal, retaining IDs for existing criteria. Only a reviewed confirmation activates the revision. The operator types the requested phrase in a terminal after reviewing the exact change. No human approval commands are exposed to the host socket. This relies on a trusted terminal and OS account. It cannot isolate hostile processes running as that user.
+Use `mission list` to find local IDs. Propose again to edit or replace a goal, retaining IDs for existing criteria. Only a reviewed confirmation activates the revision. While a draft awaits review, Tak withholds new instructions and treats prior packets as stale. The operator types the requested phrase in a terminal after reviewing the exact change. No human approval commands are exposed to the host socket. This relies on a trusted terminal and OS account. It cannot isolate hostile processes running as that user.
 
 - Use `mission pause|resume|disable|enable|cancel ID HEAD` to control assistance. Cancel ends local assistance. See [Continue a stopped turn](#continue-a-stopped-turn) for dispatch and interruption limits.
 - Pipe a JSON source such as `{"origin":"correction","content":"Preserve the public API in this project"}` to `mission capture ID HEAD`. Use `mission discover ID HEAD SOURCE_ID` for a local suggestion. Review the source, candidate and conflicts with `mission inspect ID [subject]`. The local interpreter recognizes a limited set of API phrases and otherwise preserves text for editing. Treat suggestions as untrusted.
@@ -120,7 +120,7 @@ Each check requires approval in a trusted terminal. Review the exact project, cr
 
 - Include every relevant input, configuration and lockfile in the comma-separated project-relative scope. Tak always includes the named test. The default scope covers the workspace except `.git` and `node_modules`. Keep `TAK_HOME` outside the scope. Missing paths, symlinks, nonregular files or a scan above 4,096 entries or 32 MiB make the identity unavailable. The snapshot covers file contents, paths and modes, including uncommitted edits. It cannot attest external services or prevent concurrent file changes.
 - `evidence` lists historical results and each criterion's current evidence IDs. A failed criterion calls for correction. An unknown one calls for a check, a method or human judgment. Incompatible current results remain contested until resolved by a reviewed revision or changed inputs and fresh evidence. A new unavailable run withdraws a prior pass. After an interrupted check the operator can start a fresh check after 95 seconds.
-- When every criterion is satisfied, use the latest fingerprint to record completion. Tak rechecks the current assessment inside the mission transaction. A later relevant edit moves the receipt out of current status while preserving history. `mission context` separates pending actions from criteria to preserve. Verification alone grants no dispatch authority.
+- When every criterion is satisfied, use the latest fingerprint to record completion. New completion receipts and recovery plans cite passing evidence. Inconclusive attempts remain inspectable in the evidence history. Tak rechecks the current assessment inside the mission transaction. A later relevant edit moves the receipt out of current status while preserving history. `mission context` separates pending actions from criteria to preserve. Verification alone grants no dispatch authority.
 
 ## Continue a stopped turn
 
@@ -157,9 +157,9 @@ tk mission attempts "$id"
 
 For the next event, map the finished receipt's `event`, `session` and `response` to `uuid`, `session_id` and `result` using the originating intent revision. Only the approved stop and matching successors can consume that grant. Update relevant evidence before requesting further work. Take care with stdout as it contains the response. The local attempt history stores identifiers and digests without copying the prompt or response text.
 
-- The ceiling counts Tak's automatic dispatches, including uncertain attempts. A fresh explicit grant is needed to extend it. Tak applies a 90-second transport deadline. It cannot enforce provider cost or total host work limits.
+- The ceiling counts Tak's automatic dispatches, including uncertain attempts. Confirmed host cancellation retires the grant. Inspected failures count towards the repetition limit, which also applies to manual fallback. A fresh explicit grant is needed to extend it. Tak applies a 90-second transport deadline. It cannot enforce provider cost or total host work limits.
 - Inspect `continuation.reason` and `hostStop` in status. A repeated unresolved action on the same criterion, inputs and failure category calls for investigation. A changed mandate requires fresh review. `tk mission assisted ID HEAD` removes the automatic grant.
-- Pause, disable and cancel prevent new sends and revoke the grant. The Claude Code adapter cannot confirm immediate interruption. A lost receipt stays unknown and blocks further dispatch and completion pending reconciliation. Never infer success from the host stopping.
+- Pause, disable and cancel prevent new sends and revoke the grant. The Claude Code adapter cannot confirm immediate interruption. A lost turn receipt stays unknown and blocks context delivery, new checks, dispatch and completion pending reconciliation. Never infer success from the host stopping.
 
 ## Check a public contract
 

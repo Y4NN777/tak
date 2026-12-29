@@ -65,7 +65,7 @@ export class Observations {
       }
       const turn = event.kind === "claude-result" && event.eventId
         ? m.attempts?.find(a => a.event === event.eventId) : undefined;
-      if (turn && event.kind === "claude-result" && (turn.revision !== event.intentRevision ||
+      if (turn && event.kind === "claude-result" && (event.error !== false || turn.revision !== event.intentRevision ||
           turn.session !== event.sessionId || turn.responseDigest !== event.responseDigest ||
           (event.attemptId && turn.operation !== event.attemptId))) throw Error("RECEIPT_MISMATCH");
       let rules: { id: string; revision: number }[];

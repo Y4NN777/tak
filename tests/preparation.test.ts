@@ -176,3 +176,15 @@ it("checks stored acknowledgment identity and rejects a damaged payload before s
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("S1.3 withholds fresh instructions while a material revision awaits approval", async () => {
+  const { dir, local, ref } = fixture();
+  try {
+    const old = await local.contexts.save(ref.id, profile, 65536);
+    local.missions.propose(ref, { ...local.missions.inspect(ref.id).active!.goal, constraints: ["changed"] });
+    expect(local.contexts.read(ref.id, old.id).current).toBe(false);
+    await expect(local.contexts.save(ref.id, profile, 65536)).rejects.toThrow("NO_ACTIVE_MANDATE");
+    expect(local.control.payload(ref.id, "local").instruction).toBeNull();
+    expect(local.control.status(ref.id)).toMatchObject({ state: "awaiting-confirmation", next: "review-goal" });
+  } finally { local.close(); rmSync(dir, { recursive: true, force: true }); }
+});

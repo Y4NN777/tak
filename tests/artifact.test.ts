@@ -24,3 +24,12 @@ it("does not call private parameter renames or unsupported replacements proven d
     .toEqual({ changed: [], incomplete: true });
   expect(inspectApi(before, before.replace("s:string", "s?:string")).changed).toEqual(["parse"]);
 });
+
+it("S2.1 compares public overloads without treating a wider implementation as API drift", () => {
+  const contract = "export function parse(s:string):number; export function parse(s:number):number;";
+  const implementation = "export function parse(s:string | number):number {return +s}";
+  const a = contract + implementation;
+  const b = contract + implementation.replace("string | number", "unknown").replace("+s", "Number(s)");
+  expect(inspectApi(a, b)).toEqual({ changed: [], incomplete: false });
+  expect(inspectApi(a, b.replace("s:string", "s:boolean")).changed).toEqual(["parse"]);
+});

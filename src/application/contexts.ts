@@ -16,7 +16,7 @@ export class Contexts {
     try {
       return digest(compose(this.k, mission)) === snapshot;
     } catch (error) {
-      if (error instanceof Error && ["CONFLICT", "NO_ACTIVE_MANDATE"].includes(error.message)) return false;
+      if (error instanceof Error && ["CONFLICT", "NO_ACTIVE_MANDATE", "UNRESOLVED_TURN"].includes(error.message)) return false;
       throw error;
     }
   }

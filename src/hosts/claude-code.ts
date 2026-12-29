@@ -17,6 +17,16 @@ export const claudeResponseSchema = z.object({
   is_error: z.boolean().optional(),
 });
 
+const terminalReceipt = claudeResponseSchema.extend({
+  session_id: z.uuid(), type: z.literal("result"), is_error: z.literal(false), uuid: z.uuid(),
+});
+
+export function parseTerminal(output: string, operation: string) {
+  const receipt = terminalReceipt.safeParse(parseOutput(output, operation));
+  if (!receipt.success) throw Error(operation + " returned an invalid terminal receipt.");
+  return receipt.data;
+}
+
 export type CommandErrorCode =
   | "SPAWN_FAILED"
   | "TIMEOUT"
@@ -241,17 +251,13 @@ function unavailableReport(): HostReport {
   };
 }
 
-export function parseClaudeResponse(output: string, operation = "Claude Code probe") {
-  let value: unknown;
-  try {
-    value = JSON.parse(output);
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      throw new Error(`${operation} returned invalid JSON.`);
-    }
-    throw error;
-  }
+function parseOutput(output: string, operation: string): unknown {
+  try { return JSON.parse(output); }
+  catch { throw Error(operation + " returned invalid JSON."); }
+}
 
+export function parseClaudeResponse(output: string, operation = "Claude Code probe") {
+  const value = parseOutput(output, operation);
   const response = claudeResponseSchema.safeParse(value);
   if (!response.success) {
     throw new Error(`${operation} returned no valid session receipt or result.`);
@@ -385,7 +391,7 @@ export async function runClaudeLiveProbe(
     const workDirectory = await mkdtemp(join(tmpdir(), "tak-claude-probe-"));
     try {
       const token = `TAK_PROBE_${randomUUID().replaceAll("-", "")}`;
-      const first = parseClaudeResponse(
+      const first = parseTerminal(
         (
           await runSuccessful(
             runner,
@@ -406,7 +412,7 @@ export async function runClaudeLiveProbe(
         throw new Error("Claude Code turn probe did not return the expected response.");
       }
 
-      const second = parseClaudeResponse(
+      const second = parseTerminal(
         (
           await runSuccessful(
             runner,
@@ -427,6 +433,9 @@ export async function runClaudeLiveProbe(
       );
       if (second.session_id !== first.session_id || second.result.trim() !== token) {
         throw new Error("Claude Code did not return a matching receipt for the resumed session.");
+      }
+      if (first.uuid === second.uuid) {
+        throw Error("Claude Code resume requires distinct successful event receipts.");
       }
 
       return {

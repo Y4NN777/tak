@@ -4,11 +4,11 @@ import { isDeepStrictEqual } from "node:util";
 import type { Knowledge } from "./knowledge.js";
 
 // Operator-only snapshot. No host credentials or transport are involved.
-export function compose(knowledge: Knowledge, missionId: string) {
-  return knowledge.missions.store.snapshot(() => composeSnapshot(knowledge, missionId));
+export function compose(knowledge: Knowledge, missionId: string, starting?: string) {
+  return knowledge.missions.store.snapshot(() => composeSnapshot(knowledge, missionId, starting));
 }
 
-function composeSnapshot(knowledge: Knowledge, missionId: string) {
+function composeSnapshot(knowledge: Knowledge, missionId: string, starting?: string) {
   const { mission, instruction, decisions, conflicts, sources } = knowledge.view(missionId);
   if (conflicts.length) throw Error("CONFLICT");
   if (!instruction) throw Error("NO_ACTIVE_MANDATE");
@@ -24,7 +24,8 @@ function composeSnapshot(knowledge: Knowledge, missionId: string) {
     return claim && summary.includes(normalize(claim));
   });
   const progress = repeats ? null : candidate;
-  const { criteria } = assess(knowledge, missionId);
+  const { criteria, unresolved } = assess(knowledge, missionId, starting);
+  if (unresolved) throw Error("UNRESOLVED_TURN");
   const context = {
     schemaVersion: 1,
     mission: missionId,
