@@ -33,9 +33,25 @@ export TAK_HOME="$(mktemp -d)"
 
 Keep the absolute CLI and state paths for subsequent shells. Use a persistent private directory for real work. Doctor opens the local database and applies migrations. A storage failure returns a nonzero exit code. The host check runs only version and help commands. An advertised capability still needs a separate authorized trial. The manual path works without Claude Code.
 
+### Guided first use
+
+In a trusted project root, run the installed executable by absolute path, especially when another command already uses the name `tk`. Use the same private state directory in the host and CLI. If needed, set `TAK_CLAUDE_BIN` or `TAK_CODEX_BIN` to an executable path.
+
+```sh
+"$tk" init
+"$tk" init claude
+"$tk" init claude --apply
+```
+
+Substitute `codex` for Claude Code. The first command initializes private storage, checks the Node version and SQLite access, checks PATH for collisions and previews both project configurations. Discovery checks executable files without running the hosts. The selected preview shows the target, existing Tak events and additions. Only `--apply` can change host files. Review the commands and type `install` at the terminal to approve. A different answer leaves the settings untouched. Repeat setup skips current entries.
+
+Tak adds missing event groups and preserves unrelated settings. It reformats JSON and uses private permissions when replacing a file. Close other settings editors first. Links, malformed or lossy JSON, conflicting Tak commands and files above 256 KiB require manual review. If you move the installation, review and remove stale Tak entries before reinstalling. Keep local absolute paths out of Git.
+
+For manual operation run `"$tk" init manual`. Use the mission commands to manage intent locally and `"$tk" mission restart ID new` to review a confirmed handoff. No host connection is required. Hook installation, host trust and mission attachment are separate decisions.
+
 ### Build local release artifacts
 
-From a trusted Linux checkout with Git, tar, Node.js 22.20+ and npm, run `npm ci` first. Use a new output directory. The build reads committed sources from HEAD, checks that the builder matches HEAD and ignores local dist files. Commit any intended changes first.
+From a trusted Linux checkout with Git, tar, util-linux `script`, Node.js 22.20+ and npm, run `npm ci` first. Use a new output directory. The build reads committed sources from HEAD, checks that the builder matches HEAD and ignores local dist files. Commit any intended changes first.
 
 ```sh
 out="$(mktemp -d)/release"
@@ -142,7 +158,7 @@ Each check requires approval in a trusted terminal. Review the exact project, cr
 
 Use a trusted project and a private `TAK_HOME` outside it. Run the host and Tak as the same user, from the same project root, with the same state directory. Review the generated commands. They run with your local permissions and refer to the current Node and installed Tak paths. Regenerate them if either moves.
 
-1. Run `tk hooks claude` or `tk hooks codex`. This prints a JSON fragment. Merge the four entries by event into [Claude Code project settings](https://code.claude.com/docs/en/hooks) in `.claude/settings.local.json` or [Codex project hooks](https://developers.openai.com/codex/hooks/) in `.codex/hooks.json`. Keep existing entries and avoid duplicates. Keep machine-specific paths out of Git. Claude Code can also load the fragment with `--settings` for one invocation.
+1. Complete [guided first use](#guided-first-use) or configure hooks manually. For manual configuration run `tk hooks claude` or `tk hooks codex`. This prints a JSON fragment. Merge the four entries by event into [Claude Code project settings](https://code.claude.com/docs/en/hooks) in `.claude/settings.local.json` or [Codex project hooks](https://developers.openai.com/codex/hooks/) in `.codex/hooks.json`. Keep existing entries and avoid duplicates. Keep machine-specific paths out of Git. Claude Code can also load the fragment with `--settings` for one invocation.
 2. Start or resume the interactive CLI. Review the project and trust only the commands you inspected. In Codex use `/hooks`. In another terminal run `tk mission sessions`. If the start event preceded hook approval, send a harmless message first. Until attached, Tak registers only routing metadata.
 3. Match the session ID with the host. Do not guess when multiple sessions are listed. Run `tk mission attach "$id" codex "$session"` (or substitute `claude`). Review the exact recipient and mandate. Type `attach` to authorize delivery. Keep using the host normally.
 4. Inspect `tk mission observations "$id"` and `tk mission evidence "$id"`. Run `tk mission detach "$id" codex "$session"` to stop sharing. Remove the four hook entries to stop discovery altogether.

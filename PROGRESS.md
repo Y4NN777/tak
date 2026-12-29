@@ -685,3 +685,13 @@ At c4db863 on Linux, `npm run build:artifacts -- DIR` produced @they4nn777/tak 0
 Focused tests failed before the manifest, inspection, build and verification functions existed. Review identified that copying all tracked modules would include unrelated source files and that the initial screen missed additional absolute paths and URLs containing credentials. Regression tests now cover the compiler import closure, private markers, archive drift, changed bytes, mixed revisions and migration gaps. Content screening is heuristic. The build depends on a trusted checkout and installed compiler. An independent review of future release candidates remains required.
 
 Local `npm run quality` passed typecheck, 268 tests in 59 files, build and the separate development package smoke test.
+
+## 2026-12-29 — PKG-02 guided first use
+
+On Linux, built the local release from 3f7ee48, installed its scoped CLI in an external prefix and ran the development mission through that installation. Tak recorded passing doctor, setup and release-install checks and verified completion. The installed release test uses util-linux `script` to exercise both host choices with executable stand-ins and a temporary profile. It checks refusal before creation, approved configuration against `tk hooks` and a byte-identical second run.
+
+A separate disposable project with spaces and an apostrophe in its path used the actual local aclaude and Codex executable paths for discovery. Both were detected. For each host, piped approval failed, terminal refusal preserved existing bytes, approved installation preserved an unrelated Stop command and an unrelated value, and repetition made no change. No unrelated value appeared in the preview. No real host session, inference, plugin registration or global settings changes were involved.
+
+Focused tests initially failed on absent diagnostics, hook planning, approval and installed first-use coverage. Review reproduced loss of duplicate keys during JSON rewriting and writes into custom global directories pointing at project settings. Tests now reject those cases, unsafe links, changed settings, invalid UTF-8 and lossy numeric conversions. Some early focused runs exceeded the default test deadline under load. Rechecks passed using temporary storage without increasing the deadline. Setup assumes a trusted local project and a single settings editor. Rechecking bytes before replacement cannot exclude a concurrent edit during the final filesystem operation.
+
+Local `TMPDIR=/dev/shm taskset -c 6-8 npm run quality` passed typecheck, 278 tests in 60 files, build and development archive installation.

@@ -35,9 +35,9 @@ See [REL-01](docs/SPEC.md#rel-01--ownership-and-licensing) for the approved dist
 | P1-D | [Reuse mission context across long sessions](docs/SPEC.md#p1-d--reuse-mission-context-across-long-sessions) | High | P0-C, P1-C | Measured on Linux |
 | REL-01 | [Ownership and licensing](docs/SPEC.md#rel-01--ownership-and-licensing) | Critical | — | Verified |
 | PKG-01 | [Shared release artifacts](docs/SPEC.md#pkg-01--shared-release-artifacts) | Critical | P1-A, REL-01, P1-B started | Verified on Linux |
-| PKG-02 | [First use](docs/SPEC.md#pkg-02--first-use) | Critical | PKG-01 | Next |
-| PKG-03 | [Claude Code plugin](docs/SPEC.md#pkg-03--claude-code-plugin) | Critical | PKG-02, P0-C | Planned |
-| PKG-04 | [Codex plugin](docs/SPEC.md#pkg-04--codex-plugin) | Critical | PKG-02, P0-C | Planned |
+| PKG-02 | [First use](docs/SPEC.md#pkg-02--first-use) | Critical | PKG-01 | Verified on Linux |
+| PKG-03 | [Claude Code plugin](docs/SPEC.md#pkg-03--claude-code-plugin) | Critical | PKG-02, P0-C | Ready |
+| PKG-04 | [Codex plugin](docs/SPEC.md#pkg-04--codex-plugin) | Critical | PKG-02, P0-C | Ready |
 | PKG-05 | [Optional MCP bridge](docs/SPEC.md#pkg-05--optional-mcp-bridge) | High | PKG-01 | Conditional |
 | PKG-06 | [Upgrade and removal](docs/SPEC.md#pkg-06--upgrade-and-removal) | Critical | PKG-03, PKG-04 | Planned |
 | PKG-07 | [Compatibility matrix](docs/SPEC.md#pkg-07--compatibility-matrix) | High | PKG-06 | Planned |
