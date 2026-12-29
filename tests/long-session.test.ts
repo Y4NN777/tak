@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import {it,expect} from "vitest";
-import { restoreStatus, settlement, schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
+import { usageRows, restoreStatus, settlement, schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
 
 it("counterbalances three arms and both host directions with one immutable acceptance plan",()=>{
   expect(schedule.map(s=>s.arm)).toEqual(["native","frozen","optimized","optimized","frozen","native"]);
@@ -54,4 +54,11 @@ it("reconstructs current evidence by ID and refuses unresolved changes",()=>{
   const change={changes:[["A","satisfied"] as [string,string]]};
   expect(restoreStatus(base,change)).toEqual(new Map([["A","satisfied"],["B","unknown"]]));
   expect(()=>restoreStatus(new Map(),change)).toThrow();
+});
+
+it("counts Codex cumulative usage once per resumed session and Claude per turn",()=>{
+  const rows=readFileSync("benchmarks/results/p1d.jsonl","utf8").trim().split("\n").map(line=>JSON.parse(line));
+  const totals=usageRows(rows.filter(r=>r.run===0));
+  expect(totals.map(r=>r.turn)).toEqual([1,2,3,4,8,9,10,11,12]);
+  expect(totals.reduce((n,r)=>n+r.input,0)).toEqual(27819+61803);
 });

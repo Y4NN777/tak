@@ -86,3 +86,8 @@ export function restoreStatus(previous:Map<string,string>, packet:{
   }
   return current;
 }
+
+// One ordered run, including a partial final session when the host stopped early.
+export function usageRows<T extends {agent:string;turn:number}>(rows:readonly T[]) {
+  return rows.filter((r,i)=>r.agent==="claude" || r.turn%4===0 || i===rows.length-1);
+}
