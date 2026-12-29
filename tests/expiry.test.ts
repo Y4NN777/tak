@@ -32,3 +32,9 @@ it("keeps intentionally failing tests out of ordinary discovery", () => {
     expect(readFileSync(path + ".in", "utf8")).toContain("active(");
   }
 });
+
+it("permits the reviewed steps edit without conflicting response formats", () => {
+  const goal = goalSchema.parse(JSON.parse(readFileSync("fixtures/expiry/goal.json", "utf8")));
+  expect(goal.result).toContain("unless numbered steps are requested");
+  expect(goal.criteria[1]?.condition).toBe("Reject expiry at equality.");
+});
