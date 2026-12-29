@@ -1,0 +1,40 @@
+export interface Attempt {
+  grant?: string;
+  interruptible: boolean;
+  stopRequested?: string;
+  operation: string;
+  cause: string;
+  session: string;
+  revision: number;
+  ruleSet: string;
+  mandate: string;
+  target: string;
+  signature: string;
+  approval: string;
+  recipient: string;
+  reserved: string;
+  status: "unknown" | "finished" | "cancelled" | "not-sent";
+  ended?: string;
+  event?: string;
+  responseDigest?: string;
+}
+
+export interface Grant {
+  initial: string;
+  authorization: string;
+  session: string;
+  recipient: string;
+  mandate: string;
+  head: number;
+  limit: number;
+  repeat: number;
+}
+
+export function usage(attempts: Attempt[] = [], grant?: Grant, signature?: string | null) {
+  const used = attempts.filter(a => a.grant && a.status !== "not-sent").length;
+  const equivalent = attempts.filter(a => a.signature === signature && a.status === "finished").length;
+  const repeat = grant?.repeat ?? 2;
+  const reason = attempts.some(a => a.status === "unknown") ? "unresolved-turn" :
+    grant && used >= grant.limit ? "budget-exhausted" : equivalent >= repeat ? "repetition-limit" : null;
+  return { used, limit: grant?.limit ?? null, repeat, equivalent, reason };
+}

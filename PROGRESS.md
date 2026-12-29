@@ -246,3 +246,37 @@ At d1daa09 on Linux, Node 24.21.0 and npm 11.19.0, npm ci and `TMPDIR=/dev/shm n
 Confirmed a dedicated local mission using the previous CLI. Installed the new npm pack archive in an isolated prefix. The operator approved the local Vitest checks for tests/verdicts.test.ts, tests/identity.test.ts and tests/verification.test.ts. Each exited 0. Scope included src, tests, migrations, both package manifests and tsconfig.json. The installed CLI moved from 0/3 to 3/3, accepted the current fingerprint and returned the same verified completion after restart. This receipt covers those checks only. PR review and CI are separate.
 
 The reference path assumes trusted local project code, a trusted operator and explicit scope. Hashes sample files before and after execution and on assessment. They cannot freeze the filesystem, attest undeclared inputs or establish remote CI identity. No automatic continuation or live host calls.
+
+## IL-07 bounded continuation and stop — 2026-12-29
+
+[PR #15](https://github.com/Y4NN777/tak/pull/15) from develop 56f7660. Each code commit passed TypeScript compilation and focused Vitest checks. The existing mission JSON stores optional grants and attempts without a migration.
+
+- S4.1 — a48c79a. tests/continuation.test.ts initially lacked propose. With the internal check passing and the regression failing, the proposal selected correction, retained the verified criterion, named the remaining target and preserved constraints. Old revisions and nonterminal triggers were rejected.
+- S4.2–S4.3 — 57d8113, 8950aab and 268cd37. Initial controller and adapter imports failed and the CLI returned INVALID_INPUT before wiring. Covered edited assisted approval, refusal, loss of capabilities, manual handoff, two SQLite connections and duplicate stop after reopening. Host starts are serialized with state changes after a durable reservation. Transactions never await the host.
+- S7.1–S7.3 — f6f076a, 1f01320 and 2712242. Missing authorize and a third equivalent dispatch were reproduced before implementing the limits. A two-turn fixture refused a third turn, then accepted a reviewed extension without resetting usage. Changed failing input broke repetition. A request for external writes and a stale approval produced no send, leaving an in-scope alternative.
+- S7.4 and S6.3 — bce1913 and 7a570d9. Status originally returned unverified for both stop fixtures. Tests now distinguish requested, confirmed and unsupported interruption. A pause between reservation and launch prevented submission without spending a slot. The in-flight result retained its original revision after a new constraint was confirmed.
+
+### Pre-Landing Review and EDGE-CASE AUDIT (inline)
+
+Reviewed 268cd37 against develop. Gate edits for six reproduced defects, each with a separate passing regression commit. In-host review with no external reviewer.
+
+| Before correction | Reproduction | Fix |
+|---|---|---|
+| controller.ts L54 | Completion succeeded while a turn was unknown. | b9064f2 gates completion and requests reconciliation. |
+| controller.ts L87 | An unrelated result in the same session consumed an automatic turn. | 2b983d6 binds the grant to its initial stop and returned event chain. |
+| controller.ts L147 | A known response could be attributed to a later mandate. | e90d952 checks session, revision and response digest and retains attempt lineage. |
+| controller.ts L100 | Capability loss returned a stale manual prompt after pause. | 468379d revalidates the proposal. |
+| controller.ts L141 | An earlier terminal event was accepted as a new receipt. | 22d9517 keeps that outcome unknown. |
+| hosts/continuation.ts L29 | Claude parsed the prompt as a tool list. | 74ed2b7 separates the prompt with a double dash. |
+
+### Installed CLI and real host evidence
+
+Linux, Node 24.21.0, npm 11.19.0. Baseline 99 tests. Ran npm ci, `TMPDIR=/dev/shm npm run quality`, npm pack and isolated installation. After the last regression fixture, quality passed at 2712242 with 116 tests in 25 files, typecheck, compilation and installed CLI smoke. No separate lint command. The dedicated Tak mission used the IL-06 CLI for confirmation and the new CLI to check tests/continuation.test.ts, tests/dispatch.test.ts and tests/handoff.test.ts. Edits invalidated the earlier receipt. Rerunning the three checks restored 3/3 and verified completion after restart.
+
+Executed the following separate synthetic exercise using the installed 74ed2b7 CLI. A temporary project contained two synthetic Vitest files. An internal check passed and a regression assertion failed. No repository source was provided to the model. The operator authorized four attempts via aclaude, then extended the total to five. Claude Code 2.1.358, safe print mode, tools disabled. All five attempts counted, including two unsuccessful seed launches. The first returned exit 1 without a retained diagnostic. The second explained the variadic tool argument issue.
+
+1. The third launch established a fresh session with a random marker. Linked it, imported the successful result and checked that the continuation prompt omitted the marker.
+2. Approved one automatic continuation with repetition limit three. Feeding the stop to `tk mission react` resumed the same session with no interactive prompt. The matching result contained the marker and status showed 1/1 and budget-exhausted.
+3. Returned to assisted mode, imported the response, inspected the numbered-steps edit and approved `tk mission continue` once. The fifth launch returned the marker again. All three successful responses shared the same session and had distinct event UUIDs.
+
+This demonstrates bounded tool-free continuation on an operator-fed result. No background event subscription, arbitrary tool execution, cost accounting or immediate Claude interruption was demonstrated. Cancellation confirmation used the controlled interruptible fixture. Uncertain outcomes remain blocked for IL-08. The synthetic regression remained intentionally failing.

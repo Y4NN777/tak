@@ -27,7 +27,7 @@ export async function normalize(raw: unknown) {
   if (event.kind === "claude-result") {
     const { result, ...meta } = event;
     return { ...meta, producerId: "claude-code", sessionId: result.session_id,
-      eventId: result.uuid, error: result.is_error ?? null, payloadRef } as const;
+      eventId: result.uuid, responseDigest: digest(result.result), error: result.is_error ?? null, payloadRef } as const;
   }
   if (event.kind === "artifact") {
     const { before, after, ...meta } = event;
@@ -63,14 +63,19 @@ export class Observations {
           return prior;
         }
       }
+      const turn = event.kind === "claude-result" && event.eventId
+        ? m.attempts?.find(a => a.event === event.eventId) : undefined;
+      if (turn && event.kind === "claude-result" && (turn.revision !== event.intentRevision ||
+          turn.session !== event.sessionId || turn.responseDigest !== event.responseDigest ||
+          (event.attemptId && turn.operation !== event.attemptId))) throw Error("RECEIPT_MISMATCH");
       let rules: { id: string; revision: number }[];
       if (event.contextId) {
         const { canonical } = this.contexts.read(id, event.contextId).prepared;
         if (canonical.intent.revision !== event.intentRevision) throw Error("CONTEXT_MISMATCH");
         rules = canonical.rules;
       } else rules = this.knowledge.view(id).rules;
-      const ruleSet = digest(rules.map(r => [r.id, r.revision]));
-      const item = { ...event, ruleSet, mission: id, intentId: m.intentId, receivedAt: new Date().toISOString(), id: randomUUID() };
+      const ruleSet = turn?.ruleSet ?? digest(rules.map(r => [r.id, r.revision]));
+      const item = { ...event, ...(turn && { attemptId: turn.operation }), ruleSet, mission: id, intentId: m.intentId, receivedAt: new Date().toISOString(), id: randomUUID() };
       this.log.insert(item);
       return item;
     });

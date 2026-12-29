@@ -1,3 +1,4 @@
+import type { Attempt, Grant } from "./turn.js";
 import type { Completion } from "./verification.js";
 import { z } from "zod";
 
@@ -41,6 +42,8 @@ export interface Version {
 }
 
 export interface Mission {
+  attempts?: Attempt[];
+  grant?: Grant;
   completions?: Completion[];
   progressSource?: string;
   sessions?: string[];

@@ -12,6 +12,11 @@ Usage:
   tk mission observe <id> < event.json
   tk mission observations <id>
   tk mission align <id> <observation-id>
+  tk mission next|continue <id> <stop-observation-id> [brief|steps]
+  tk mission automatic <id> <stop-observation-id> <additional-turns> <repeat-limit>
+  tk mission assisted <id> <head>
+  tk mission react <id> < event.json
+  tk mission attempts <id>
   tk mission evidence <id>
   tk mission check <id> <criterion-id>
   tk mission judge <id> <criterion-id> pass|fail

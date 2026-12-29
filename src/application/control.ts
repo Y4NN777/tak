@@ -1,10 +1,12 @@
+import { signature } from "./continuation.js";
+import { usage } from "../domain/turn.js";
 import { assess } from "./verification.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Knowledge } from "./knowledge.js";
 import { digest, type Head } from "./missions.js";
 
-export const actionSchema = z.enum(["enable", "disable", "pause", "resume", "cancel"]);
+export const actionSchema = z.enum(["enable", "disable", "pause", "resume", "cancel", "assisted"]);
 
 export class Control {
   constructor(readonly knowledge: Knowledge) {}
@@ -17,6 +19,12 @@ export class Control {
         case "pause": m.paused = true; break;
         case "resume": m.paused = false; break;
         case "cancel": m.cancelled = true; break;
+        case "assisted": delete m.grant; break;
+      }
+      if (m.paused || m.cancelled || m.disabled) {
+        delete m.grant;
+        const active = m.attempts?.find(a => a.status === "unknown");
+        if (active) active.stopRequested ??= new Date().toISOString();
       }
     });
   }
@@ -62,17 +70,25 @@ export class Control {
   }
 
   private readStatus(id: string) {
-    const { criteria, next, completion } = assess(this.knowledge, id);
+    const view = assess(this.knowledge, id);
+    const { criteria, next, completion } = view;
     const { mission: m, conflicts } = this.knowledge.view(id);
     const state = m.cancelled ? "cancelled" : m.disabled ? "disabled" : m.paused ? "paused"
       : conflicts.length ? "blocked" : completion ? "verified" : m.active ? "active" : "awaiting-confirmation";
+    const continuation = usage(m.attempts, m.grant, signature(view));
+    const latest = m.attempts?.at(-1);
+    const hostStop = latest?.status === "cancelled" ? "confirmed" :
+      latest?.status === "unknown" && latest.stopRequested ?
+        (latest.interruptible ? "requested" : "unsupported") : "unverified";
     const verified = criteria.filter(c => c.status === "satisfied").length;
     return {
       id, head: m.head, state, enabled: !m.disabled && !m.cancelled, paused: !!m.paused,
       revision: m.active?.revision ?? null, criteria, completion, progress: { verified, total: criteria.length },
       next: state === "active" ? next : state === "awaiting-confirmation" ? "review-goal" : null,
       reason: state === "blocked" ? "conflicting decisions" : state === "active" ? next ?? "review-goal" : state,
-      authorizedBy: m.active?.actor ?? null, hostStop: "unverified", automaticDispatch: false,
+      authorizedBy: m.active?.actor ?? null, hostStop, continuation,
+      automaticDispatch: !!m.grant && m.grant.head === m.head && m.grant.mandate === view.mandate &&
+        (next === "correct" || next === "collect-evidence") && state === "active" && !continuation.reason,
     };
   }
 }
