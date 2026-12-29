@@ -57,6 +57,7 @@ export class NativeRun {
 
   private async dispatch(id: string, approve: Approve, review: boolean, edit?: ReturnType<typeof prepareEdit>) {
     const plan = this.plan(id);
+    if (edit && (edit.head !== plan.head || edit.fingerprint !== plan.assessment)) throw Error("STALE_APPROVAL");
     const limit = review ? 2 : 1;
     const run = randomUUID();
     let cause: string = run;

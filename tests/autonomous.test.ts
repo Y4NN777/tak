@@ -1,11 +1,11 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import { join } from "node:path";
 import { writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { NativeRun } from "../src/application/native.js";
 import { Verification } from "../src/application/verification.js";
 import { fixture } from "./turn-fixture.js";
 
-it.each(["success","failure","pause","changed","extra","wrong","denied","pending","check-drift"])(
+it.each(["success","failure","pause","changed","extra","wrong","denied","pending","assessment-drift","check-drift"])(
   "limits authorized edits and rechecks evidence on %s", async mode => {
     const f = await fixture();
     try {
@@ -23,6 +23,13 @@ it.each(["success","failure","pause","changed","extra","wrong","denied","pending
         return { outcome:mode === "failure" ? "fail" : "pass",reason:"fixture" };
       });
       if (mode !== "pending") await f.v.check(f.id,f.m.inspect(f.id).active!.goal.criteria[1]!.id!,async () => {});
+      if (mode === "assessment-drift") {
+        const first = v.inspect(f.id);
+        vi.spyOn(v,"inspect").mockImplementationOnce(() => {
+          writeFileSync(join(f.dir,"regression.test.ts"),"changed");
+          return first;
+        });
+      }
       const run = new NativeRun(f.local.knowledge,f.local.observations,{
         agent:"codex", executable:"trusted", async start(prompt,cwd,_,name) {
           edits++;
@@ -52,6 +59,6 @@ it.each(["success","failure","pause","changed","extra","wrong","denied","pending
         expect(checks).toBe(mode === "check-drift" ? 1 : 0);
         if (mode !== "check-drift") expect(readFileSync(path,"utf8")).toBe(mode === "changed" ? "human" : "original");
       }
-      expect(edits).toBe(["wrong","pending","denied"].includes(mode) ? 0 : 1);
+      expect(edits).toBe(["wrong","pending","assessment-drift","denied"].includes(mode) ? 0 : 1);
     } finally { f.close(); }
   });

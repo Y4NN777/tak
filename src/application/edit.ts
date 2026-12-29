@@ -8,7 +8,7 @@ import type { Verification } from "./verification.js";
 export function prepareEdit(k: Knowledge, v: Verification, id: string, file: string) {
   const m = k.missions;
   const root = m.scope.project;
-  const { head, mandate, next, criteria } = v.inspect(id);
+  const { head, mandate, next, criteria, fingerprint } = v.inspect(id);
   if (next !== "correct" || m.inspect(id).active?.goal.editableFile !== file ||
       criteria.length > 8 || criteria.some(c => !c.artifact || c.status === "contested")) {
     throw Error("EDIT_NOT_AUTHORIZED");
@@ -29,7 +29,7 @@ export function prepareEdit(k: Knowledge, v: Verification, id: string, file: str
     if (measure() !== identity || digest(source(root,file)) !== digest(after ?? before)) throw Error("WORKSPACE_CHANGED");
   }
   return {
-    file, guard, original: before.text,
+    file, guard, original: before.text, head, fingerprint,
     policy: { file, tests, identity, limit: 1,
       effect: "Install one generated edit and execute each listed Vitest check with local permissions. Failed edits remain for review." },
     stage(dir: string) {
