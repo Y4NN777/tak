@@ -1,10 +1,16 @@
 import { z } from "zod";
 import { text } from "./intent.js";
 
+export const progressSchema = z.strictObject({ revision: text, summary: text });
+
 export const sourceSchema = z.strictObject({
-  origin: z.enum(["prompt", "correction", "history", "import", "agent", "tool"]),
+  origin: z.enum(["prompt", "correction", "history", "import", "agent", "tool", "progress"]),
   content: text,
   restricted: z.boolean().default(false),
+}).refine(s => {
+  if (s.origin !== "progress" || s.restricted) return true;
+  try { return progressSchema.safeParse(JSON.parse(s.content)).success; }
+  catch { return false; }
 });
 export type Source = z.output<typeof sourceSchema> & { id: string; mission: string; revision: number };
 

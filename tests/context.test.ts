@@ -105,3 +105,24 @@ it("previews a local CLI context without mutating the mission or sending it", as
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("S3.1 uses the latest supplied work revision as observation, never as completion evidence", () => {
+  const { k, ref } = setup();
+  const report = (revision: string, summary: string) => ({
+    origin: "progress", content: JSON.stringify({ revision, summary }),
+  });
+  const a = k.capture(ref, report("old", "obsolete"));
+  const b = k.capture(a, report("new", "test pending"));
+
+  const { context, missing } = compose(k, ref.id);
+  expect(context.artifactRevision).toBe("new");
+  expect(context.observation).toMatchObject({ source: b.source, summary: "test pending" });
+  expect(missing).toHaveLength(0);
+  expect(JSON.stringify(context)).not.toMatch(/obsolete|secret|private/);
+  expect(context.pending[0]?.status).toBe("unknown");
+  const restricted = k.capture(b, { ...report("secret", "private"), restricted: true });
+  const withheld = compose(k, ref.id);
+  expect(withheld.missing).toContain(restricted.source);
+  expect(withheld.context.artifactRevision).toBeNull();
+  expect(JSON.stringify(withheld.context)).not.toMatch(/obsolete|secret|private|test pending/);
+});

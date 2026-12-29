@@ -1,3 +1,4 @@
+import { progressSchema } from "../domain/rules.js";
 import { isDeepStrictEqual } from "node:util";
 import type { Knowledge } from "./knowledge.js";
 
@@ -9,6 +10,8 @@ export function compose(knowledge: Knowledge, missionId: string) {
 
   const { goal, rules, intent, revision } = instruction;
   const selected = new Set(rules.map(r => r.id));
+  const latest = sources.find(s => s.id === mission.progressSource && !s.restricted);
+  const progress = latest ? progressSchema.parse(JSON.parse(latest.content)) : null;
   const context = {
     schemaVersion: 1,
     mission: missionId,
@@ -17,8 +20,10 @@ export function compose(knowledge: Knowledge, missionId: string) {
     pending: goal.criteria.map(c => ({ id: c.id, revision: c.revision, status: "unknown" })),
     rules: rules.map(({ id, revision, source, sourceRevision, rule }) =>
       ({ id, revision, source, sourceRevision, rule })),
-    // Artifact observations and evidence arrive in IL-05/06.
-    artifactRevision: null,
+    artifactRevision: progress?.revision ?? null,
+    observation: latest && progress ? {
+      source: latest.id, sourceRevision: latest.revision, summary: progress.summary, verified: false,
+    } : null,
   };
   const excluded = decisions.filter(d => !selected.has(d.id)).map(d => ({
     id: d.id, reason: d.status === "confirmed" ? "superseded" : d.status,

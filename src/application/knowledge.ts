@@ -44,6 +44,7 @@ export class Knowledge {
     return this.missions.change(ref, request, ["capture", parsed, candidate], m => {
       const source = { ...parsed, id: randomUUID(), mission: m.id, revision: 1 };
       this.missions.store.addSource(source);
+      if (parsed.origin === "progress") m.progressSource = source.id;
       if (candidate === undefined) return { source: source.id };
       return this.addCandidate(m, source.id, candidate);
     });
