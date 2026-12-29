@@ -132,3 +132,24 @@ it("exposes durable records to the CLI and refuses unattended or mismatched tran
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("refreshes deletion consent if a new context will be redacted", async () => {
+  const { dir, local, ref } = fixture();
+  try {
+    const k = local.knowledge;
+    const item = k.capture(ref, { origin: "prompt", content: "Preserve" },
+      { key: "keep", value: "yes", scope: "mission" });
+    k.decide(item, item.digest!, "mission");
+    const prior = local.control.deletion(ref.id, item.source!);
+    const record = await local.contexts.save(ref.id, profile, 8192);
+    expect(() => local.control.forget(ref.id, item.source!, prior.approval)).toThrow("STALE");
+    expect(local.contexts.read(ref.id, record.id).current).toBe(true);
+    const review = local.control.deletion(ref.id, item.source!);
+    expect(review.contextCount).toBe(1);
+    local.control.forget(ref.id, item.source!, review.approval);
+    expect(() => local.contexts.read(ref.id, record.id)).toThrow("REMOVED");
+  } finally {
+    local.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

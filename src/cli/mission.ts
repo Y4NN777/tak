@@ -66,7 +66,7 @@ export async function missionCommand(args: string[]) {
       if (operation === "edit") return knowledge.edit({ ...ref, decision: item }, JSON.parse(await input()));
       if (operation === "forget") {
         const review = control.deletion(id, item);
-        await approve("forget", { scope, ...ref, source: review.source, dependentDecisions: review.count });
+        await approve("forget", { scope, ...ref, source: review.source, dependentDecisions: review.count, contexts: review.contextCount });
         return control.forget(id, item, review.approval);
       }
       if (operation === "decide") {
