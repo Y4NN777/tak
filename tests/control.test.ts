@@ -73,3 +73,16 @@ it("I4 removes source and dependent material even after cancellation without cro
   expect(db.prepare("SELECT COUNT(*) AS n FROM decisions").get()).toEqual({ n: 0 });
   expect(() => control.forget(saved.id, candidate.source!, 1)).toThrow("STALE");
 });
+
+it("allows revoking reusable rules after cancellation without reopening the mission", () => {
+  const { k, active, control, missions } = setup();
+  const candidate = k.capture(active, { origin: "prompt", content: "Use JSON" },
+    { key: "format", value: "JSON", scope: "project" });
+  const ref = control.transition(k.decide(candidate, candidate.digest!, "project"), "cancel");
+  const other = missions.prepare("another mission");
+  expect(k.view(other.id).rules).toHaveLength(1);
+  const removed = k.revoke(ref, candidate.decision!);
+  expect(k.view(other.id).rules).toHaveLength(0);
+  expect(control.status(ref.id).state).toBe("cancelled");
+  expect(() => control.transition(removed, "resume")).toThrow("CANCELLED");
+});

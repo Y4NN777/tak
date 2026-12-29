@@ -44,11 +44,11 @@ export class Missions {
     return { id, head, ...(proposal && { digest: digest([this.scope, id, head, proposal, this.confirmed(id)]) }) };
   }
 
-  change({ id, head }: Head, request: string, command: unknown, update: (m: Mission) => Partial<Receipt> | void) {
+  change({ id, head }: Head, request: string, command: readonly [string, ...unknown[]], update: (m: Mission) => Partial<Receipt> | void) {
     return this.store.write(this.scope, request, [id, head, command], () => {
       const state = this.read(id);
       if (state.head !== head) throw Error("STALE_REVISION");
-      if (state.cancelled) throw Error("CANCELLED");
+      if (state.cancelled && command[0] !== "revoke") throw Error("CANCELLED");
       const extra = update(state);
       state.head++;
       this.store.save(this.scope, id, state);
