@@ -28,6 +28,9 @@ function object(value:unknown):asserts value is Record<string,unknown> {
 export function planHooks(agent:Agent,node:string,cli:string,source:string) {
   let config:unknown;
   try { config=JSON.parse(source); } catch { throw Error("INVALID_HOOK_SETTINGS"); }
+  // Refuse rewrites that could drop duplicate keys or round unrelated numbers.
+  const compact=source.replace(/"(?:[^"\\]|\\.)*"|\s+/g,token=>token.startsWith('"')?token:"");
+  if(JSON.stringify(config)!==compact) throw Error("INVALID_HOOK_SETTINGS");
   object(config);
   const hooks=config.hooks===undefined ? {} : config.hooks;
   object(hooks);

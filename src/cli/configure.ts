@@ -13,7 +13,9 @@ function read(dir:string,path:string) {
   if(!stat) return undefined;
   if(!stat.isFile() || stat.nlink!==1 || stat.uid!==process.getuid?.() || stat.size>262144)
     throw Error("UNSAFE_HOOK_FILE");
-  return readFileSync(path,"utf8");
+  const bytes=readFileSync(path);
+  if(!Buffer.from(bytes.toString()).equals(bytes)) throw Error("INVALID_HOOK_SETTINGS");
+  return bytes.toString();
 }
 
 type Approve=(action:string,details:unknown)=>Promise<void>;

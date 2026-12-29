@@ -79,3 +79,17 @@ it("guides manual use, requires a detected host and a separate apply decision",a
     expect(existsSync(join(root,".codex"))).toBe(false);
   } finally {rmSync(root,{recursive:true,force:true});}
 });
+
+it("refuses settings that would lose keys, numeric precision or invalid bytes",async()=>{
+  const root=mkdtempSync("/tmp/tak-json-");
+  try {
+    mkdirSync(join(root,".codex"));
+    const file=join(root,".codex/hooks.json");
+    for(const data of [Buffer.from('{"a":1,"a":2}'),Buffer.from('{"n":9007199254740993}'),
+      Buffer.concat([Buffer.from('{"k":"'),Buffer.from([255]),Buffer.from('"}')])]) {
+      writeFileSync(file,data);
+      await expect(configure(root,"codex","/tk",async()=>{})).rejects.toThrow("INVALID_HOOK_SETTINGS");
+      expect(readFileSync(file)).toEqual(data);
+    }
+  } finally {rmSync(root,{recursive:true,force:true});}
+});
