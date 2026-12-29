@@ -17,12 +17,12 @@ export const claudeResponseSchema = z.object({
   is_error: z.boolean().optional(),
 });
 
-export const terminalReceipt = claudeResponseSchema.extend({
+const terminalReceipt = claudeResponseSchema.extend({
   session_id: z.uuid(), type: z.literal("result"), is_error: z.literal(false), uuid: z.uuid(),
 });
 
-function parseTerminal(output: string, operation: string) {
-  const receipt = terminalReceipt.safeParse(JSON.parse(output));
+export function parseTerminal(output: string, operation: string) {
+  const receipt = terminalReceipt.safeParse(parseOutput(output, operation));
   if (!receipt.success) throw Error(operation + " returned an invalid terminal receipt.");
   return receipt.data;
 }
@@ -251,17 +251,13 @@ function unavailableReport(): HostReport {
   };
 }
 
-export function parseClaudeResponse(output: string, operation = "Claude Code probe") {
-  let value: unknown;
-  try {
-    value = JSON.parse(output);
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      throw new Error(`${operation} returned invalid JSON.`);
-    }
-    throw error;
-  }
+function parseOutput(output: string, operation: string): unknown {
+  try { return JSON.parse(output); }
+  catch { throw Error(operation + " returned invalid JSON."); }
+}
 
+export function parseClaudeResponse(output: string, operation = "Claude Code probe") {
+  const value = parseOutput(output, operation);
   const response = claudeResponseSchema.safeParse(value);
   if (!response.success) {
     throw new Error(`${operation} returned no valid session receipt or result.`);

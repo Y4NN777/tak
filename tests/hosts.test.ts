@@ -323,3 +323,10 @@ it("I1 rejects a nonterminal or unresumable first response before a second call"
   await expect(runClaudeLiveProbe("claude", invalid)).rejects.toThrow(/terminal/);
   expect(calls).toBe(1);
 });
+
+it("I1 keeps malformed host output out of probe diagnostics", async () => {
+  const runner: CommandRunner = async (_, args) => ({ status: 0, signal: null, stderr: "",
+    stdout: args.includes("--help") ? "--print --output-format --resume --tools --safe-mode"
+      : args.includes("--version") ? "Claude Code fixture" : "SYNTHETIC_PRIVATE_TEXT" });
+  await expect(runClaudeLiveProbe("claude", runner)).rejects.toThrow("returned invalid JSON");
+});

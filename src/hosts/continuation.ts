@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { TurnHost } from "../ports/turn.js";
-import { terminalReceipt, inspectClaudeCode, runCommand, type CommandRunner } from "./claude-code.js";
+import { parseTerminal, inspectClaudeCode, runCommand, type CommandRunner } from "./claude-code.js";
 
 // Explicit opt-in only. This port never starts a new session or a native goal loop.
 export function claudeTurnHost(executable?: string, runner: CommandRunner = runCommand): TurnHost {
@@ -25,9 +25,11 @@ export function claudeTurnHost(executable?: string, runner: CommandRunner = runC
       const args = ["--resume", turn.session, "--safe-mode", "--print", "--output-format", "json", "--tools", "", "--", turn.prompt];
       const result = await runner(executable, args, { cwd: process.cwd(), signal, timeoutMs: 90_000 });
       if (result.status !== 0 || result.signal) return { status: "unknown" };
-      const parsed = terminalReceipt.safeParse(JSON.parse(result.stdout));
-      if (!parsed.success || parsed.data.session_id !== turn.session) return { status: "unknown" };
-      return { status: "finished", session: turn.session, event: parsed.data.uuid, response: parsed.data.result };
+      let parsed;
+      try { parsed = parseTerminal(result.stdout, "Claude Code continuation"); }
+      catch { return { status: "unknown" }; }
+      if (parsed.session_id !== turn.session) return { status: "unknown" };
+      return { status: "finished", session: turn.session, event: parsed.uuid, response: parsed.result };
     },
   };
 }
