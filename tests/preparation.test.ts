@@ -153,3 +153,26 @@ it("refreshes deletion consent if a new context will be redacted", async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("checks stored acknowledgment identity and rejects a damaged payload before sending", async () => {
+  const { openDatabase } = await import("../src/storage/database.js");
+  const { dir, local, ref } = fixture();
+  const db = openDatabase(join(dir, "tak.sqlite"));
+  try {
+    const c = local.contexts;
+    const a = await c.save(ref.id, profile, 8192);
+    await c.deliver(ref.id, a.id, a.fingerprint, "operator", async packet =>
+      ({ receipt: packet.fingerprint, proposal: "review" }));
+    db.prepare("UPDATE context_delivery SET acknowledged_digest='wrong' WHERE context=?").run(a.id);
+    expect(() => c.read(ref.id, a.id)).toThrow("INVALID_RECEIPT");
+    const b = await c.save(ref.id, profile, 8192);
+    db.prepare("UPDATE context_revisions SET prepared='{}' WHERE id=?").run(b.id);
+    await expect(c.deliver(ref.id, b.id, b.fingerprint, "operator", async () => {
+      throw Error("unexpected send");
+    })).rejects.toThrow("INVALID_REPRESENTATION");
+  } finally {
+    db.close();
+    local.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -63,6 +63,9 @@ export class Contexts {
       this.k.missions.read(mission);
       const { prepared: body, ...metadata } = this.journal.get(mission, id);
       if (body === null) throw Error("REMOVED");
+      if (metadata.delivery === "delivered"
+        ? metadata.receipt !== metadata.fingerprint || !metadata.acknowledged
+        : metadata.receipt !== null || metadata.acknowledged !== null) throw Error("INVALID_RECEIPT");
       if (digest([mission, id, body]) !== metadata.fingerprint) throw Error("INVALID_REPRESENTATION");
       const prepared = JSON.parse(body) as Prepared;
       verify(prepared.canonical, prepared.format, prepared.payload);
