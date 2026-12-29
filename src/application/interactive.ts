@@ -18,15 +18,22 @@ export class Interactive {
     return this.list().find(item => item.agent === agent && item.session === session);
   }
 
-  private plan(id:string, item:Session) {
+  private authority(id:string, item:Session) {
     const { instruction,mission } = this.k.view(id);
-    const view = assess(this.k,id);
-    if (!instruction || !view.enabled || view.unresolved || view.completion || mission.grant) throw Error("INACTIVE");
+    if (!instruction || mission.attempts?.some(a=>a.status==="unknown") || mission.grant) throw Error("INACTIVE");
     const { agent,session,generation,expires } = item;
     const { goal,rules,revision } = instruction;
     const confirmed = { id,head:mission.head,agent,session,generation,expires,scope:this.k.missions.scope,
       revision,goal,rules:rules.map(r => ({ id:r.id,revision:r.revision,rule:r.rule })) };
     const binding = { mission:id,approval:digest(confirmed),revision,ruleSet:digest(rules.map(r => [r.id,r.revision])) };
+    return { confirmed,binding,intentId:mission.intentId };
+  }
+
+  private plan(id:string, item:Session, auth = this.authority(id,item)) {
+    const {confirmed,binding} = auth;
+    const {revision,goal} = confirmed;
+    const view = assess(this.k,id);
+    if (view.completion) throw Error("INACTIVE");
     const progress = { id, revision, next:view.next, status:view.criteria.map(c => [c.id,c.status]) };
     const reference = JSON.stringify({ guidance:"Use the previously supplied Tak mandate. No new permissions.",...progress });
     const additionalContext = JSON.stringify({
@@ -91,10 +98,10 @@ export class Interactive {
         return {};
       }
       const { mission,revision,ruleSet,approval } = item.binding;
-      let plan;
-      try { plan = this.plan(mission,item); } catch { return {}; }
-      if (approval !== plan.binding.approval) return {};
-      const base = { schemaVersion:1 as const,mission,intentId:this.k.missions.read(mission).intentId,
+      let auth;
+      try { auth = this.authority(mission,item); } catch { return {}; }
+      if (approval !== auth.binding.approval) return {};
+      const base = { schemaVersion:1 as const,mission,intentId:auth.intentId,
         intentRevision:revision,ruleSet,sessionId:session,producerId:agent,receivedAt:new Date().toISOString() };
       if (kind === "Stop") {
         if (!item.pending || item.pending.turn !== turn) return {};
@@ -106,6 +113,8 @@ export class Interactive {
         this.sessions.save(item);
         return {};
       }
+      let plan;
+      try { plan = this.plan(mission,item,auth); } catch { return {}; }
       const id = randomUUID();
       const eventId = "prompt:"+digest([session,turn ?? id]);
       if (this.log.known(mission,agent,eventId)) return {};
