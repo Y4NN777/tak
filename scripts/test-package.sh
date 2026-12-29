@@ -19,3 +19,15 @@ if "$tk" invalid 2>error; then
   exit 1
 fi
 grep 'Unknown command' error
+export TAK_HOME="$project/data"
+created=$(printf '%s' 'Fix authentication' | "$tk" mission create)
+id=$(node -p 'JSON.parse(process.argv[1]).id' "$created")
+printf '%s' '{"result":"Fix auth","criteria":[{"condition":"regression passes","method":"npm test"}]}' |
+  "$tk" mission propose "$id" 1
+"$tk" mission inspect "$id" | grep 'Fix authentication'
+"$tk" mission status "$id" | grep 'awaiting-confirmation'
+if printf 'yes\n' | "$tk" mission confirm "$id" 2 2>error; then
+  echo "Piped confirmation accepted" >&2
+  exit 1
+fi
+grep 'INTERACTIVE' error

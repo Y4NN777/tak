@@ -8,6 +8,10 @@ const help = `Tak — Your intent. Unbroken.
 
 Usage:
   tk hosts
+  tk mission create | list
+  tk mission inspect <id> [subject] | status <id>
+  tk mission propose|confirm|pause|resume|enable|disable|cancel <id> <head>
+  tk mission link <id> <head> <session>
   tk host probe claude [--live]
   tk ipc serve --socket <path>
   tk --help
@@ -59,6 +63,11 @@ export async function runCli(args: string[]): Promise<number> {
   }
 
   switch (args[0]) {
+    case "mission": {
+      const { missionCommand } = await import("./cli/mission.js");
+      printJson(await missionCommand(args.slice(1)));
+      return 0;
+    }
     case "hosts":
       if (args.length !== 1) throw new Error("Usage: tk hosts");
       printJson(await listHostReports());
