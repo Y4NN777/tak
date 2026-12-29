@@ -11,3 +11,25 @@ export function verdict(results: Outcome[]) {
   if (results.includes("fail")) return pass ? "contested" : "failed";
   return pass ? "satisfied" : "unknown";
 }
+
+export interface Result {
+  outcome: Outcome;
+  reason: string;
+  report?: string;
+  exit?: number | null;
+}
+
+export interface Evidence extends Result {
+  id: string;
+  mission: string;
+  criterion: string;
+  revision: number;
+  intentRevision: number;
+  mandate: string;
+  method: string;
+  evidenceScope: string;
+  artifact: string | null;
+  actor: string;
+  source: "vitest" | "human";
+  recorded: string;
+}
