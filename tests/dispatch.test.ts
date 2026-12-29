@@ -55,3 +55,25 @@ it("S4.3 uses manual handoff on capability loss and never retries ambiguous effe
     expect(calls).toBe(1);
   } finally { f.close(); }
 });
+
+it("S7.1 authorizes a finite session budget once and requires explicit extension across restart", async () => {
+  const f = await fixture();
+  const other = openLocal(f.home, f.dir);
+  try {
+    const c = controller(f.local);
+    const trigger = await f.stop();
+    const noPrompt = async () => { throw Error("unexpected approval"); };
+    await expect(c.authorize(f.id, trigger, 0, 4, approve)).rejects.toThrow("LIMIT");
+    await expect(c.authorize(f.id, trigger, 2, 4, noPrompt)).rejects.toThrow("unexpected approval");
+    await c.authorize(f.id, trigger, 2, 4, approve);
+    await c.send(f.id, trigger, noPrompt);
+    const reopened = controller(other);
+    await reopened.send(f.id, await f.stop(), noPrompt);
+    const third = await f.stop();
+    await expect(reopened.send(f.id, third, noPrompt)).rejects.toThrow("BUDGET_EXHAUSTED");
+    expect(other.control.status(f.id).continuation).toMatchObject({ used: 2, limit: 2, reason: "budget-exhausted" });
+    await reopened.authorize(f.id, third, 1, 4, approve);
+    await reopened.send(f.id, third, noPrompt);
+    expect(f.local.control.status(f.id).continuation.used).toBe(3);
+  } finally { other.close(); f.close(); }
+});

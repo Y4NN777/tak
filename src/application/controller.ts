@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Mission } from "../domain/intent.js";
-import type { Attempt } from "../domain/turn.js";
+import { usage, type Attempt, type Grant } from "../domain/turn.js";
 import type { TurnHost, TurnResult } from "../ports/turn.js";
 import type { Knowledge } from "./knowledge.js";
 import type { Observations } from "./observations.js";
@@ -35,8 +35,43 @@ export class Controller {
     if (m.attempts?.some(a => a.status === "unknown")) throw Error("UNRESOLVED_TURN");
   }
 
+  async authorize(id: string, cause: string, limit: number, repeat: number,
+    approve: (action: string, details: unknown) => Promise<void>) {
+    if (![limit, repeat].every(n => Number.isSafeInteger(n) && n > 0 && n <= 100)) throw Error("INVALID_LIMIT");
+    const recipient = await this.host.refresh();
+    if (!recipient) throw Error("MANUAL_ONLY");
+    const proposal = () => {
+      const plan = propose(this.k, this.log, id, cause);
+      const m = this.k.missions.read(id);
+      this.guard(m, cause);
+      const { used } = usage(m.attempts);
+      return { ...this.review(plan, recipient), used, additional: limit, ceiling: used + limit, repeat };
+    };
+    const review = proposal();
+    const authorization = digest(review);
+    await approve("automatic", review);
+    if (await this.host.refresh() !== recipient) throw Error("CAPABILITY_CHANGED");
+    const { plan } = review;
+    return this.k.missions.change({ id, head: plan.head }, randomUUID(), ["automatic", authorization], m => {
+      if (digest(proposal()) !== authorization) throw Error("STALE_APPROVAL");
+      m.grant = { authorization, recipient, head: m.head + 1, mandate: plan.mandate,
+        session: plan.session, limit: review.ceiling, repeat };
+    });
+  }
+
+  private policy(m: Mission, grant: Grant | undefined, review: Review) {
+    if (m.grant?.authorization !== grant?.authorization) throw Error("STALE_APPROVAL");
+    if (!grant) return;
+    const { plan, recipient } = review;
+    if (grant.head !== m.head || plan.session !== grant.session || recipient !== grant.recipient ||
+        plan.mandate !== grant.mandate || plan.style !== "brief") throw Error("REAUTHORIZE");
+    if (usage(m.attempts, grant).used >= grant.limit) throw Error("BUDGET_EXHAUSTED");
+  }
+
   async send(id: string, cause: string, approve: Approve, style = "brief") {
-    this.guard(this.k.missions.read(id), cause);
+    const state = this.k.missions.read(id);
+    this.guard(state, cause);
+    const grant = state.grant;
     const plan = propose(this.k, this.log, id, cause, style);
     const recipient = await this.host.refresh();
     const manual = { status: "manual" as const, dispatched: false, prompt: plan.prompt,
@@ -44,7 +79,8 @@ export class Controller {
     if (!recipient) return manual;
     const review = this.review(plan, recipient);
     const approval = review.approval;
-    await approve("continue", review);
+    this.policy(state, grant, review);
+    if (!grant) await approve("continue", review);
     if (await this.host.refresh() !== recipient) return manual;
     const operation = randomUUID();
     const validate = () => {
@@ -54,9 +90,10 @@ export class Controller {
     };
     this.write(id, operation, m => {
       this.guard(m, cause);
+      this.policy(m, grant, review);
       const { session, revision, mandate, target, signature } = validate();
       (m.attempts ??= []).push({ operation, cause, recipient, session, revision, mandate, target, signature,
-        approval, reserved: new Date().toISOString(), status: "unknown" });
+        ...(grant && { grant: grant.authorization }), approval, reserved: new Date().toISOString(), status: "unknown" });
     });
 
     // Commit uncertainty first. Serialize only the start with control and mandate mutations.
