@@ -66,3 +66,19 @@ it("does not use an ambiguous unnumbered stop to authorize a reference",async()=
     expect(f.local.observations.list(f.id).some(o=>o.kind==="interactive-stop")).toBe(false);
   } finally {f.close();}
 });
+
+it("keeps the previous status reference when every criterion changes",async()=>{
+  const f=await fixture();
+  try {
+    const api=f.local.interactive;
+    const event={session:"both",turn:null};
+    api.handle("claude",{...event,kind:"SessionStart"});
+    await api.attach(f.id,"claude",event.session,async()=>{});
+    const send=()=>api.handle("claude",{...event,kind:"UserPromptSubmit"});
+    send();
+    api.handle("claude",{...event,kind:"Stop"});
+    for(const name of ["internal","regression"]) writeFileSync(join(f.dir,name+".test.ts"),"new");
+    expect(sameStatus(send())).toEqual([[f.a,"unknown"],[f.b,"unknown"]]);
+    expect(f.local.observations.list(f.id).at(-1)).toMatchObject({delivery:{reason:"status-shorter",omitted:0}});
+  } finally {f.close();}
+});

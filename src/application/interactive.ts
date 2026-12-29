@@ -128,19 +128,22 @@ export class Interactive {
       const prior = item.acknowledged;
       const { criteria, progress } = plan;
       const changes = progress.status.filter((_,i)=>criteria[i]!==prior?.criteria[i]);
-      const reference = JSON.stringify({
+      const delta = JSON.stringify({
         guidance:"Reuse confirmed mandate. Apply status changes by ID. No new permissions.",
         id:mission,revision,next:progress.next,changes,
       });
+      const status = JSON.stringify({ guidance:"Use the previously supplied Tak mandate. No new permissions.",...progress });
+      const shorter = Buffer.byteLength(status)<=Buffer.byteLength(delta);
+      const reference = shorter ? status : delta;
       const valid = prior && prior.approval===approval && prior.criteria.length===criteria.length;
       const reason = turn===null && item.ambiguousStops ? "ambiguous-stop" : item.pending ? "missing-stop" : !valid ? "refresh" :
-        Buffer.byteLength(reference)>=Buffer.byteLength(plan.additionalContext) ? "full-shorter" : "matched-stop";
-      const reuse = reason==="matched-stop";
+        Buffer.byteLength(reference)>=Buffer.byteLength(plan.additionalContext) ? "full-shorter" : shorter ? "status-shorter" : "matched-stop";
+      const reuse = reason==="matched-stop" || reason==="status-shorter";
       const additionalContext = reuse ? reference : plan.additionalContext;
       this.log.insert({ ...base,kind:"interactive-prompt",id,eventId,payloadRef:digest(additionalContext),
         ...(reuse && prior && {causeId:prior.id}),
         delivery:{mode:reuse?"reference":"full",reason,changed:changes.length,
-          omitted:reuse ? criteria.length-changes.length : 0} });
+          omitted:reuse && !shorter ? criteria.length-changes.length : 0} });
       item.pending = { id,turn,snapshot:{id,approval,criteria} };
       this.sessions.save(item);
       return { hookSpecificOutput:{hookEventName:kind,additionalContext} };
