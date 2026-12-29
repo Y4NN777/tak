@@ -35,7 +35,7 @@ export class Knowledge {
     const candidates = decisions.filter(d => d.status === "candidate")
       .map(d => ({ ...d, ...(examples.has(d.source) && { evidence: examples.get(d.source) }),
         digest: this.approval(mission, d) }));
-    const instruction = mission.active && !mission.disabled && !mission.paused && !mission.cancelled && !conflicts.length ? {
+    const instruction = mission.active && !mission.proposal && !mission.disabled && !mission.paused && !mission.cancelled && !conflicts.length ? {
       intent: mission.intentId, revision: mission.active.revision, goal: mission.active.goal, rules,
     } : null;
     return { mission, decisions, candidates, sources, rules, conflicts, relations, instruction };

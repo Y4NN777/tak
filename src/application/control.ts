@@ -74,7 +74,7 @@ export class Control {
     const { criteria, next, completion } = view;
     const { mission: m, conflicts } = this.knowledge.view(id);
     const state = m.cancelled ? "cancelled" : m.disabled ? "disabled" : m.paused ? "paused"
-      : conflicts.length ? "blocked" : completion ? "verified" : m.active ? "active" : "awaiting-confirmation";
+      : conflicts.length ? "blocked" : completion ? "verified" : m.active && !m.proposal ? "active" : "awaiting-confirmation";
     const continuation = usage(m.attempts, m.grant, signature(view));
     const latest = m.attempts?.at(-1);
     const hostStop = latest?.status === "cancelled" ? "confirmed" :
