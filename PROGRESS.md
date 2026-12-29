@@ -665,3 +665,11 @@ Run `node benchmarks/long-session.mjs --bounded FROZEN_ROOT INDEX` at 56d85de wi
 **6/6 verified packages.** All 72 scheduled turns succeeded after one bounded correction (73 host calls). Claude Code in optimized run 2 needed a second proposal on turn 2. The first was rejected before writing. All six inspections were correct on the first attempt. All 12 final checks passed and all inventories matched. No fixture substitution, reconstructed leg or abandoned run in this round. The correction adds 163 bytes and outweighs the 88-byte reference reduction on that route. This gate demonstrates delivery on this workload with feedback. It does not demonstrate a general advantage over native tools or resolve the cause of the earlier rejected decisions.
 
 The installed Tak CLI correctly invalidated the prior completion on changed benchmark inputs, checked database, mission-reuse and long-session again and returned verified after a fresh completion.
+
+## 2026-12-29 — REL-01 ownership and distribution identity
+
+The owner approved the [REL-01 decisions](docs/SPEC.md#rel-01--ownership-and-licensing). GitHub returned the same ID (171065166) for the active account and the owner of the public repository. The GitHub display name matches the configured Git author. The historical extension paths from a second human contributor are absent from this checkout. The release review still needs to check all redistributed components.
+
+On the public npm registry, `npm whoami` returned HTTP 401 in and outside the checkout. `npm view @y4nn777/tak name` returned HTTP 404. Neither response proves ownership, availability or permission to publish. No publication or reservation attempted.
+
+The archive guard first rejected a fixture containing LICENSE and NOTICE. After the fix, `vitest run tests/pack-guard.test.ts` passed, including missing-member cases. The license matches the [Apache text](https://www.apache.org/licenses/LICENSE-2.0.txt) byte for byte. A local `npm pack` contained exactly 145 expected files. Both legal files matched the checkout and the private manifest declared Apache-2.0. A limited check for home directory paths and file URLs found none. This development archive still contains source maps and technical documents. Repeat inspection on release candidates.
