@@ -55,3 +55,20 @@ it("S6.5 propagates abort and deadline, rejects malformed suggestions and restri
   const restricted = k.capture(ref, { origin: "prompt", content: "private", restricted: true });
   await expect(job.run(restricted)).rejects.toThrow("UNAUTHORIZED");
 });
+
+it("rejects a project decision confirmed elsewhere while inference was pending", async () => {
+  const { k, ref, m } = fixture();
+  const other = k.capture(m.prepare("another"), { origin: "prompt", content: "project rule" },
+    { key: "api.signature", value: "preserve", scope: "project" });
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  const pending = new Discovery(k, async () => {
+    await wait;
+    return { key: "api.signature", value: "change", scope: "mission" };
+  }).run(ref);
+  await Promise.resolve();
+  k.decide(other, other.digest!, "project");
+  release();
+  await expect(pending).rejects.toThrow("STALE");
+  expect(k.view(ref.id).candidates).toEqual([]);
+});
