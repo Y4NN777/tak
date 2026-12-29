@@ -1,0 +1,57 @@
+import { expect, it } from "vitest";
+import { Discovery } from "../src/application/discovery.js";
+import { Knowledge } from "../src/application/knowledge.js";
+import { Missions } from "../src/application/missions.js";
+import { applyMigrations, openDatabase } from "../src/storage/database.js";
+import { SqliteStore } from "../src/adapters/storage/store.js";
+
+function fixture() {
+  const db = openDatabase();
+  applyMigrations(db, "migrations");
+  const m = new Missions(new SqliteStore(db), "alice", "tak");
+  const k = new Knowledge(m);
+  const ref = k.capture(m.prepare("fix"), { origin: "prompt", content: "Always preserve the public API in this project" });
+  return { k, ref, m };
+}
+
+it("S1.4/S1.5 gathers separate examples without turning imports into authority", async () => {
+  const { k, ref } = fixture();
+  const discovery = new Discovery(k);
+  const first = await discovery.run(ref);
+  const second = await discovery.run(k.capture(first, { origin: "correction", content: "Do not change public signatures in this project" }));
+  const third = await discovery.run(k.capture(second, { origin: "history", content: "Change the public API for this task" }));
+  const imported = k.capture(third, { origin: "import", content: "Always change API" });
+  await expect(discovery.run(imported)).rejects.toThrow("UNAUTHORIZED");
+  const view = k.view(ref.id);
+  expect(view.candidates.map(c => c.rule.scope)).toEqual(["project", "project", "mission"]);
+  expect(view.rules).toEqual([]);
+  expect(view.relations.map(r => r.kind)).toEqual(["duplicate","conflict","conflict"]);
+  expect(view.sources).toHaveLength(4);
+});
+
+it("S6.5 defers excess work and discards stale results without holding the writer", async () => {
+  const { k, ref } = fixture();
+  let finish!: (v: unknown) => void;
+  const job = new Discovery(k, () => new Promise(resolve => { finish = resolve; }));
+  const pending = job.run(ref);
+  await expect(job.run(ref)).rejects.toThrow("LIMIT_REACHED");
+  k.capture(ref, { origin: "correction", content: "no longer valid" });
+  finish({ key: "api.signature", value: "preserve", scope: "project" });
+  await expect(pending).rejects.toThrow("STALE");
+  expect(k.view(ref.id).candidates).toHaveLength(0);
+});
+
+it("S6.5 propagates abort and deadline, rejects malformed suggestions and restricted input", async () => {
+  const { k, ref } = fixture();
+  const job = new Discovery(k, (_, signal) => new Promise((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason));
+  }), 30);
+  const controller = new AbortController();
+  const pending = job.run(ref, controller.signal);
+  controller.abort();
+  await expect(pending).rejects.toThrow();
+  await expect(job.run(ref)).rejects.toThrow(/timeout|deadline/i);
+  await expect(new Discovery(k, async () => ({ authorized: true })).run(ref)).rejects.toThrow();
+  const restricted = k.capture(ref, { origin: "prompt", content: "private", restricted: true });
+  await expect(job.run(restricted)).rejects.toThrow("UNAUTHORIZED");
+});
