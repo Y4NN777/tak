@@ -41,7 +41,8 @@ export function classify(input: unknown, exit: number | null, file: string) {
   }
   if (exit === 1 && !r.success && suite.status === "failed" && r.numFailedTestSuites &&
       failed.some(t => t.failureMessages.some(m => /^AssertionError\b/.test(m)))) {
-    return { outcome: "fail" as const, reason: "assertion" };
+    const failures = tests.flatMap((test,index)=>test.status==="failed" ? [index] : []);
+    return { outcome: "fail" as const, reason: "assertion", failures };
   }
   return unavailable("check-error");
 }

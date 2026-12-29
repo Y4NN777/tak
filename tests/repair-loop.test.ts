@@ -7,7 +7,7 @@ import { Verification } from "../src/application/verification.js";
 import { Control } from "../src/application/control.js";
 import { openLocal } from "../src/cli/local.js";
 
-it.each(["verified","regression","inconclusive","cycle","repetition-limit","budget-exhausted","pause","lost","drift"])(
+it.each(["changed","verified","regression","inconclusive","cycle","repetition-limit","budget-exhausted","pause","lost","drift"])(
   "honors one repair authorization through %s",async mode=>{
     const f = await fixture();
     const {id,m,dir,local:{knowledge,observations}} = f;
@@ -25,19 +25,19 @@ it.each(["verified","regression","inconclusive","cycle","repetition-limit","budg
         if (mode==="pause" && turns===1 && first) new Control(knowledge).transition({id,head:m.read(id).head},"pause");
         const ok = readFileSync(join(dir,first?"a.ts":"b.ts"),"utf8")==="ok";
         const pass = mode==="regression" && !first ? !turns : ok;
-        return {outcome:mode==="inconclusive" && turns ? "unavailable" : pass?"pass":"fail",reason:"fixture"};
+        return {outcome:mode==="inconclusive" && turns ? "unavailable" : pass?"pass":"fail",reason:"fixture", failures:[mode==="changed"?turns:0]};
       });
       for (const c of m.inspect(id).active!.goal.criteria) await v.check(id,c.id!,async()=>{});
       const run = new NativeRun(knowledge,observations,{agent:"codex",executable:"test",
         async start(prompt,cwd){
           turns++;
           const {source,repair} = JSON.parse(prompt);
-          const target = turns===1 || ["cycle","repetition-limit"].includes(mode)?"a.ts":"b.ts";
+          const target = turns===1 || ["cycle","repetition-limit","changed"].includes(mode)?"a.ts":"b.ts";
           expect(Object.keys(source)).toEqual([target]);
           if (turns===2 && mode==="verified") expect(repair.previous[0].file).toBe("a.ts");
           if (mode==="lost") throw Error("lost");
           writeFileSync(join(cwd,target),mode==="cycle" ? turns===1?"new":"bad" :
-            mode==="repetition-limit" ? String(turns) : "ok");
+            mode==="repetition-limit" || mode==="changed" ? String(turns) : "ok");
           return {session:crypto.randomUUID(),event:crypto.randomUUID(),response:"done"};
         }});
       const execute = (max=3)=>run.repair(id,v,max,Math.min(max,2),async(action,details)=>{
@@ -60,6 +60,11 @@ it.each(["verified","regression","inconclusive","cycle","repetition-limit","budg
         return;
       }
       const result = await execute(mode==="budget-exhausted"?1:3);
+      if (mode==="changed") {
+        expect(result.reason).toBe("budget-exhausted");
+        expect(turns).toBe(3);
+        return;
+      }
       expect(result.reason).toBe(mode);
       expect(approvals).toBe(1);
       expect(turns).toBe(["verified","cycle","repetition-limit"].includes(mode)?2:1);

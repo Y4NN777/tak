@@ -29,3 +29,11 @@ it("categorizes dependency failures and rejects incomplete or contradictory succ
   expect(classify({ ...report("passed"), numPendingTests: 1 }, 0, file).outcome).toBe("unavailable");
   expect(classify({ ...report("passed"), snapshot: { failure: true } }, 0, file).outcome).toBe("unavailable");
 });
+
+it("identifies failing assertions by position without exporting messages",()=>{
+  const data = report("failed","AssertionError: private value");
+  data.testResults[0]!.assertionResults.unshift({status:"passed",failureMessages:[]});
+  const failure = classify({...data,numPassedTests:1,numTotalTests:2},1,file);
+  expect(failure).toMatchObject({outcome:"fail", failures:[1]});
+  expect(JSON.stringify(failure)).not.toContain("private");
+});

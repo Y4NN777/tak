@@ -16,6 +16,7 @@ export interface Result {
   outcome: Outcome;
   reason: string;
   report?: string;
+  failures?: number[];
   exit?: number | null;
 }
 

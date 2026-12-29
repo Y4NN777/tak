@@ -11,7 +11,7 @@ type Changes = NonNullable<Attempt["edits"]>;
 export interface Round {
   run:string; approval:string; cause:string; cursor:string|null;
   max:number; repeat:number; number:number;
-  feedback:{failure:string; previous:Changes};
+  feedback:{failure:string; failedTestIndexes:number[]; previous:Changes};
 }
 type View = ReturnType<Verification["inspect"]>;
 const state = (view:View) => digest(view.criteria.map(c=>[c.id,c.artifact]));
@@ -47,13 +47,15 @@ export async function repair(k:Knowledge,id:string,v:Verification,max:number,rep
       const target = view.criteria.find(c=>c.action==="correct")!;
       const failure = view.evidence.find(e=>e.id===target.evidence.at(-1))!;
       cursor = await send(edit,{run,approval,cursor,...budget,number:used,cause:failure.id,
-        feedback:{failure:failure.reason,previous}});
+        feedback:{failure:failure.reason,failedTestIndexes:failure.failures?.slice(0,32) ?? [],previous}});
       const attempt = m.read(id).attempts!.find(a=>a.grant===run && a.repair?.number===used)!;
       previous = attempt.edits ?? [attempt.edit!];
       const {checks,completion} = await edit.verify(attempt.operation);
       const after = v.inspect(id);
       const result = checks.find(c=>c.criterion===target.id)!;
-      equivalent = result.outcome==="fail" ? (result.reason===failure.reason ? equivalent+1 : 1) : 0;
+      const sameFailure = result.outcome==="fail" && result.reason===failure.reason &&
+        digest(result.failures ?? [])===digest(failure.failures ?? []);
+      equivalent = sameFailure ? equivalent+1 : 0;
       const key = state(after);
       const reason = decide({...budget,used,equivalent,cycle:seen.has(key),
         verified:!!completion && after.completion?.id===completion.id,
