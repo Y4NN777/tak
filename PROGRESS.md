@@ -784,4 +784,15 @@ Replacement rehearsed from 044ab22 with local merge 3a9028f3f35baca9acf2fccdffea
 - Reinstalled the same core on Linux x64 Node 22.20.0 and 24.21.0, SQLite 3.54.1. Both clean-profile checks covered the missing native binding and reviewed hooks. Repeated schema 7 rollback and migration to 8, active and interrupted missions, scoped deletion and both orders of local plugin removal. The other plugin, unrelated settings and store checksum survived.
 - P1-A on the installed replacement with Claude Code 2.1.358 via aclaude and Codex CLI 0.180.0. Each began with four failing booking boundaries and a passing preservation check. Forced exit after the first effect, verified replay refusal and reconciled. Both stopped at the two-turn limit, then finished the fourth fix on a separate authorization. Reopened both as verified with four finished attempts each. All four target files matched the expected edits.
 
-The human REL-03 review is outstanding. The live IL-10 comparison and automatic and edited assisted expiry turns on a373b9d cannot qualify the replacement. Prior P1-B and P1-C results remain historical. No new performance claim. No release approval, public draft, tag push, publication or main promotion.
+### IL-10 replay on the replacement
+
+Compared the installed package against the extracted core at 3a9028f and rechecked the kit digest before resuming the same fixture. Claude Code via aclaude, Sonnet 5.6, no tools. Both fresh sessions selected GT. The operator applied the same one-character correction in each disposable project. Both went from 1/2 to 2/2. One paired sample provides no basis for a performance claim.
+
+| Initial request | Input including cache | Output | Wall seconds |
+|---|---:|---:|---:|
+| Native | 5130 | 4 | 2.38 |
+| Tak restart context | 5684 | 93 | 2.98 |
+
+The initial Tak reply, one automatic turn and one edited assisted turn had three distinct events in one session. The automatic turn explained the correct strict comparison in prose. It did not return the bare GT code. The assisted turn returned numbered steps. Redelivery of the stop was rejected and the automatic budget remained 1/1. Fresh contract and boundary checks passed. A new status process reported verified after completion (7363c5a6-6f7f-4bd9-9521-bb8fd38c8028). This completes the live replay alongside the 46-row IL-10 fixture map. Total live usage across this rehearsal and the withdrawn build was 27 of 36 authorized calls.
+
+The independent human REL-03 review remains open. P1-B and P1-C have historical results only for the real packaging work. Their candidate-specific entries remain unknown. This rehearsal does not approve distribution. Recheck the actual release commit and reviewed bytes before publication.
