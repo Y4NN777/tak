@@ -48,3 +48,58 @@ it("rejects unsafe configuration, timeout, redirects and oversized provider outp
     await expect(httpProvider(url, "fixture").send(packet)).rejects.toThrow("OUTPUT_LIMIT");
   });
 });
+
+it("sends exactly the approved context, withholding restricted observations and rejecting invalid replies", async () => {
+  const { openLocal } = await import("../src/cli/local.js");
+  const { sendPrepared, configuredProvider } = await import("../src/cli/inference.js");
+  const { vi } = await import("vitest");
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(tmpdir() + "/tak-http-");
+  const local = openLocal(dir, "project");
+  const requests: string[] = [];
+  try {
+    const m = local.missions;
+    const goal = m.propose(m.prepare("private original"), {
+      result: "Fix parsing", constraints: ["Preserve signatures"],
+      criteria: [{ condition: "API stable", method: "compare" }],
+    });
+    const ref = m.confirm(goal, goal.digest!);
+    local.knowledge.capture(ref, { origin: "progress", restricted: true,
+      content: JSON.stringify({ revision: "internal", summary: "withheld-marker" }) });
+    await serve((req, res) => {
+      let body = "";
+      req.on("data", chunk => body += chunk);
+      req.on("end", () => {
+        requests.push(JSON.parse(body).input);
+        res.setHeader("x-tak-receipt", String(req.headers["x-tak-context"]));
+        res.end(requests.length === 1 ? '{"proposal":"Review"}' : '{"proposal":"Go","authorized":true}');
+      });
+    }, async url => {
+      vi.stubEnv("TAK_PROVIDER_URL", url);
+      vi.stubEnv("TAK_PROVIDER_MODEL", "demo");
+      vi.stubEnv("TAK_PROVIDER_KEY_FILE", undefined);
+      const dispatch = async () => {
+        const record = await local.contexts.save(ref.id, { recipient: configuredProvider().recipient,
+          formats: ["json"], support: "configured" }, 8192);
+        const result = sendPrepared(local.contexts, ref.id, record.id, async (action, details) => {
+          expect(action).toBe("send");
+          expect(details).toMatchObject({ payload: record.prepared.payload });
+        });
+        try { return await result; }
+        finally {
+          expect(requests.at(-1)).toBe(record.prepared.payload);
+          expect(local.contexts.read(ref.id, record.id).delivery).toBe("delivered");
+        }
+      };
+      expect(await dispatch()).toEqual({ delivery: "delivered", candidate: "Review", authorized: false });
+      await expect(dispatch()).rejects.toThrow("INVALID_PROPOSAL");
+      expect(requests).toHaveLength(2);
+      expect(requests.join("")).not.toMatch(/withheld-marker|private original/);
+    });
+  } finally {
+    vi.unstubAllEnvs();
+    local.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
