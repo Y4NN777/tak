@@ -7,7 +7,9 @@ export type Format = typeof formats[number];
 const title = "## Confirmed mandate\n\n";
 function markdown(data: unknown) {
   const body = JSON.stringify(data, null, 2);
-  const fence = "`".repeat(Math.max(3, ...Array.from(body.matchAll(/`+/g), m => m[0].length + 1)));
+  let width = 3;
+  for (const match of body.matchAll(/`+/g)) width = Math.max(width, match[0].length + 1);
+  const fence = "`".repeat(width);
   return title + fence + "json\n" + body + "\n" + fence;
 }
 

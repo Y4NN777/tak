@@ -18,3 +18,10 @@ it("matches the TOON tabular contract and does not silently coerce invalid JSON 
     .toBe("[2]{id,active}:\n  1,true\n  2,false");
   expect(() => render({ value: NaN }, "json")).toThrow("INVALID_REPRESENTATION");
 });
+
+it("renders many short code spans within the byte budget", () => {
+  const source = { text: "`x".repeat(150_000) };
+  const payload = render(source, "markdown");
+  expect(Buffer.byteLength(payload)).toBeLessThan(1_048_576);
+  verify(source, "markdown", payload);
+});
