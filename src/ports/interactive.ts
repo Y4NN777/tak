@@ -5,7 +5,7 @@ export interface Session {
   session: string;
   generation: string;
   expires: number;
-  binding?: { mission:string; approval:string; revision:number; ruleSet:string };
+  binding?: { referenceReady?:boolean; mission:string; approval:string; revision:number; ruleSet:string };
   pending?: { id:string; turn:string | null };
 }
 

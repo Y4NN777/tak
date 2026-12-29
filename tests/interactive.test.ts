@@ -27,7 +27,7 @@ it.each(["claude","codex"] as const)("binds %s by project and session and journa
       db.interactive.handle(agent,stop);
       expect(db.observations.list(f.id).map(e => e.kind)).toEqual(["interactive-prompt","interactive-stop"]);
       expect(db.verification.inspect(f.id).next).toBe("correct");
-      expect(JSON.stringify(db.interactive.handle(agent,{...prompt,turn:"second"}))).toContain("Keep API");
+      expect(JSON.stringify(db.interactive.handle(agent,{...prompt,turn:"second"}))).toContain(f.id);
       db.interactive.handle(agent,{...event,kind:"SessionEnd"});
       expect(s.handle(agent,prompt)).toEqual({});
     } finally { db.close(); }
@@ -75,5 +75,26 @@ it("does not pair a stale unnumbered stop with an earlier authorized prompt", as
     s.handle("claude",{...start,kind:"UserPromptSubmit"});
     s.handle("claude",{...start,kind:"Stop"});
     expect(f.local.observations.list(f.id)).toHaveLength(1);
+  } finally { f.close(); }
+});
+
+it("uses a short reference after a matched stop and restores full context after compaction", async () => {
+  const f = await fixture();
+  try {
+    const s = f.local.interactive;
+    const start = { session:"ref",turn:null,kind:"SessionStart" as const };
+    s.handle("codex",start);
+    await s.attach(f.id,"codex","ref",yes);
+    const send = (turn:string) => JSON.stringify(s.handle("codex",{...start,kind:"UserPromptSubmit",turn}));
+    expect(send("first")).toContain("Keep API");
+    expect(send("first")).toBe("{}");
+    s.handle("codex",{...start,kind:"Stop",turn:"first"});
+    const reference = send("second");
+    expect(reference).toContain(f.id);
+    expect(reference).not.toContain("Keep API");
+    s.handle("codex",{...start,kind:"Stop",turn:"second"});
+    s.handle("codex",{...start,compact:true});
+    expect(send("third")).toContain("Keep API");
+    expect(send("lost")).toContain("Keep API");
   } finally { f.close(); }
 });

@@ -27,13 +27,14 @@ export class Interactive {
     const confirmed = { id,head:mission.head,agent,session,generation,expires,scope:this.k.missions.scope,
       revision,goal,rules:rules.map(r => ({ id:r.id,revision:r.revision,rule:r.rule })) };
     const binding = { mission:id,approval:digest(confirmed),revision,ruleSet:digest(rules.map(r => [r.id,r.revision])) };
+    const progress = { id, revision, next:view.next, status:view.criteria.map(c => [c.id,c.status]) };
+    const reference = JSON.stringify({ guidance:"Use the previously supplied Tak mandate. No new permissions.",...progress });
     const additionalContext = JSON.stringify({
       guidance:"Tak confirmed mission. Preserve satisfied criteria. Follow the user's current instructions. No additional permissions.",
-      id,revision,goal,rules:confirmed.rules,next:view.next,
-      status:view.criteria.map(c => [c.id,c.status]),
+      ...progress,goal,rules:confirmed.rules,
     });
     if (Buffer.byteLength(additionalContext)>6000) throw Error("INTERACTIVE_CONTEXT_LIMIT");
-    return { confirmed,binding,additionalContext };
+    return { confirmed,binding,additionalContext,reference };
   }
 
   async attach(id:string,agent:Agent,session:string,approve:Approve) {
@@ -44,7 +45,7 @@ export class Interactive {
     };
     const review = this.k.missions.store.snapshot(inspect);
     await approve("attach",{ ...review.confirmed, additionalContext:review.additionalContext,
-      policy:"Send this mandate with current criterion statuses on each user prompt until expiry or detachment." });
+      policy:"Share the mandate, then its reference and current status on later prompts. Refresh after compaction or a missing stop." });
     return this.sessions.atomic(() => {
       const current = inspect();
       if (digest(current) !== digest(review)) throw Error("STALE_APPROVAL");
@@ -82,7 +83,13 @@ export class Interactive {
         });
         return {};
       }
-      if (!item.binding || kind === "SessionStart") return {};
+      if (!item.binding) return {};
+      if (kind === "SessionStart") {
+        delete item.binding.referenceReady;
+        delete item.pending;
+        this.sessions.save(item);
+        return {};
+      }
       const { mission,revision,ruleSet,approval } = item.binding;
       let plan;
       try { plan = this.plan(mission,item); } catch { return {}; }
@@ -95,16 +102,18 @@ export class Interactive {
         this.log.insert({ ...base,kind:"interactive-stop",id:randomUUID(),eventId:"stop:"+causeId,
           causeId,payloadRef:digest([session,turn,causeId]) });
         delete item.pending;
+        item.binding.referenceReady = true;
         this.sessions.save(item);
         return {};
       }
       const id = randomUUID();
       const eventId = "prompt:"+digest([session,turn ?? id]);
       if (this.log.known(mission,agent,eventId)) return {};
-      this.log.insert({ ...base,kind:"interactive-prompt",id,eventId,payloadRef:digest(plan.additionalContext) });
+      const additionalContext = item.binding.referenceReady && !item.pending ? plan.reference : plan.additionalContext;
+      this.log.insert({ ...base,kind:"interactive-prompt",id,eventId,payloadRef:digest(additionalContext) });
       item.pending = { id,turn };
       this.sessions.save(item);
-      return { hookSpecificOutput:{hookEventName:kind,additionalContext:plan.additionalContext} };
+      return { hookSpecificOutput:{hookEventName:kind,additionalContext} };
     });
   }
 }
