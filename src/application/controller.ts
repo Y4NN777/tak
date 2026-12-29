@@ -1,3 +1,5 @@
+import { Control } from "./control.js";
+import { compose } from "./context.js";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import type { Mission } from "../domain/intent.js";
@@ -16,6 +18,25 @@ export class Controller {
   constructor(private k: Knowledge, private log: Observations, private host: TurnHost) {}
 
   history(id: string) { return this.k.missions.read(id).attempts ?? []; }
+
+  async restart(id: string, preference: string) {
+    if (preference !== "native" && preference !== "new") throw Error("INVALID_INPUT");
+    this.k.missions.read(id);
+    const available = preference === "native" && await this.host.refresh();
+    return this.k.missions.store.snapshot(() => {
+      const status = new Control(this.k).status(id);
+      const observations = this.log.list(id);
+      const attempts = this.history(id);
+      const ready = status.state === "active" && status.next !== "reconcile";
+      const candidate = this.k.missions.read(id).sessions?.at(-1);
+      const session = ready && available && z.uuid().safeParse(candidate).success ? candidate : null;
+      const material = ready ? compose(this.k, id) : null;
+      return { status, observations, attempts, session,
+        mode: !ready ? "blocked" : session ? "native-option" : "new-session",
+        historyRestored: false, missing: ["host-history", ...(material?.missing ?? [])],
+        context: material?.context ?? null, dispatched: false };
+    });
+  }
 
   async reconcile(id: string, input: unknown, approve: (action: string, details: unknown) => Promise<void>) {
     const proof = z.strictObject({

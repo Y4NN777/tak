@@ -42,6 +42,7 @@ export async function missionCommand(args: string[]) {
     const id = z.uuid().parse(target);
     const turns = new Controller(knowledge, local.observations, claudeTurnHost(process.env.TAK_CLAUDE_BIN));
     if (operation === "attempts" && args.length === 2) return turns.history(id);
+    if (operation === "restart" && expected && args.length === 3) return await turns.restart(id, expected);
     if (operation === "reconcile" && args.length === 6) {
       return await turns.reconcile(id, { operation: expected, session: detail, outcome: args[4], reference: args[5] }, approve);
     }
