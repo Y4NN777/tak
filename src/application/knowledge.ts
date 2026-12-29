@@ -29,7 +29,7 @@ export class Knowledge {
     const { rules, conflicts, relations } = resolve(decisions, subject, corrections);
     const candidates = decisions.filter(d => d.status === "candidate")
       .map(d => ({ ...d, digest: this.approval(mission, d) }));
-    const instruction = mission.active && !conflicts.length ? {
+    const instruction = mission.active && !mission.disabled && !mission.paused && !mission.cancelled && !conflicts.length ? {
       intent: mission.intentId, revision: mission.active.revision, goal: mission.active.goal, rules,
     } : null;
     return { mission, decisions, candidates, sources, rules, conflicts, relations, instruction };

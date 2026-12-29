@@ -46,6 +46,7 @@ export class Missions {
     return this.store.write(this.scope, request, [id, head, command], () => {
       const state = this.read(id);
       if (state.head !== head) throw Error("STALE_REVISION");
+      if (state.cancelled) throw Error("CANCELLED");
       const extra = update(state);
       state.head++;
       this.store.save(this.scope, id, state);

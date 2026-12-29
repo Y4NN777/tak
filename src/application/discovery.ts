@@ -33,6 +33,7 @@ export class Discovery {
     const m = this.knowledge.missions;
     const read = () => {
       const mission = m.read(ref.id);
+      if (mission.disabled || mission.paused || mission.cancelled) throw Error("DISABLED");
       if (ref.head !== mission.head) throw Error("STALE_REVISION");
       const source = m.store.sources(ref.id).find(s => s.id === ref.source);
       if (!source || source.restricted || !["prompt", "history", "correction"].includes(source.origin)) {

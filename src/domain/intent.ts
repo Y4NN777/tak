@@ -40,6 +40,9 @@ export interface Version {
 }
 
 export interface Mission {
+  disabled?: boolean;
+  paused?: boolean;
+  cancelled?: boolean;
   id: string;
   head: number;
   intentId: string;
