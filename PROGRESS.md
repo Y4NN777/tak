@@ -707,3 +707,11 @@ Focused tests failed first for the absent builder, event file, explicit invocati
 The first full suite exposed an intermittent EPIPE writing unused input to an already exited shell in the routing test. Removed that artificial write and exercised a spaced executable path. The actual hook input contract is tested separately in hook-cli.
 
 PR #33 first failed on both runners because their coreutils rejected invoking echo under another basename. The link now retains the utility name inside a directory with spaces.
+
+## 2026-12-29 — PKG-04 Codex packages
+
+On Linux with Codex CLI 0.180.0 the initial local installation showed six skills but zero hooks. Declaring the hook file in extensions.com.openai fixed discovery. Before trust, /hooks showed four pending, none active. Tak listed no session. The explicit operator path returned status, evidence, recovery preview and restart data. After review and approval, a prompt registered the session. Once attached, the client returned a random marker absent from the prompt. Tak recorded a prompt and stop.
+
+Extracted the separate directory ZIP into a temporary marketplace in a new home overlay for the same project and mission. No local Tak plugin or project hooks were configured in this profile. The previous session remained in the Tak store. /hooks showed zero session handlers. With a reviewed instruction from restart new, $tak:continue returned the marker. $tak:verify declined to claim completion with a human check outstanding. Session and observation counts did not increase. Tools were disabled for both trials. The directory itself was not tested or contacted for publication.
+
+The focused tests failed first on the unsupported targets. Review checked explicit hook routing, rejection of existing output, exact archive membership and the absence of app or hook references. Rebuilt the local tree and unpacked ZIP from the implementation and compared both with the trials using diff -qr. Both matched. Tak verified the interactive and plugin tests on 61694f0. Building and testing the ZIP requires zip and unzip.
