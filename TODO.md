@@ -2,13 +2,13 @@
 
 This is the sole live work queue and source of story status. The acceptance criteria, stable story plan and closure requirements are in [docs/SPEC.md](docs/SPEC.md); observed verification evidence is in [PROGRESS.md](PROGRESS.md). Update this queue when blockers or story status change; do not maintain a duplicate roadmap or status list.
 
-Status: IL-01 verified on Linux with Claude Code 2.1.358 (I1). IL-02 implementation tested locally. IL-03 is next. Automatic continuation still requires IL-07 and IL-10.
+Status: IL-01 verified on Linux with Claude Code 2.1.358 (I1). IL-02 implementation tested locally. IL-03 verified locally. IL-04 is next. Automatic continuation still requires IL-07 and IL-10.
 
 | ID | Work | Start blockers | Status |
 |---|---|---|---|
 | IL-01 | [Bootstrap and reference-host capability path](docs/SPEC.md#il-01--bootstrap-and-reference-host-capability-path) | — | Verified |
 | IL-02 | [Mission, intent and mandate](docs/SPEC.md#il-02--mission-intent-and-mandate) | IL-01 | Verified locally |
-| IL-03 | [Local control and access](docs/SPEC.md#il-03--local-control-and-access) | IL-01 IL-02 | Open |
+| IL-03 | [Local control and access](docs/SPEC.md#il-03--local-control-and-access) | IL-01 IL-02 | Verified locally |
 | IL-04 | [Context and inference](docs/SPEC.md#il-04--context-and-inference) | IL-02 IL-03 | Open |
 | IL-05 | [Observations and alignment](docs/SPEC.md#il-05--observations-and-alignment) | IL-02 IL-03 IL-04 | Open |
 | IL-06 | [Proof-driven verification](docs/SPEC.md#il-06--proof-driven-verification) | IL-02 IL-03 IL-05 | Open |
@@ -17,4 +17,4 @@ Status: IL-01 verified on Linux with Claude Code 2.1.358 (I1). IL-02 implementat
 | IL-09 | [Selective recovery](docs/SPEC.md#il-09--selective-recovery) | IL-04 IL-06 IL-08 | Open |
 | IL-10 | [Release verification and packaging](docs/SPEC.md#il-10--release-verification-and-packaging) | IL-01 IL-02 IL-03 IL-04 IL-05 IL-06 IL-07 IL-08 IL-09 | Open |
 
-Start with IL-03. Do not close IL-10 until actual required acceptance checks pass.
+Start with IL-04. Do not close IL-10 until actual required acceptance checks pass.

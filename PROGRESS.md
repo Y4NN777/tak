@@ -109,3 +109,25 @@ The real Claude Code turn/resume acceptance remains blocked because `claude` is 
 - npm run build and node_modules/.bin/vitest run tests/{mission,rules,discovery,store}.test.ts passed (12 tests). SQLite rollback and replay, original vs edited goal, attribution, criterion identity, stale writes and rejected approvals were checked. Named parse exception, revocation, conflicting sources and changed strategies exercised the reference mandate.
 - S1.6/S6.4 fixture: one project rule confirmation, zero restatements on reopening the database for another mission, zero matching rules in the other project and for another owner. Profile promotion and altered approvals were denied. Separate examples remained candidates. S6.5 held a response while writing, deferred excess work, observed cancellation and timeout, and rejected results after local and cross-mission changes.
 - Local deterministic discovery covers reference API wording plus verbatim proposals, not arbitrary language understanding. No remote inference, host execution, performance improvement or S4.2 claim. Discovery has one in-flight slot per controller and no pending queue.
+
+## IL-03 and first local use — 2026-12-29
+
+Linux and Node as in the December 29 IL-01 entry. Changes f6ffcd8 through 24ffc78. Earlier red checks included missing control and local-store modules, exposed restricted source text in the initial view, missing forget operation, unknown mission and capture commands, rejected authorized IPC reads, and missing interactive grant validation. A two-connection WAL fixture subsequently reproduced a mixed snapshot during revocation. The fix in 2c0e774 keeps reads in one short transaction.
+
+| Check | Observed result |
+|---|---|
+| npm ci, npm run quality at 24ffc78 | PASS. Typecheck, 41 tests in nine files, strict build, pack, isolated install, CLI and non-interactive denial checks. No dedicated lint script. |
+| I2/I3, tests/control.test.ts, tests/ipc.test.ts, tests/local.test.ts | PASS. State, unknown evidence, assistance suppression, stale denial, host scope, interactive-only mutation boundary, cross-project isolation. No active host cancellation claimed. |
+| I4/S3.3, tests/control.test.ts | PASS. Synthetic restricted content reduced to a marker, no transmission, unauthorized deletion rejected, source content and derived decisions absent after removal. Local deletion excludes independent copies and external history. |
+| Installed package at 24ffc78, synthetic operator terminal and live local socket | PASS. Confirmed a synthetic goal, issued an interactive status grant, checked active, paused, resumed, disabled, enabled and cancelled states through the socket. Only head/state/enabled returned. SIGTERM removed socket and credential. No host model involved. |
+| git diff --check against develop | PASS. No Mermaid/LikeC4, remote inference, one-hour soak or release checks run. |
+
+### First use on Tak (local operator, not a simulated host receipt)
+
+At 3ae7ab0, installed a packed archive into an isolated prefix, shared one private TAK_HOME across processes and ran from the Tak checkout. The user explicitly confirmed a mission-only mandate to prepare IL-04 without implementing it. The operator relayed that decision through the terminal. The mission and source content stay outside Git.
+
+1. Used mission create, link, propose and confirm. Captured the approved JSON choice, ran local discovery, edited the verbatim candidate into a structured mission rule and used decide. No automatic import of contributor guidance or broader rule.
+2. Saved an inspection at head 8. In a new CLI process linked a second local session, inspected head 9 and compared original request, versions, active mandate, sources, rules and instruction with strict deep equality. PASS. Intent revision 2 retained three constraints, two criteria and one mission-only JSON decision. The TOON choice remains deferred. Reinstalled the 24ffc78 archive and compared inspection output byte-for-byte. PASS.
+3. From a different project directory with the same store, mission list returned an empty array and inspect returned UNAUTHORIZED with no stdout. PASS.
+
+Interaction: one explicit user mandate decision, two separate CLI confirmations, one candidate edit and zero restatements during the second session. Information: no missing obligations in the comparison. Execution: two externally checked outcomes, one warm local inspect process took 216 ms wall time. Tak correctly still reports unknown criterion evidence pending IL-06. Session labels are local links, not a second native agent integration. No Tak inference model calls for this mission. No paired native run, target-tokenizer counts or efficiency gain inferred. IL-04 remains unimplemented.
