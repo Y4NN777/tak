@@ -1,3 +1,4 @@
+import { routingId } from "../hosts/hooks.js";
 import { NativeRun } from "../application/native.js";
 import { nativeHost } from "../hosts/native.js";
 import { timeline, invalidate, recover, recordRecovery } from "../application/recovery.js";
@@ -42,7 +43,11 @@ export async function missionCommand(args: string[]) {
     const [operation, target, expected, detail] = args;
     if (operation === "list" && args.length === 1) return local.list();
     if (operation === "create" && args.length === 1) return missions.prepare(await input());
+    if (operation === "sessions" && args.length === 1) return local.interactive.list();
     const id = z.uuid().parse(target);
+    if ((operation === "attach" || operation === "detach") && args.length === 4) {
+      return await local.interactive[operation](id,z.enum(["claude","codex"]).parse(expected),routingId.parse(detail),approve);
+    }
     if ((operation === "native" && (args.length === 3 || (args.length === 4 && detail === "review"))) ||
         (operation === "work" && args.length === 4)) {
       const agent = z.enum(["claude","codex"]).parse(expected);

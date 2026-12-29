@@ -18,5 +18,6 @@ Status: IL-01 verified on Linux with Claude Code 2.1.358 (I1). IL-02 implementat
 | IL-10 | [Release verification and packaging](docs/SPEC.md#il-10--release-verification-and-packaging) | IL-01 IL-02 IL-03 IL-04 IL-05 IL-06 IL-07 IL-08 IL-09 | Verified on Linux |
 | P0-A | [Native CLI integration](docs/SPEC.md#p0-a--native-cli-integration) | IL-10 | Verified on Linux |
 | P0-B | [Bounded tool use](docs/SPEC.md#p0-b--bounded-tool-use) | P0-A | Verified on Linux |
+| P0-C | [Interactive Claude Code and Codex sessions](docs/SPEC.md#p0-c--interactive-claude-code-and-codex-sessions) | P0-A | Verified on Linux |
 
 The initial implementation queue is complete for the documented reference path. Promotion to main and distribution are separate decisions.

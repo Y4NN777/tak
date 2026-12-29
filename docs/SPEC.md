@@ -316,3 +316,7 @@ Extend I1, S4 and S7–S8 to Tak-launched Claude Code and Codex sessions. With o
 ### P0-B — Bounded tool use
 
 Extend P0-A and S5–S8 to one authorized correction of a named source file after a verified failure. Bind the reviewed agent, source, intent, evidence and local checks. Reject unexpected tool effects or changed authority and preserve unknown outcomes. Run the agreed checks after applying the change. Demonstrate a failing then passing fixture with both hosts and verify current completion after restart.
+
+### P0-C — Interactive Claude Code and Codex sessions
+
+Extend P0-A, S1.6, S3, S4.3 and S7–S8 to project-local hooks. Discover a session without sharing mission data. Require explicit approval for the exact host, project, session and mandate. Deliver current context on user submission and correlate stops without importing transcripts or granting execution authority. Avoid repeating unchanged intent after a matched turn. Withhold stale or unauthorized context and support detachment, expiry and safe restart. Verify two interactive turns per host and retain the manual fallback.

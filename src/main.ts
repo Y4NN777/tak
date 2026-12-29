@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { stat, unlink, writeFile } from "node:fs/promises";
 import { inspectClaudeCode, runClaudeLiveProbe } from "./hosts/claude-code.js";
@@ -10,6 +11,9 @@ const help = `Tak — Your intent. Unbroken.
 Usage:
   tk doctor
   tk hosts
+  tk hooks claude|codex
+  tk mission sessions
+  tk mission attach|detach <id> claude|codex <session>
   tk mission observe <id> < event.json
   tk mission observations <id>
   tk mission align <id> <observation-id>
@@ -108,6 +112,19 @@ export async function runCli(args: string[]): Promise<number> {
   }
 
   switch (args[0]) {
+    case "hooks":
+    case "hook": {
+      const agent = args[1];
+      if (args.length !== 2 || (agent !== "claude" && agent !== "codex")) throw Error("INVALID_AGENT");
+      if (args[0] === "hooks") {
+        const { settings } = await import("./hosts/hooks.js");
+        printJson(settings(agent,process.execPath,fileURLToPath(import.meta.url)));
+      } else {
+        const { hook } = await import("./cli/hook.js");
+        printJson(await hook(agent,process.stdin));
+      }
+      return 0;
+    }
     case "mission": {
       const { missionCommand } = await import("./cli/mission.js");
       printJson(await missionCommand(args.slice(1)));

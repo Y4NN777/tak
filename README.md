@@ -122,6 +122,21 @@ Each check requires approval in a trusted terminal. Review the exact project, cr
 - `evidence` lists historical results and each criterion's current evidence IDs. A failed criterion calls for correction. An unknown one calls for a check, a method or human judgment. Incompatible current results remain contested until resolved by a reviewed revision or changed inputs and fresh evidence. A new unavailable run withdraws a prior pass. After an interrupted check the operator can start a fresh check after 95 seconds.
 - When every criterion is satisfied, use the latest fingerprint to record completion. New completion receipts and recovery plans cite passing evidence. Inconclusive attempts remain inspectable in the evidence history. Tak rechecks the current assessment inside the mission transaction. A later relevant edit moves the receipt out of current status while preserving history. `mission context` separates pending actions from criteria to preserve. Verification alone grants no dispatch authority.
 
+## Connect an interactive session
+
+Use a trusted project and a private `TAK_HOME` outside it. Run the host and Tak as the same user, from the same project root, with the same state directory. Review the generated commands. They run with your local permissions and refer to the current Node and installed Tak paths. Regenerate them if either moves.
+
+1. Run `tk hooks claude` or `tk hooks codex`. This prints a JSON fragment. Merge the four entries by event into [Claude Code project settings](https://code.claude.com/docs/en/hooks) in `.claude/settings.local.json` or [Codex project hooks](https://developers.openai.com/codex/hooks/) in `.codex/hooks.json`. Keep existing entries and avoid duplicates. Keep machine-specific paths out of Git. Claude Code can also load the fragment with `--settings` for one invocation.
+2. Start or resume the interactive CLI. Review the project and trust only the commands you inspected. In Codex use `/hooks`. In another terminal run `tk mission sessions`. If the start event preceded hook approval, send a harmless message first. Until attached, Tak registers only routing metadata.
+3. Match the session ID with the host. Do not guess when multiple sessions are listed. Run `tk mission attach "$id" codex "$session"` (or substitute `claude`). Review the exact recipient and mandate. Type `attach` to authorize delivery. Keep using the host normally.
+4. Inspect `tk mission observations "$id"` and `tk mission evidence "$id"`. Run `tk mission detach "$id" codex "$session"` to stop sharing. Remove the four hook entries to stop discovery altogether.
+
+The first prompt receives the confirmed goal, applicable rules and criterion status. After a matched stop the next prompt gets a short reference with current progress. Missing stops and reported compaction trigger a full refresh. Tak stores routing and causal metadata and context digests. It discards prompt and reply text and ignores transcript paths. A hook receipt records a local event, never model acceptance or task completion.
+
+A binding lasts up to eight hours from discovery. A normal session end removes it. A new start or resume requires reattachment, as do mandate or mission head changes. Use attach again to refresh a stale binding. Pause or cancellation suppresses sharing. Previously delivered context may remain in host history. Tak cannot stop the user's own messages or change tool permissions.
+
+Hooks return no context on invalid input, an unavailable store or an inactive mandate. Up to 64 sessions per project, 256 KiB per incoming event and 6,000 UTF-8 bytes per context. Use `mission restart ID new` for a manual handoff if hooks are unavailable. Without a host turn ID, stop correlation assumes sequential turns. No parallel dispatch, background transcript reader or automatic tool execution is enabled by attachment.
+
 ## Start a native turn
 
 Run `tk mission native "$id" claude` or `tk mission native "$id" codex review` for an active mission with a correction or evidence gap. Use `mission assisted` first if a prior automatic grant exists. Choose a trusted executable with `TAK_CLAUDE_BIN` or `TAK_CODEX_BIN` (defaults are `claude` and `codex` on PATH). Inspect the recipient and outgoing context before typing `native`. Host accounts, fees and local policies apply. Use a trusted temporary directory outside the project.
