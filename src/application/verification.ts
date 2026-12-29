@@ -87,13 +87,13 @@ export class Verification {
     return { mission: id, head, intentRevision, mandate, item, ...this.k.missions.scope };
   }
 
-  async check(id: string, criterion: string, approve: Approve) {
+  async check(id: string, criterion: string, approve: Approve, operation?:string) {
     const target = this.target(id, criterion);
     const { check, artifact } = target.item;
     if (check.kind !== "vitest") throw Error("METHOD_MISMATCH");
     if (!artifact) throw Error("ARTIFACT_UNAVAILABLE");
     await approve("check", target);
-    const pending = this.record(target, "vitest", { outcome: "unavailable", reason: "check-started" });
+    const pending = this.record(target, "vitest", { outcome: "unavailable", reason: "check-started" },operation);
     // A durable unknown result prevents closure even across a process crash.
     let result: Result;
     try {
@@ -125,7 +125,7 @@ export class Verification {
     return this.record(target, "human", { outcome, reason: "operator-judgment" });
   }
 
-  private record(target: ReturnType<Verification["target"]>, source: Evidence["source"], result: Result) {
+  private record(target: ReturnType<Verification["target"]>, source: Evidence["source"], result: Result, operation?:string) {
     const { mission, intentRevision, mandate, item, owner } = target;
     const entry: Evidence = { ...result, id: randomUUID(), mission, intentRevision, mandate, source,
       criterion: item.id!, revision: item.revision!, method: item.method, evidenceScope: item.evidenceScope,
@@ -141,6 +141,14 @@ export class Verification {
         if (latest?.reason === "check-started" && Date.now() - Date.parse(latest.recorded) < 95_000) {
           throw Error("CHECK_RUNNING");
         }
+      }
+      if (operation) {
+        const state = m.read(mission);
+        const attempt = state.attempts?.at(-1);
+        if (attempt?.operation!==operation || !attempt.repair || attempt.status!=="finished" ||
+            attempt.repair.reason!=="verification-required") throw Error("STALE_APPROVAL");
+        attempt.repair.checks.push(entry.id);
+        m.store.save(m.scope,mission,state);
       }
       m.store.attach(entry);
       return { id: mission, head };

@@ -60,7 +60,7 @@ export function prepareEdit(k: Knowledge, v: Verification, id: string, requested
       applied = true;
       return edits;
     },
-    async verify() {
+    async verify(operation?:string) {
       const current = () => {
         guard();
         const view = v.inspect(id);
@@ -71,7 +71,7 @@ export function prepareEdit(k: Knowledge, v: Verification, id: string, requested
       };
       const checks = [];
       for (const test of tests) {
-        checks.push(await v.check(id,test.id,async () => { current(); }));
+        checks.push(await v.check(id,test.id,async () => { current(); },operation));
       }
       const view = current();
       const completion = view.next === "complete" && checks.every(c => c.outcome === "pass")

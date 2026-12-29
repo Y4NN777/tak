@@ -1,4 +1,5 @@
 export interface Attempt {
+  repair?: { max:number; repeat:number; number:number; checks:string[]; reason:string };
   editInputs?: Array<{ file:string; before:string }>;
   edits?: Array<{ file:string; before:string; after:string }>;
   edit?: { file: string; before: string; after: string };
