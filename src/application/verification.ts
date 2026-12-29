@@ -51,7 +51,7 @@ export class Verification {
 
   inspect(id: string) { return assess(this.k, id); }
 
-  complete(id: string, expected: string): Completion {
+  complete(id: string, expected: string, repair?:{operation:string;head:number}): Completion {
     const m = this.k.missions;
     const { head } = m.read(id);
     const receipt = randomUUID();
@@ -68,6 +68,15 @@ export class Verification {
         return { id: c.id!, revision: c.revision!, status: "satisfied" as const,
           artifact: c.artifact, evidence: c.evidence.filter(key => supporting.has(key)) };
       });
+      if (repair) {
+        const last = state.attempts?.at(-1);
+        if (state.head!==repair.head || last?.operation!==repair.operation ||
+            last.repair?.reason!=="verification-required" ||
+            digest(last.repair.checks)!==digest(current.criteria.map(c=>c.evidence.at(-1)))) {
+          throw Error("STALE_APPROVAL");
+        }
+        last.repair.reason = "verified";
+      }
       (state.completions ??= []).push({
         id: receipt, mission: id, mandate: current.mandate, intentRevision: current.intentRevision,
         fingerprint: expected, decidedAt: new Date().toISOString(), criteria, gaps: [],

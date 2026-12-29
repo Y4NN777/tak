@@ -75,7 +75,7 @@ export function prepareEdit(k: Knowledge, v: Verification, id: string, requested
       }
       const view = current();
       const completion = view.next === "complete" && checks.every(c => c.outcome === "pass")
-        ? v.complete(id,view.fingerprint) : null;
+        ? v.complete(id,view.fingerprint,operation ? {operation,head} : undefined) : null;
       return { checks, completion };
     },
   };

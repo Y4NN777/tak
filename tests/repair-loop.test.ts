@@ -7,7 +7,7 @@ import { Verification } from "../src/application/verification.js";
 import { Control } from "../src/application/control.js";
 import { openLocal } from "../src/cli/local.js";
 
-it.each(["changed","verified","regression","inconclusive","cycle","repetition-limit","budget-exhausted","pause","lost","drift"])(
+it.each(["receipt-gap","changed","verified","regression","inconclusive","cycle","repetition-limit","budget-exhausted","pause","lost","drift"])(
   "honors one repair authorization through %s",async mode=>{
     const f = await fixture();
     const {id,m,dir,local:{knowledge,observations}} = f;
@@ -28,6 +28,13 @@ it.each(["changed","verified","regression","inconclusive","cycle","repetition-li
         return {outcome:mode==="inconclusive" && turns ? "unavailable" : pass?"pass":"fail",reason:"fixture", failures:[mode==="changed"?turns:0]};
       });
       for (const c of m.inspect(id).active!.goal.criteria) await v.check(id,c.id!,async()=>{});
+      if (mode==="receipt-gap") {
+        const complete = v.complete.bind(v);
+        v.complete = (...args)=>{
+          complete(...args);
+          throw Error("lost acknowledgement");
+        };
+      }
       const run = new NativeRun(knowledge,observations,{agent:"codex",executable:"test",
         async start(prompt,cwd){
           turns++;
@@ -46,6 +53,15 @@ it.each(["changed","verified","regression","inconclusive","cycle","repetition-li
         expect(details).toMatchObject({max,files});
         if (mode==="drift") writeFileSync(join(dir,"b.ts"),"human");
       });
+      if (mode==="receipt-gap") {
+        await expect(execute()).rejects.toThrow("lost acknowledgement");
+        expect(new Control(knowledge).status(id)).toMatchObject({
+          state:"verified",repair:{reason:"verified",used:2},
+        });
+        await expect(execute()).rejects.toThrow();
+        expect(turns).toBe(2);
+        return;
+      }
       if (["pause","lost","drift"].includes(mode)) {
         await expect(execute()).rejects.toThrow();
         expect(turns).toBe(mode==="drift"?0:1);

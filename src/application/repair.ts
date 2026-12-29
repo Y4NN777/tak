@@ -62,7 +62,7 @@ export async function repair(k:Knowledge,id:string,v:Verification,max:number,rep
         regression:checks.some((c,i)=>c.outcome==="fail" && view.criteria[i]!.status==="satisfied"),
         uncertain:checks.some((c,i)=>c.outcome==="unavailable" || after.criteria[i]?.evidence.at(-1)!==c.id)
           || after.criteria.some((c,i)=>c.status==="contested" && view.criteria[i]?.status!=="satisfied")});
-      finish(run,reason);
+      if (!completion) finish(run,reason);
       if (reason!=="continue") return {run,used,max,repeat,reason,completion};
       seen.add(key);
       view = after;
@@ -74,7 +74,7 @@ export async function repair(k:Knowledge,id:string,v:Verification,max:number,rep
   } catch (error) {
     const mission = m.read(id);
     const last = mission.attempts?.slice().reverse().find(a=>a.grant===run);
-    if (last) finish(run,last.status==="unknown"?"unresolved-turn":
+    if (last && last.repair?.reason!=="verified") finish(run,last.status==="unknown"?"unresolved-turn":
       mission.paused || mission.disabled || mission.cancelled ? "operator-stop":"inspection-required");
     throw error;
   }
