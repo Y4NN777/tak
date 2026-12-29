@@ -4,13 +4,17 @@ import { digest } from "./missions.js";
 import type { Knowledge } from "./knowledge.js";
 import type { Verification } from "./verification.js";
 
-export function prepareEdit(k: Knowledge, v: Verification, id: string, requested: string | string[]) {
+export function prepareEdit(k: Knowledge, v: Verification, id: string, requested: string | string[], focused = false) {
   const m = k.missions;
   const root = m.scope.project;
-  const { head, mandate, next, criteria, fingerprint } = v.inspect(id);
+  const { head, mandate, next, criteria, evidence, fingerprint } = v.inspect(id);
   const goal = m.inspect(id).active?.goal;
   const files = typeof requested === "string" ? [editable.parse(requested)] : batchPaths.parse(requested);
   const authorized = goal?.editableFiles ?? [goal?.editableFile];
+  if (focused && criteria.some(c => {
+    const last = evidence.find(e => e.id === c.evidence.at(-1));
+    return !last || last.outcome === "unavailable" || !["failed","satisfied"].includes(c.status);
+  })) throw Error("EVIDENCE_REQUIRED");
   if (next !== "correct" || digest(authorized) !== digest(files) ||
       criteria.length > 8 || criteria.some(c => !c.artifact || c.status === "contested")) {
     throw Error("EDIT_NOT_AUTHORIZED");
@@ -27,13 +31,15 @@ export function prepareEdit(k: Knowledge, v: Verification, id: string, requested
       if (!files.includes(path)) inputs.add(path);
     }
     inputs.add(c.check.file);
-    return { id:c.id!, method:c.method, path:c.check.file };
+    return { id:c.id!, method:c.method, path:c.check.file, targets };
   });
   if (covered.size !== files.length) throw Error("UNSCOPED_CHECK");
-  const measure = () => m.measure(root, "files:" + [...inputs].join(","), undefined, files);
+  const selected = focused ? tests[criteria.findIndex(c => c.action === "correct")]!.targets : files;
+  for (const file of files) if (!selected.includes(file)) inputs.add(file);
+  const measure = () => m.measure(root, "files:" + [...inputs].join(","), undefined, selected);
   const identity = measure();
   if (!identity) throw Error("UNSCOPED_CHECK");
-  const workspace = batch(root,files);
+  const workspace = batch(root,selected);
   const checkInputs = () => {
     if (measure() !== identity) throw Error("WORKSPACE_CHANGED");
   };
@@ -43,9 +49,9 @@ export function prepareEdit(k: Knowledge, v: Verification, id: string, requested
   }
   let applied = false;
   return {
-    file: typeof requested === "string" ? requested : files,
+    file: typeof requested === "string" ? requested : selected,
     guard, original:workspace.original,head,fingerprint,
-    policy: { files, tests, identity, limit:1,
+    policy: { files:selected, tests, identity, limit:1,
       effect:"Replace all listed files and execute each approved Vitest check with local permissions. Failed edits remain for review." },
     stage:workspace.stage,
     finish:workspace.finish,
