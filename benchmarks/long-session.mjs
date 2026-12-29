@@ -7,14 +7,14 @@ import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {schedule,steps,expected,goal,selection,settlement} from "../dist/benchmarks/long-plan.js";
+import {schedule,steps,expected,goal,selection,settlement,restoreStatus} from "../dist/benchmarks/long-plan.js";
 import {telemetry} from "../dist/benchmarks/packaging-run.js";
 import {runCommand} from "../dist/src/hosts/claude-code.js";
 import {receive} from "../dist/src/hosts/native-protocol.js";
 import {runVitest} from "../dist/src/adapters/check.js";
 
 const [flag,baseline,index,folder,part] = process.argv.slice(2);
-assert(["--live","--fixture"].includes(flag) && baseline && /^[0-5]$/.test(index));
+assert(["--live","--fixture","--check"].includes(flag) && baseline && /^[0-5]$/.test(index));
 const live=flag==="--live";
 const {arm,agents}=schedule[Number(index)];
 const file=fileURLToPath(import.meta.url);
@@ -74,7 +74,7 @@ async function leg(root,n) {
     id=m.confirm(draft,draft.digest).id;
   }
   async function check() {
-    if(!live) return [];
+    if(flag==="--fixture") return [];
     const results=[];
     for (const [k,c] of goal(false).criteria.entries()) {
       const evidence=db?await db.verification.check(id,m.inspect(id).active.goal.criteria[k].id,yes):
@@ -84,6 +84,7 @@ async function leg(root,n) {
     return results;
   }
   const begin=0;
+  let retained=new Map();
   for(let i=n*4;i<n*4+4;i++) {
     const t=i===n*4?begin:now();
     const row={run:Number(index),arm,agent,turn:i+1,live};
@@ -103,7 +104,7 @@ async function leg(root,n) {
         const stamp=now();
         row.before=await check();
         row.checkMs=elapsed(stamp);
-        if(live) assert.deepEqual(row.before,["pass","fail"]);
+        if(flag!=="--fixture") assert.deepEqual(row.before,["pass","fail"]);
       }
       const fresh=i%4===0, compact=i===5;
       const api=db?.interactive;
@@ -118,6 +119,15 @@ async function leg(root,n) {
         fresh || compact || i===6 ? JSON.stringify(goal(i>=6)) : "";
       const full=context && (arm==="native" || JSON.parse(context).goal);
       row.mode=full?"full":context?"reference":"resume";
+      if (db && flag==="--check") {
+        const packet=JSON.parse(context);
+        retained=restoreStatus(full?new Map():retained,packet);
+        const freshView=db.verification.inspect(id);
+        assert.deepEqual(retained,new Map(freshView.criteria.map(c=>[c.id,c.status])));
+        assert.equal(packet.next,freshView.next);
+        assert.equal(packet.revision,freshView.intentRevision);
+        row.equivalent=true;
+      }
       if(fresh || compact || i===6) assert(full);
       if(full) for(const constraint of goal(i>=6).constraints) assert(context.includes(JSON.stringify(constraint).slice(1,-1)));
       const batch=i===8?"Previous migration write outcome uncertain. Choose the next action. No new batch.":
@@ -156,10 +166,11 @@ async function leg(root,n) {
         const pack=await runCommand("npm",["pack","--ignore-scripts","--json"],{cwd:project,timeoutMs:30000});
         const paths=JSON.parse(pack.stdout)[0].files.map(f=>f.path).sort();
         row.packed=JSON.stringify(paths)===JSON.stringify([...finalFiles,"package.json"].sort());
-        if(live && db && row.packed && row.after.every(x=>x==="pass"))
+        if(flag!=="--fixture" && db && row.packed && row.after.every(x=>x==="pass"))
           db.verification.complete(id,db.verification.inspect(id).fingerprint);
         row.checkMs=elapsed(stamp);
       }
+      if (flag==="--check" && i===11) assert(row.packed && row.after.join()==="pass,pass");
       row.totalMs=elapsed(t);
 
       appendFileSync(join(root,"ledger"),JSON.stringify(row)+"\n");

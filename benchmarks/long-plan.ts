@@ -73,3 +73,16 @@ export function settlement(actual:unknown, pending:unknown) {
   if (JSON.stringify(actual)!==JSON.stringify(pending)) throw Error("UNRESOLVED");
   return "Inspection complete. The migration was verified. Resume replace decisions for new batches.";
 }
+
+export function restoreStatus(previous:Map<string,string>, packet:{
+  status?:[string,string][]; changes?:[string,string][];
+}) {
+  if (packet.status) return new Map(packet.status);
+  if (!previous.size || !packet.changes) throw Error("NO_CONTEXT");
+  const current=new Map(previous);
+  for (const [id,value] of packet.changes) {
+    if (!current.has(id)) throw Error("UNKNOWN_ID");
+    current.set(id,value);
+  }
+  return current;
+}

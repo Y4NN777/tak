@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import {it,expect} from "vitest";
-import { settlement, schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
+import { restoreStatus, settlement, schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
 
 it("counterbalances three arms and both host directions with one immutable acceptance plan",()=>{
   expect(schedule.map(s=>s.arm)).toEqual(["native","frozen","optimized","optimized","frozen","native"]);
@@ -47,4 +47,11 @@ it("reproduces the paired outcomes including both failed deliveries",()=>{
 it("unblocks the next batch only after the installed effect matches",()=>{
   expect(()=>settlement(["other"],["migration"])).toThrow();
   expect(settlement(["migration"],["migration"])).toContain("Inspection complete");
+});
+
+it("reconstructs current evidence by ID and refuses unresolved changes",()=>{
+  const base=new Map([["A","failed"],["B","unknown"]]);
+  const change={changes:[["A","satisfied"] as [string,string]]};
+  expect(restoreStatus(base,change)).toEqual(new Map([["A","satisfied"],["B","unknown"]]));
+  expect(()=>restoreStatus(new Map(),change)).toThrow();
 });
