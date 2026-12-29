@@ -173,3 +173,30 @@ it("blocks completion on another connection while a fresh check is running", asy
     expect(current.criteria[0]?.status).toBe("contested");
   } finally { other.close(); close(); }
 });
+
+it("does not reuse a check across a dirty edit or a new mandate during execution", async () => {
+  const { local, ref, id, close, write, m } = fixture();
+  try {
+    let calls = 0;
+    const v = new Verification(local.knowledge, async () => {
+      if (++calls === 1) write("api", "changed");
+      else {
+        const goal = m.inspect(ref.id).active!.goal;
+        const p = m.propose(ref, { ...goal, constraints: ["New requirement"] });
+        m.confirm(p, p.digest!);
+      }
+      return { outcome: "pass", reason: "fixture" };
+    });
+    await expect(v.check(ref.id, id(0), async () => write("api", "edited"))).rejects.toThrow("STALE_APPROVAL");
+    expect(calls).toBe(0);
+    expect(await v.check(ref.id, id(0), async () => {})).toMatchObject({
+      outcome: "unavailable", reason: "artifact-changed",
+    });
+    const late = await v.check(ref.id, id(0), async () => {});
+    expect(late.intentRevision).toBe(1);
+    const current = v.inspect(ref.id);
+    expect(current.intentRevision).toBe(2);
+    expect(current.criteria[0]).toMatchObject({ evidence: [], status: "unknown" });
+    expect(current.evidence).toContainEqual(late);
+  } finally { close(); }
+});
