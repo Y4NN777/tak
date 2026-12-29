@@ -1,3 +1,4 @@
+import { Discovery } from "../application/discovery.js";
 import { createInterface } from "node:readline/promises";
 import { z } from "zod";
 import { actionSchema } from "../application/control.js";
@@ -42,6 +43,33 @@ export async function missionCommand(args: string[]) {
     const view = knowledge.view(id);
     if (head !== view.mission.head) throw Error("STALE_REVISION");
     const scope = missions.scope;
+    if (operation === "capture" && args.length === 3) {
+      return knowledge.capture(ref, JSON.parse(await input()));
+    }
+    if (args.length === 4) {
+      const item = z.uuid().parse(detail);
+      if (operation === "discover") return await new Discovery(knowledge).run({ ...ref, source: item });
+      if (operation === "edit") return knowledge.edit({ ...ref, decision: item }, JSON.parse(await input()));
+      if (operation === "forget") {
+        const source = view.sources.find(s => s.id === item);
+        if (!source) throw Error("UNAUTHORIZED");
+        await approve("forget", { scope, ...ref, source, removes: "source and dependent decisions" });
+        return control.forget(id, item, source.revision);
+      }
+      if (operation === "decide") {
+        const candidate = view.candidates.find(c => c.id === item);
+        if (!candidate) throw Error("STALE_CANDIDATE");
+        const evidence = view.sources.find(s => s.id === candidate.source);
+        await approve("confirm " + candidate.rule.scope, { scope, ...ref, candidate, evidence, relations: view.relations });
+        return knowledge.decide({ ...ref, decision: item }, candidate.digest, candidate.rule.scope);
+      }
+      if (operation === "revoke") {
+        const decision = view.decisions.find(d => d.id === item && d.mission === id);
+        if (!decision) throw Error("UNAUTHORIZED");
+        await approve(operation, { scope, ...ref, decision });
+        return knowledge.revoke(ref, item);
+      }
+    }
     if (operation === "confirm" && args.length === 3) {
       const { proposal, digest, original } = view.mission;
       if (!proposal || !digest) throw Error("NO_PROPOSAL");

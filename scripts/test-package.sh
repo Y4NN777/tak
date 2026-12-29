@@ -31,3 +31,14 @@ if printf 'yes\n' | "$tk" mission confirm "$id" 2 2>error; then
   exit 1
 fi
 grep 'INTERACTIVE' error
+printf '%s' '{"origin":"prompt","content":"Preserve the API in this project"}' |
+  "$tk" mission capture "$id" 2
+sourceId=$("$tk" mission inspect "$id" | node -p 'JSON.parse(require("fs").readFileSync(0)).sources[0].id')
+"$tk" mission discover "$id" 3 "$sourceId"
+decision=$("$tk" mission inspect "$id" | node -p 'JSON.parse(require("fs").readFileSync(0)).candidates[0].id')
+for operation in decide revoke; do
+  if "$tk" mission "$operation" "$id" 4 "$decision" </dev/null 2>error; then exit 1; fi
+  grep 'INTERACTIVE' error
+done
+if "$tk" mission forget "$id" 4 "$sourceId" </dev/null 2>error; then exit 1; fi
+grep 'INTERACTIVE' error

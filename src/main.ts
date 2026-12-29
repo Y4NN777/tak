@@ -12,6 +12,9 @@ Usage:
   tk mission inspect <id> [subject] | status <id>
   tk mission propose|confirm|pause|resume|enable|disable|cancel <id> <head>
   tk mission link <id> <head> <session>
+  tk mission capture <id> <head>
+  tk mission discover|forget <id> <head> <source>
+  tk mission edit|decide|revoke <id> <head> <decision>
   tk host probe claude [--live]
   tk ipc serve --socket <path>
   tk --help
