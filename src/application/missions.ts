@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createHash, randomUUID } from "node:crypto";
 import { reviseGoal, text, type Mission } from "../domain/intent.js";
 import type { Boundary, Store, Receipt } from "../ports/store.js";
@@ -50,6 +51,13 @@ export class Missions {
       this.store.save(this.scope, id, state);
       return { ...this.receipt(state), ...extra };
     });
+  }
+
+  // Classify a proposal only. A strategy never grants execution authority.
+  assess(id: string, proposal: unknown) {
+    if (!this.inspect(id).active) return "requires-confirmation";
+    return z.strictObject({ strategy: text }).safeParse(proposal).success
+      ? "strategy-only" : "requires-confirmation";
   }
 
   propose(ref: Head, input: unknown, request: string = randomUUID()) {

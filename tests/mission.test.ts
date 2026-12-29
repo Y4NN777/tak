@@ -54,3 +54,13 @@ it("denies another principal/project and unconfirmed material edits", () => {
   expect(() => service.propose(draft, { ...goal, criteria: [] })).toThrow();
   expect(service.inspect(draft.id).versions).toHaveLength(0);
 });
+
+it("S6.2 distinguishes a host strategy from a proposed criterion change", () => {
+  const { service, draft } = setup();
+  const proposal = service.propose(draft, goal);
+  const ref = service.confirm(proposal, proposal.digest!);
+  const plan = { strategy: "Use a different internal algorithm" };
+  expect(service.assess(ref.id, plan)).toBe("strategy-only");
+  expect(service.assess(ref.id, { ...plan, criteria: [] })).toBe("requires-confirmation");
+  expect(service.inspect(ref.id).active?.goal.criteria).toHaveLength(1);
+});
