@@ -94,7 +94,8 @@ async function leg(root,n) {
         db.control.transition(head(),"resume");
         const {recover,recordRecovery}=await load("application/recovery");
         const plan=recover(db.knowledge,db.observations,id);
-        if(live) assert(plan.retained.length>0);
+        // Every edit changes package.json, including the scope of the passing check.
+        assert.equal(plan.retained.length,0);
         await recordRecovery(db.knowledge,db.observations,id,plan.point.id,yes);
       }
       if(i===6) confirm(true);
