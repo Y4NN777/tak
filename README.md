@@ -54,9 +54,25 @@ Use `mission list` to find local IDs. Propose again to edit or replace a goal, r
 - Use `mission pause|resume|disable|enable|cancel ID HEAD` to control assistance. Cancel ends local assistance. Host interruption, evidence collection and automatic dispatch remain unavailable.
 - Pipe a JSON source such as `{"origin":"correction","content":"Preserve the public API in this project"}` to `mission capture ID HEAD`. Use `mission discover ID HEAD SOURCE_ID` for a local suggestion. Review the source, candidate and conflicts with `mission inspect ID [subject]`. The local interpreter recognizes a limited set of API phrases and otherwise preserves text for editing. Treat suggestions as untrusted.
 - Pipe a complete rule such as `{"key":"api.signature","value":"preserve","scope":"mission"}` to `mission edit ID HEAD DECISION_ID`. A named exception can set `subject` and `supersedes` to a function name and an existing decision ID respectively. Review and authorize with `mission decide ID HEAD DECISION_ID`, or reject a candidate or revoke a decision with `mission revoke ID HEAD DECISION_ID` in its originating mission. Project and profile scopes require explicit confirmation.
-- Mark sensitive sources with `"restricted":true` at capture. Only a placeholder is retained. Keep secrets out of ordinary requests, rules, labels and goals. External context transmission is disabled. `mission forget ID HEAD SOURCE_ID` removes the source content and dependent decisions. Independently entered text, copies in backups and external host histories are outside this operation.
+- Mark sensitive sources with `"restricted":true` at capture. Only a placeholder is retained. Keep secrets out of ordinary requests, rules, labels and goals. Transmission requires explicit terminal approval. `mission forget ID HEAD SOURCE_ID` removes the source content, dependent decisions and affected local context payloads. Independently entered text, copies in backups and external host histories are outside this operation.
 
 To allow a host to inspect one mission, start `tk ipc serve --socket PATH --mission ID` and review the interactive grant. The private file `PATH.grant` holds a temporary credential. Supply it only to the intended local client. A newline-terminated request with schemaVersion 1, command `mission.inspect`, mission ID in `mission` and credential in `token` returns only state, enabled and head. The grant expires with the server. Normal shutdown removes the file. Without this option only `hosts.list` is available.
+
+## Prepare and review an instruction
+
+To report work, pipe a source such as `{"origin":"progress","content":"{\"revision\":\"r4\",\"summary\":\"Tests pending\"}"}` to `tk mission capture ID HEAD`. The latest report is an unverified observation. A restricted latest report leaves a gap. Tak keeps the criteria pending.
+
+```sh
+printf '%s' '{"recipient":"local-operator","support":"configured","formats":["json","markdown","toon"],"tokenizer":"o200k_base","maxTokens":4096}' |
+  tk mission prepare "$id" 8192
+tk mission record "$id" '<returned context UUID>'
+```
+
+Preparation stores the canonical JSON, exact rendered instruction, provenance, omissions and counts locally. The byte budget covers the instruction up to 1 MiB. Optional confirmation history is removed first. Token limits require the named tokenizer and exclude transport overhead. Declare only formats the recipient accepts. Support is operator-supplied (`configured` or `verified`). JSON is preferred without measurements. TOON requires uniform rows and a measured saving over JSON. Markdown contains fenced JSON. The optional `native-json` contract wraps the data as `{"schemaVersion":1,"context":...}`.
+
+For an explicit HTTP handoff, set `TAK_PROVIDER_URL` to an HTTPS endpoint (HTTP only for loopback IPs) and `TAK_PROVIDER_MODEL` to the model name. Optionally set `TAK_PROVIDER_KEY_FILE` to a private, operator-owned file containing the bearer token. Keep credentials out of URLs and profiles. Prepare again with recipient `http`. Review the exact destination and payload in a trusted terminal with `tk mission send ID CONTEXT_UUID`. Type `send` only to authorize that transfer. Changes to the mandate or destination require fresh preparation.
+
+The endpoint receives a JSON POST with `model`, `format`, string `input` and an `x-tak-context` header. It must echo that header as `x-tak-receipt` and return only `{"proposal":"..."}` within 30 seconds and 64 KiB. A receipt records transport delivery. Every proposal remains untrusted, and invalid proposals are rejected even after acknowledgment. Check `mission record` after failures. Reconcile unknown effects with the provider before considering another transfer. Tak never retries a reserved record automatically.
 
 ## Status
 
