@@ -13,7 +13,7 @@ Status: IL-01 verified on Linux with Claude Code 2.1.358 (I1). IL-02 implementat
 | IL-05 | [Observations and alignment](docs/SPEC.md#il-05--observations-and-alignment) | IL-02 IL-03 IL-04 | Verified locally |
 | IL-06 | [Proof-driven verification](docs/SPEC.md#il-06--proof-driven-verification) | IL-02 IL-03 IL-05 | Verified locally |
 | IL-07 | [Bounded continuation and stop](docs/SPEC.md#il-07--bounded-continuation-and-stop) | IL-03 IL-04 IL-05 IL-06 | Verified |
-| IL-08 | [Interruption and reconciliation](docs/SPEC.md#il-08--interruption-and-reconciliation) | IL-07 | Verified |
+| IL-08 | [Interruption and reconciliation](docs/SPEC.md#il-08--interruption-and-reconciliation) | IL-07 | Open |
 | IL-09 | [Selective recovery](docs/SPEC.md#il-09--selective-recovery) | IL-04 IL-06 IL-08 | Open |
 | IL-10 | [Release verification and packaging](docs/SPEC.md#il-10--release-verification-and-packaging) | IL-01 IL-02 IL-03 IL-04 IL-05 IL-06 IL-07 IL-08 IL-09 | Open |
 
