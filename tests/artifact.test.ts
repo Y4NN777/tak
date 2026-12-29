@@ -15,3 +15,12 @@ it("reports unsupported exports and refuses invalid syntax as evidence", () => {
   expect(inspectApi("", "export function f() {}")).toEqual({ changed: [], incomplete: true });
   expect(() => inspectApi(before, "export function (")).toThrow("INVALID_ARTIFACT");
 });
+
+it("does not call private parameter renames or unsupported replacements proven drift", () => {
+  expect(inspectApi(before, "export function parse(input:string):number {return +input}").changed).toEqual([]);
+  expect(inspectApi(before, "export function parse(s:string) {return +s}"))
+    .toEqual({ changed: [], incomplete: true });
+  expect(inspectApi(before, "export { parse } from './other'"))
+    .toEqual({ changed: [], incomplete: true });
+  expect(inspectApi(before, before.replace("s:string", "s?:string")).changed).toEqual(["parse"]);
+});
