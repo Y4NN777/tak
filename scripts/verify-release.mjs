@@ -1,4 +1,5 @@
 // Verify only trusted, locally built packages. Checksums identify bytes, not publishers.
+import {reviewRuntime} from "./artifacts.mjs";
 import assert from "node:assert/strict";
 import {execFileSync,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -35,6 +36,9 @@ try {
   const project=join(cwd,"package.json");
   writeFileSync(project,JSON.stringify({private:true}));
   run(locate("npm"),["install","--prefix",cwd,"--ignore-scripts","--no-audit","--no-fund",...archives]);
+  const reviewed=reviewRuntime(JSON.parse(readFileSync(join(cwd,"package-lock.json"))),
+    packages.map(p=>"node_modules/"+p.name));
+  assert.equal(readFileSync(join(cwd,"node_modules",core,"THIRD_PARTY.txt"),"utf8"),reviewed);
   const tk=join(bin,"tk");
   symlinkSync(join(cwd,"node_modules/.bin/tk"),tk);
   assert.equal(run("/bin/sh",["-c","for tool in git make cc g++ python3 tsc; do command -v $tool && exit 1; done; exit 0"]),"");
