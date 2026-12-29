@@ -14,6 +14,7 @@ export const ruleSchema = z.strictObject({
   subject: text.default("*"),
   kind: z.enum(["obligation", "preference", "assumption"]).default("obligation"),
   exclusive: z.boolean().default(true),
+  supersedes: z.uuid().optional(),
 });
 export type Rule = z.output<typeof ruleSchema>;
 export interface Decision {
@@ -27,4 +28,37 @@ export interface Decision {
   effective: string | null;
   revoked: string | null;
   rule: Rule;
+}
+
+export function validateException(rule: Rule, decisions: Decision[]) {
+  if (!rule.supersedes) return;
+  const target = decisions.find(d => d.id === rule.supersedes && d.status === "confirmed");
+  const rank = { mission: 0, project: 1, profile: 2 };
+  if (!target || rule.key !== target.rule.key || rule.kind !== target.rule.kind ||
+      rank[rule.scope] > rank[target.rule.scope] ||
+      (target.rule.subject !== "*" && rule.subject !== target.rule.subject)) {
+    throw Error("INVALID_SUPERSESSION");
+  }
+}
+
+export function resolve(decisions: Decision[], subject: string) {
+  const applicable = decisions.filter(d => d.rule.subject === "*" || d.rule.subject === subject);
+  const hidden = new Set(applicable.filter(d => d.status === "confirmed").map(d => d.rule.supersedes));
+  const visible = applicable.filter(d => !hidden.has(d.id) && ["confirmed", "candidate"].includes(d.status));
+  const rules = visible.filter(d => d.status === "confirmed");
+  const relations = [];
+  const conflicts = [];
+  for (const [index, a] of visible.entries()) {
+    for (const b of visible.slice(index + 1)) {
+      if (a.rule.key !== b.rule.key || a.rule.kind !== b.rule.kind) continue;
+      const pair = { left: a.id, right: b.id, sources: [a.source, b.source] };
+      if (a.rule.value === b.rule.value) {
+        relations.push({ ...pair, kind: "duplicate" });
+      } else if (a.rule.exclusive || b.rule.exclusive) {
+        relations.push({ ...pair, kind: "conflict" });
+        if (a.status === "confirmed" && b.status === "confirmed") conflicts.push(pair);
+      }
+    }
+  }
+  return { rules, conflicts, relations };
 }

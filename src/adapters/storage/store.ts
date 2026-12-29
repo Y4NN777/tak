@@ -56,7 +56,7 @@ export class SqliteStore implements Store {
         revoked=excluded.revoked, revision=excluded.revision, rule=excluded.rule,
         scope=excluded.scope, supersedes=excluded.supersedes, actor=excluded.actor
     `).run(d.id, d.source, d.revision, d.rule.scope, d.status, JSON.stringify(d.rule),
-      null, d.actor, d.recorded, d.effective, d.revoked);
+      d.rule.supersedes ?? null, d.actor, d.recorded, d.effective, d.revoked);
   }
 
   write(scope: Boundary, request: string, input: unknown, operation: () => Receipt): Receipt {

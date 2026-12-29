@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ruleSchema, sourceSchema, type Decision } from "../domain/rules.js";
+import { resolve, ruleSchema, sourceSchema, validateException, type Decision } from "../domain/rules.js";
 import type { Mission } from "../domain/intent.js";
 import type { Receipt } from "../ports/store.js";
 import { digest, Missions, type Head } from "./missions.js";
@@ -21,14 +21,17 @@ export class Knowledge {
     return digest([this.missions.scope, ref.id, ref.head, d.id, d.source, d.revision, d.rule, this.missions.confirmed(ref.id)]);
   }
 
-  view(id: string) {
+  view(id: string, subject = "*") {
     const mission = this.missions.inspect(id);
     const decisions = this.records(id);
-    const rules = decisions.filter(d => d.status === "confirmed");
+    const { rules, conflicts, relations } = resolve(decisions, subject);
     const candidates = decisions.filter(d => d.status === "candidate")
       .map(d => ({ ...d, digest: this.approval(mission, d) }));
     const sources = this.missions.store.sources(id);
-    return { mission, decisions, candidates, sources, rules };
+    const instruction = mission.active && !conflicts.length ? {
+      intent: mission.intentId, revision: mission.active.revision, goal: mission.active.goal, rules,
+    } : null;
+    return { mission, decisions, candidates, sources, rules, conflicts, relations, instruction };
   }
 
   capture(ref: Head, input: unknown, candidate?: unknown, request: string = randomUUID()) {
@@ -47,6 +50,7 @@ export class Knowledge {
       throw Error("UNAUTHORIZED_SOURCE");
     }
     const rule = ruleSchema.parse(input);
+    validateException(rule, this.records(m.id));
     const decision: Decision = {
       id: randomUUID(), source, mission: m.id, revision: 1, rule, status: "candidate",
       actor: this.missions.scope.owner, recorded: new Date().toISOString(), effective: null, revoked: null,
@@ -59,6 +63,7 @@ export class Knowledge {
     return this.missions.change(ref, request, ["edit", ref.decision, input], m => {
       const d = this.candidate(ref);
       const rule = ruleSchema.parse(input);
+      validateException(rule, this.records(m.id));
       const next = { ...d, rule, revision: d.revision + 1 };
       this.missions.store.putDecision(next);
       return { source: d.source, decision: d.id, digest: this.approval({ id: m.id, head: m.head + 1 }, next) };
@@ -78,9 +83,21 @@ export class Knowledge {
       const d = this.candidate(ref);
       if (scope !== d.rule.scope) throw Error("SCOPE_MISMATCH");
       if (this.approval(ref, d) !== approval) throw Error("STALE_APPROVAL");
+      validateException(d.rule, this.records(m.id));
       this.missions.store.putDecision({ ...d, status: "confirmed", revision: d.revision + 1,
         effective: new Date().toISOString() });
       this.revise(m);
+    });
+  }
+
+  revoke(ref: Head, id: string, request: string = randomUUID()) {
+    return this.missions.change(ref, request, ["revoke", id], m => {
+      const d = this.records(m.id).find(item => item.id === id && item.mission === m.id);
+      if (!d || !["confirmed", "candidate"].includes(d.status)) throw Error("UNAUTHORIZED");
+      const confirmed = d.status === "confirmed";
+      this.missions.store.putDecision({ ...d, status: confirmed ? "revoked" : "rejected",
+        revision: d.revision + 1, revoked: new Date().toISOString() });
+      if (confirmed) this.revise(m);
     });
   }
 }

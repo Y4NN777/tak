@@ -38,3 +38,42 @@ it("S1.6/S6.4 binds exact scope, survives restart and isolates projects and peop
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("S6.1 applies a named exception only while authorized and retains the prior mandate", () => {
+  const m = new Missions(new SqliteStore(setup()), "alice", "tak");
+  const k = new Knowledge(m);
+  const draft = m.propose(m.prepare("fix"), { result: "fix", criteria: [{ condition: "ok", method: "test" }] });
+  const a = k.capture(m.confirm(draft, draft.digest!), prompt, keep);
+  const b = k.decide(a, a.digest!, "project");
+  const parent = k.view(b.id).rules[0]!;
+  const change = k.capture(b, { origin: "correction", content: "except parse" },
+    { ...keep, scope: "mission", value: "change", subject: "parse", supersedes: parent.id });
+  const active = k.decide(change, change.digest!, "mission");
+  expect(k.view(b.id, "parse").rules.map(r => r.rule.value)).toEqual(["change"]);
+  expect(k.view(b.id, "login").rules.map(r => r.rule.value)).toEqual(["preserve"]);
+  const versions = m.inspect(b.id).versions;
+  expect(versions).toHaveLength(3);
+  expect(versions[1]?.decisions).toEqual([parent.id]);
+  k.revoke(active, k.view(b.id, "parse").rules[0]!.id);
+  expect(k.view(b.id, "parse").rules[0]?.id).toBe(parent.id);
+});
+
+function setup() {
+  const db = openDatabase();
+  applyMigrations(db, "migrations");
+  return db;
+}
+
+it("S1.2 blocks incompatible decisions without choosing by recency", () => {
+  const m = new Missions(new SqliteStore(setup()), "alice", "tak");
+  const k = new Knowledge(m);
+  const proposal = m.propose(m.prepare("fix"), { result: "fix", criteria: [{ condition: "ok", method: "test" }] });
+  const a = k.capture(m.confirm(proposal, proposal.digest!), prompt, keep);
+  const b = k.capture(k.decide(a, a.digest!, "project"), { origin: "correction", content: "change API" },
+    { ...keep, value: "change" });
+  expect(k.view(b.id).relations[0]?.kind).toBe("conflict");
+  k.decide(b, b.digest!, "project");
+  expect(k.view(b.id).conflicts).toHaveLength(1);
+  expect(k.view(b.id).instruction).toBeNull();
+  expect(k.view(b.id).rules.map(r => r.source)).toEqual([a.source,b.source]);
+});
