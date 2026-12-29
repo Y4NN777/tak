@@ -202,3 +202,14 @@ it("rechecks pause before returning a manual handoff after capability loss", asy
     expect(c.history(f.id)).toEqual([]);
   } finally { f.close(); }
 });
+
+it("treats a replayed host terminal receipt as uncertain instead of a new success", async () => {
+  const f = await fixture();
+  try {
+    const event = crypto.randomUUID();
+    const cause = await f.stop(event);
+    const c = controller(f.local, fake(async ({ session }) => ({ status: "finished", session, event, response: "old" })));
+    expect(await c.send(f.id, cause, approve)).toMatchObject({ status: "unknown" });
+    expect(c.history(f.id)[0]?.status).toBe("unknown");
+  } finally { f.close(); }
+});

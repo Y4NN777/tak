@@ -146,7 +146,13 @@ export class Controller {
     const receipt = await this.awaitReceipt(id, operation, result!, abort);
     if (receipt.status === "unknown" || (receipt.status === "cancelled" && !this.host.interruptible) || receipt.session !== plan.session ||
         (receipt.status === "finished" && !receipt.event)) return { operation, status: "unknown" as const };
+    let recorded = false;
     this.write(id, operation, m => {
+      if (receipt.status === "finished" && (
+        m.attempts?.some(a => a.event === receipt.event) ||
+        this.log.list(id).some(e => e.kind === "claude-result" && e.eventId === receipt.event)
+      )) return;
+      recorded = true;
       const attempt: Attempt = m.attempts!.find(a => a.operation === operation)!;
       attempt.status = receipt.status;
       attempt.ended = new Date().toISOString();
@@ -155,6 +161,6 @@ export class Controller {
         attempt.responseDigest = digest(receipt.response);
       }
     });
-    return { operation, ...receipt };
+    return recorded ? { operation, ...receipt } : { operation, status: "unknown" as const };
   }
 }
