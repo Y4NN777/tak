@@ -37,7 +37,9 @@ it("locks the local draft to reviewed bytes and makes withdrawal terminal",()=>{
   const sha="a".repeat(40);
   try {
     writeFileSync(join(dir,"tak.zip"),"fixture");
-    const id=call("prepare",dir,sha);
+    const digest="f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d";
+    expect(()=>call("prepare",dir,sha,"0".repeat(64))).toThrow(/Kit changed/);
+    const id=call("prepare",dir,sha,digest);
     const check=()=>call("review",dir,id);
     expect(id).toMatch(/^[0-9a-f]{64}$/);
     expect(check).toThrow(/has not passed/);
@@ -52,7 +54,7 @@ it("locks the local draft to reviewed bytes and makes withdrawal terminal",()=>{
     writeFileSync(join(dir,"tak.zip"),"fixture");
     call("withdraw",dir,id);
     expect(check).toThrow(/withdrawn/);
-    expect(()=>call("prepare",dir,sha)).toThrow();
+    expect(()=>call("prepare",dir,sha,digest)).toThrow();
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 

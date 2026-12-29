@@ -29,9 +29,10 @@ npm run quality
 bash scripts/diagrams.sh
 mkdir "$out/draft"
 npm run build:kit -- "$out/draft/tak.zip"
+kit=$(sha256sum < "$out/draft/tak.zip")
 unzip -q "$out/draft/tak.zip" -d "$out"
 (cd "$out/tak" && sha256sum -c SHA256SUMS)
 node -e 'require("node:assert/strict").equal(require(process.argv[1]).revision,process.argv[2])' "$out/tak/core/release.json" "$revision"
 npm run verify:artifacts -- "$out/tak/core"
 test -z "$(git status --porcelain)"
-node scripts/draft.mjs prepare "$out/draft" "$revision"
+node scripts/draft.mjs prepare "$out/draft" "$revision" "${kit%% *}"

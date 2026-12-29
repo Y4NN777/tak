@@ -7,7 +7,7 @@ import {version} from "./artifacts.mjs";
 import {required,review} from "./gate.mjs";
 
 const [action,dir,input,...extra]=process.argv.slice(2);
-assert.equal(extra.length,0);
+assert.equal(extra.length,action==="prepare" ? 1 : 0);
 const path=name=>join(dir,name);
 const read=name=>{
   assert(lstatSync(path(name)).isFile(),"Regular files only");
@@ -17,15 +17,16 @@ const write=(name,value)=>writeFileSync(path(name),value,{flag:"wx",mode:0o600})
 const json=value=>JSON.stringify(value,null,2)+"\n";
 const sha=data=>createHash("sha256").update(data).digest("hex");
 const identity=()=>sha(read("SHA256SUMS"));
-const sums=()=>["draft.json","tak.zip"].map(name=>sha(read(name))+"  "+name+"\n").join("");
+const sums=(kit=sha(read("tak.zip")))=>sha(read("draft.json"))+"  draft.json\n"+kit+"  tak.zip\n";
 assert(!existsSync(path("WITHDRAWN")),"Candidate withdrawn");
 if(action==="prepare"){
   assert.match(input,/^[a-f0-9]{40}$/);
+  assert.equal(sha(read("tak.zip")),extra[0],"Kit changed during inspection");
   const body=readFileSync(new URL("../CHANGELOG.md",import.meta.url),"utf8");
   assert(body.includes("## "+version+"\n"));
   write("draft.json",json({tag_name:"v"+version,target_commitish:input,name:"Tak "+version,
     draft:true,prerelease:true,body}));
-  write("SHA256SUMS",sums());
+  write("SHA256SUMS",sums(extra[0]));
   const candidate=identity();
   write("checks.json",json(required().map(check=>({candidate,check,status:"unknown",evidence:""}))));
   console.log(candidate);
