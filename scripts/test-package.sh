@@ -4,6 +4,7 @@ project=$(mktemp -d)
 trap 'rm -rf -- "$project"' EXIT
 printf '{"private":true}\n' > "$project/package.json"
 archive=$(npm pack --silent --pack-destination "$project")
+tar -tzf "$project/$archive" | node scripts/check-package.mjs
 cd "$project"
 npm install --prefix "$project" --no-audit --no-fund "$project/$archive"
 tk="$project/node_modules/.bin/tk"
