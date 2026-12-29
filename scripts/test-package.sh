@@ -13,6 +13,7 @@ tk="$project/node_modules/.bin/tk"
   import { readFileSync } from "node:fs";
   const reports = JSON.parse(readFileSync(0, "utf8"));
   assert(reports.some(host => host.id === "manual"));
+  assert(reports.some(host => host.id === "codex"));
 '
 if "$tk" invalid 2>error; then
   echo "Invalid command unexpectedly succeeded" >&2

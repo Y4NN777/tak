@@ -1,4 +1,5 @@
 export interface Attempt {
+  edit?: { file: string; before: string; after: string };
   checkpoint?: { cursor: string | null; promptDigest: string; criteria: Array<{
     id: string; status: string; artifact: string | null; evidence: string[];
   }> };

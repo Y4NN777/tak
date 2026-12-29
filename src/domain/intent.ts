@@ -3,7 +3,9 @@ import type { Completion } from "./verification.js";
 import { z } from "zod";
 
 export const text = z.string().max(4096).refine(v => v.trim().length > 0);
+export const editable = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,95}\.ts$/);
 export const goalSchema = z.strictObject({
+  editableFile: editable.optional(),
   result: text,
   constraints: z.array(text).max(64).default([]),
   assumptions: z.array(text).max(64).default([]),

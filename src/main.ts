@@ -17,6 +17,7 @@ Usage:
   tk mission automatic <id> <stop-observation-id> <additional-turns> <repeat-limit>
   tk mission assisted <id> <head>
   tk mission native <id> claude|codex [review]
+  tk mission work <id> claude|codex <file.ts>
   tk mission react <id> < event.json
   tk mission attempts <id>
   tk mission checkpoints <id>
