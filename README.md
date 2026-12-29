@@ -10,7 +10,7 @@ Tak works alongside Claude Code and Codex to keep your coding agent focused on w
 
 **Linux preview.** You decide what to share, which checks to run and when to continue. Automatic delivery depends on the client and your approval.
 
-[Try a local mission](#try-a-local-mission) · [Verify a result](#verify-a-mission) · [Connect an agent](#connect-an-interactive-session)
+[Resume development](TODO.md#resume-here) · [Try a local mission](#try-a-local-mission) · [Verify a result](#verify-a-mission) · [Connect an agent](#connect-an-interactive-session)
 
 ## Linux installation and diagnostics
 
