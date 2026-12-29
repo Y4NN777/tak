@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-import { stat } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { stat, unlink, writeFile } from "node:fs/promises";
 import { inspectClaudeCode, runClaudeLiveProbe } from "./hosts/claude-code.js";
 import { listHostReports } from "./hosts/index.js";
-import { closeIpcServer, startIpcServer } from "./ipc/server.js";
+import { closeIpcServer, startIpcServer, type IpcServerOptions } from "./ipc/server.js";
 
 const help = `Tak — Your intent. Unbroken.
 
@@ -16,7 +17,7 @@ Usage:
   tk mission discover|forget <id> <head> <source>
   tk mission edit|decide|revoke <id> <head> <decision>
   tk host probe claude [--live]
-  tk ipc serve --socket <path>
+  tk ipc serve --socket <path> [--mission <id>]
   tk --help
 `;
 
@@ -28,35 +29,52 @@ function socketOption(args: string[]): string {
   const index = args.indexOf("--socket");
   const value = index >= 0 ? args[index + 1] : undefined;
   if (!value || index !== 0 || args.length !== 2) {
-    throw new Error("Usage: tk ipc serve --socket <path>");
+    throw new Error("Usage: tk ipc serve --socket <path> [--mission <id>]");
   }
   return value;
 }
 
-async function serve(socketPath: string): Promise<void> {
-  const server = await startIpcServer(socketPath, listHostReports);
-  let socketStat: Awaited<ReturnType<typeof stat>>;
+async function serve(socketPath: string, options: IpcServerOptions = {}): Promise<void> {
+  const server = await startIpcServer(socketPath, listHostReports, options);
+  const file = socketPath + ".grant";
+  let written = false;
   try {
-    socketStat = await stat(socketPath);
-  } catch (error) {
-    await closeIpcServer(server, socketPath);
-    throw error;
+    if (!(await stat(socketPath)).isSocket()) throw Error("INVALID_SOCKET");
+    if (options.grant) {
+      await writeFile(file, options.grant.token, { flag: "wx", mode: 0o600 });
+      written = true;
+    }
+    console.log(`Tak IPC listening at ${socketPath}`);
+    await new Promise<void>(resolve => {
+      const stop = () => {
+        process.removeListener("SIGTERM", stop);
+        process.removeListener("SIGINT", stop);
+        resolve();
+      };
+      process.once("SIGINT", stop);
+      process.once("SIGTERM", stop);
+    });
+  } finally {
+    try {
+      await closeIpcServer(server, socketPath);
+    } finally {
+      if (written) await unlink(file);
+    }
   }
-  if (!socketStat.isSocket()) {
-    await closeIpcServer(server, socketPath);
-    throw new Error(`IPC path is not a Unix socket: ${socketPath}`);
-  }
-  console.log(`Tak IPC listening at ${socketPath}`);
+}
 
-  await new Promise<void>((resolve, reject) => {
-    const stop = () => {
-      process.removeListener("SIGTERM", stop);
-      process.removeListener("SIGINT", stop);
-      void closeIpcServer(server, socketPath).then(resolve, reject);
-    };
-    process.once("SIGINT", stop);
-    process.once("SIGTERM", stop);
-  });
+async function serveMission(socket: string, mission: string) {
+  const { openLocal } = await import("./cli/local.js");
+  const { approve } = await import("./cli/mission.js");
+  const local = openLocal();
+  try {
+    const inspect = () => local.control.status(mission);
+    const { id } = inspect();
+    await approve("grant", { id, socket, fields: ["state", "enabled", "head"], lifetime: "this server" });
+    await serve(socket, { grant: { mission, token: randomBytes(32).toString("hex"), inspect } });
+  } finally {
+    local.close();
+  }
 }
 
 export async function runCli(args: string[]): Promise<number> {
@@ -85,8 +103,12 @@ export async function runCli(args: string[]): Promise<number> {
       return 0;
     }
     case "ipc":
-      if (args[1] !== "serve") throw new Error("Usage: tk ipc serve --socket <path>");
-      await serve(socketOption(args.slice(2)));
+      if (args[1] !== "serve") throw new Error("Usage: tk ipc serve --socket <path> [--mission <id>]");
+      if (args.length === 6 && args[4] === "--mission" && args[5]) {
+        await serveMission(socketOption(args.slice(2, 4)), args[5]);
+      } else {
+        await serve(socketOption(args.slice(2)));
+      }
       return 0;
     default:
       throw new Error(`Unknown command: ${args[0]}`);

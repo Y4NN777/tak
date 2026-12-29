@@ -42,3 +42,6 @@ for operation in decide revoke; do
 done
 if "$tk" mission forget "$id" 4 "$sourceId" </dev/null 2>error; then exit 1; fi
 grep 'INTERACTIVE' error
+if "$tk" ipc serve --socket "$project/test.sock" --mission "$id" </dev/null 2>error; then exit 1; fi
+grep 'INTERACTIVE' error
+test ! -e "$project/test.sock.grant"
