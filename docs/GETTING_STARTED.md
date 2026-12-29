@@ -20,6 +20,7 @@ Use a local disk that permits execution, private permissions, SQLite locking and
 Use the same Bash terminal. Enter commands individually around interactive prompts. Do not paste the next command while a prompt is open. Stop on any unexpected error. Start in the folder containing this guide and SHA256SUMS. All paths below may contain spaces.
 
 ```bash
+command -v node npm
 node -v
 npm -v
 sha256sum -c SHA256SUMS
@@ -50,6 +51,9 @@ field() { node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8"))[process.arg
 id=$(printf '%s' 'Fix token expiry and preserve the public API' | "$TAK_CLI" mission create | field id)
 "$TAK_CLI" mission propose "$id" 1 <goal.json
 "$TAK_CLI" mission inspect "$id"
+```
+
+```bash
 "$TAK_CLI" mission confirm "$id" 2
 ```
 
@@ -65,7 +69,13 @@ check_pair() {
     "$TAK_CLI" mission check "$id" "$criterion" || return 1
   done
 }
+```
+
+```bash
 check_pair
+```
+
+```bash
 "$TAK_CLI" mission evidence "$id"
 ```
 
@@ -77,8 +87,17 @@ Use the current failure to retire the first assumption. Review the preview and t
 
 ```bash
 failed=$("$TAK_CLI" mission evidence "$id" | node -pe 'JSON.parse(require("fs").readFileSync(0)).criteria.find(c=>c.status==="failed").evidence.at(-1)')
+```
+
+```bash
 "$TAK_CLI" mission invalidate "$id" 0 "$failed"
+```
+
+```bash
 check_pair
+```
+
+```bash
 "$TAK_CLI" mission recover "$id"
 ```
 
@@ -86,7 +105,13 @@ This is a good point to try the optional handoff below. To finish locally, conti
 
 ```bash
 sed -i 's/expiry >= now/expiry > now/' auth.ts
+```
+
+```bash
 check_pair
+```
+
+```bash
 "$TAK_CLI" mission evidence "$id"
 ```
 
@@ -98,7 +123,7 @@ fingerprint=$("$TAK_CLI" mission evidence "$id" | field fingerprint)
 "$TAK_CLI" mission status "$id"
 ```
 
-Success means the last command shows `state` as `verified`, two verified criteria and a completion receipt. A new process reopens the store on every command. Changes to the goal or files can invalidate that receipt.
+Success means the last command shows `state` as `verified`, two verified criteria and a completion receipt. The separate `hostStop` field can remain `unverified` because no host cancellation was requested. A new process reopens the store on every command. Changes to the goal or files can invalidate that receipt.
 
 ## 5. Optional agent handoff
 

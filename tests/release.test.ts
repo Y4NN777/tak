@@ -17,6 +17,8 @@ it("ships one candidate guide with executable walkthrough blocks",()=>{
   expect(guide).toContain("No model call is needed for the manual handoff");
   const blocks=[...guide.matchAll(/```bash\n([\s\S]*?)```/g)];
   expect(blocks.length).toBeGreaterThan(4);
+  expect(guide).toContain("hostStop");
+  expect(blocks.filter(([,body])=>body?.trim()==="check_pair")).toHaveLength(3);
   for(const [,block] of blocks) execFileSync("bash",["-n"],{input:block!});
   for(const phrase of ["mission complete","mission restart","mission forget","plugin uninstall","plugin remove","/issues"]) {
     expect(guide).toContain(phrase);
