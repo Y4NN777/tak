@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,symlinkSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {createRequire} from "node:module";
 
@@ -24,12 +24,20 @@ const archives=packages.map(({revision:sha,file,sha256})=>{
 const cwd=mkdtempSync("/tmp/tak install ");
 try {
   const home=join(cwd,"state");
-  const run=(cmd,args,input="")=>execFileSync(cmd,args,{cwd,input,encoding:"utf8",timeout:60000,
-    env:{...process.env,TAK_HOME:home,TAK_CLAUDE_BIN:join(cwd,"absent"),TAK_CODEX_BIN:join(cwd,"absent")}});
+  // Separate the harness tools from the user's PATH and npm configuration.
+  const profile=join(cwd,"clean profile");
+  const bin=join(profile,"bin");
+  mkdirSync(bin,{recursive:true});
+  symlinkSync(process.execPath,join(bin,"node"));
+  const locate=name=>execFileSync("/bin/sh",["-c",'command -v "$1"',"lookup",name],{encoding:"utf8"}).trim();
+  const clean={HOME:profile,PATH:bin,TAK_HOME:home,SHELL:"/bin/sh"};
+  const run=(cmd,args,input="")=>execFileSync(cmd,args,{cwd,input,encoding:"utf8",timeout:60000,env:clean});
   const project=join(cwd,"package.json");
-  writeFileSync(project,JSON.stringify({private:true,allowScripts:{"better-sqlite3@13.2.0":true}}));
-  run("npm",["install","--prefix",cwd,"--prefer-offline","--no-audit","--no-fund",...archives]);
-  const tk=join(cwd,"node_modules/.bin/tk");
+  writeFileSync(project,JSON.stringify({private:true}));
+  run(locate("npm"),["install","--prefix",cwd,"--ignore-scripts","--no-audit","--no-fund",...archives]);
+  const tk=join(bin,"tk");
+  symlinkSync(join(cwd,"node_modules/.bin/tk"),tk);
+  assert.equal(run("/bin/sh",["-c","for tool in git make cc g++ python3 tsc; do command -v $tool && exit 1; done; exit 0"]),"");
   const installed=createRequire(project);
   for(const {name,file,sha256,...compat} of packages){
     const manifest=JSON.parse(readFileSync(join(cwd,"node_modules",name,"package.json")));
@@ -40,6 +48,11 @@ try {
   const {id}=JSON.parse(run(tk,["mission","create"],"Local qualification"));
   assert.equal(JSON.parse(run(tk,["mission","status",id])).id,id);
   const db=new (installed("better-sqlite3"))(join(home,"tak.sqlite"),{readonly:true});
+  const sqlite=db.prepare("SELECT sqlite_version()").pluck().get();
+  const binding=Object.keys(installed.cache).find(path=>path.endsWith(".node") && path.includes("better-sqlite3/"));
+  assert(binding?.startsWith(join(cwd,"node_modules/better-sqlite3/prebuilds/")),"Expected installed SQLite prebuild");
+  const runtime={platform:process.platform,arch:process.arch,node:process.version,sqlite,
+    binding:binding.split("/").at(-1),cleanProfile:true};
   const schema=db.prepare("SELECT MAX(version) FROM schema_migrations").pluck().get();
   db.close();
   assert.equal(schema,packages[0].schema);
@@ -51,11 +64,9 @@ try {
   }
   const firstUse=[];
   // Use a real terminal with inert executable stand-ins. No model or user profile.
-  const profile=join(cwd,"profile");
-  mkdirSync(profile);
-  const env={...process.env,HOME:profile,TAK_HOME:home,TAK_CLAUDE_BIN:process.execPath,
-    TAK_CODEX_BIN:process.execPath,PATH:join(cwd,"node_modules/.bin")+":"+process.env.PATH};
-  const init=(host,answer)=>execFileSync("script",["-qec","tk init "+host+" --apply","/dev/null"],
+  const env={...clean,TAK_CLAUDE_BIN:process.execPath,TAK_CODEX_BIN:process.execPath};
+  const terminal=locate("script");
+  const init=(host,answer)=>execFileSync(terminal,["-qec","tk init "+host+" --apply","/dev/null"],
     {cwd,env,timeout:15000,input:answer+"\n",encoding:"utf8"});
   for(const host of hosts) {
     const target=join(cwd,host==="claude"?".claude/settings.local.json":".codex/hooks.json");
@@ -69,5 +80,5 @@ try {
     assert.equal(readFileSync(target,"utf8"),before);
     firstUse.push(host);
   }
-  console.log(JSON.stringify({revision,schema,hosts,firstUse}));
+  console.log(JSON.stringify({revision,schema,hosts,firstUse,runtime}));
 } finally {rmSync(cwd,{recursive:true,force:true});}
