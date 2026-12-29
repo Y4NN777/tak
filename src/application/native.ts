@@ -94,7 +94,7 @@ export class NativeRun {
           (m.attempts ??= []).push({ operation, cause, session: operation, interruptible: true,
             revision: plan.revision, ruleSet: digest(plan.context.rules.map(d => [d.id,d.revision])),
             mandate: plan.mandate, target: plan.target, signature: digest([plan.assessment,step]),
-            ...(edit && { editTargets: edit.policy.files }),
+            ...(edit && { editInputs: edit.policy.files.map(file => ({ file, before:digest(edit.original[file]) })) }),
             approval, recipient: plan.agent + ":" + plan.executable, grant: run,
             checkpoint: { cursor, promptDigest: digest(prompt), criteria: plan.criteria },
             reserved: new Date().toISOString(), status: "unknown" });
