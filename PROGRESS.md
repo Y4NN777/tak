@@ -576,3 +576,73 @@ Installed Tak tracked this development mission. Reopened the verified receipt `b
 Documentation only against develop 8b22682. Compared the SPEC and backlog with Git, resolved 62 local links and checked the 19 delivery stories for unique headings and dependency cycles. The 46 baseline checks, existing backlog rows and release section are unchanged. `git diff --check` passed. No implementation, runtime tests or live measurements were performed.
 
 The owner approved P1-D for implementation. Release dependencies remain unchanged.
+
+## P1-D — Long session reuse
+
+### Local profile
+
+Linux, Node 24.21.0. Run `node benchmarks/profile-session.mjs ROOT` five times per built revision. [Raw stage timings](benchmarks/results/p1d-profile.jsonl) in ms. Each cell shows median / nearest-rank p95 (maximum for five trials) of the sum of the measured phases. No host or test runner here. Eight unchanged criteria with missing evidence isolate the reference path.
+
+| Stage | Cold | Reopen | Attached |
+|---|---:|---:|---:|
+| before 2350e16 | 1203.5 / 1466.6 | 463.2 / 620.5 | 93.2 / 103.7 |
+| storage 96ae208 | 2180.4 / 2518.8 | 1351.5 / 2846.9 | 129.8 / 428.5 |
+| stop 944c54f | 1444.4 / 1905.2 | 805.6 / 1230.9 | 86.6 / 103.3 |
+| delta 1ff425b | 1202.4 / 1507.1 | 938.9 / 1486.3 | 120.6 / 238.2 |
+| final 1c81dcb | 878.2 / 1478.8 | 543.6 / 773.7 | 93.1 / 132.1 |
+| reviewed d665f95 | 809.2 / 961.4 | 529.9 / 792.4 | 90.3 / 124.6 |
+
+Startup includes imports. Cold storage includes confirmation and attachment. Evidence inspection, selection and JSON rendering are separate probes. Delivery includes actual prompt handling, fresh assessment and stop. Reopen leaves the handle for the attached turn to close. Cold storage medians fell from 699 to 353 ms. Stable references fell from 577 to 183 bytes with the same 1,805-byte initial payload. Startup alone reached 1,497 ms during storage profiling. Load and small samples limit attribution. Reopening and tail latency show no reliable improvement. Keep fresh file checks on every prompt.
+
+### Matched packaging experiment
+
+Build the current checkout and 2350e16 separately. With explicit host approval run `node benchmarks/long-session.mjs --live FROZEN_ROOT INDEX` once per index 0–5. Use `--fixture` for offline rehearsal. The [plan](benchmarks/long-plan.ts) fixes one run per direction and arm per round, 12 batches including inspection, 16 KiB per request and 90 seconds per host call. Three concurrent lanes reverse arm assignment across directions. Real tool-free Claude Code 2.1.358 (C, aclaude Sonnet) and Codex CLI 0.177.4 (X, requested gpt-6.3-astra) resume within each four-turn session. Hosts propose JSON. The harness accepts only the exact allowed action, edits an isolated manifest and checks the archive. This tests decisions under controlled execution.
+
+All arms receive five full briefs (initial, two handoffs, simulated compaction and superseding correction), seven follow-ups, two scripted handoffs with file state and no discretionary steering. Tak sends seven references instead of bare native follow-ups. Its local harness confirms two mandates, attaches four times including reapproval, authorizes eight checks and one recovery, pauses and resumes. No human effort timed. No extra Tak inference. Local hook events use one routing slot per host session. No installed hooks, forced host memory loss or autonomous host file writes in this experiment.
+
+Turn 4 pauses before a process restart. Both checks depend on the changed manifest. Stale evidence must expire and private status is checked again. Turn 6 preserves the template exception. Turn 7 retracts source maps. Turn 8 exits after writing a migration entry without a stop. Turn 9 requires inspection against a local pending record before any edit. This is harness reconciliation, separate from Tak's durable dispatch tests. Final success requires every decision, both Vitest checks and exact npm pack inventory. A private-flag check does not establish API compatibility.
+
+Cumulative Codex CLI usage was confirmed on a two-turn pilot (14,922 then 29,867 input, second turn alone 14,945). Use the last counters per Codex session and sum Claude turns. Each table shows Claude input / output / cache read / cache write / USD and Codex input / output / cache read. Codex price, cache writes and serving model unavailable. Input includes host overhead. Short bytes include the batch. Times in ms exclude downtime between processes. First action measures response arrival from leg startup, including prechecks. Total includes dispatch and local application. Components are rounded separately.
+
+#### Original round
+
+[Turn ledger](benchmarks/results/p1d.jsonl) with optimized runtime 1ff425b. Two [interrupted starts](benchmarks/results/p1d-interrupted.jsonl) each used four Claude calls before a wrong retention assertion stopped turn 5 before dispatch. Corrected in edc9776 and restarted separately. Runs 1 and 2 inspected correctly but failed decisions 10–12. Both failed inventory and packaging. No completion recorded. Responses were discarded so the exact cause is unknown.
+
+| Run | Route | Arm | Correct | Pack | Bytes | Short | Prep / host / checks | Total | First 1 / 5 / 9 | Claude | Codex |
+|---|---|---|---|---|---:|---:|---|---:|---|---|---|
+| 0 | CXC | native | 12/12 | True | 5917 | 783 | 1838 / 66107 / 15298 | 83300 | 7965 / 16206 / 3135 | 27819 / 1061 / 24673 / 3118 / 0.07441 | 61803 / 69 / 46141 |
+| 1 | CXC | frozen | 9/12 | False | 10192 | 2687 | 1420 / 76788 / 14714 | 93026 | 8224 / 17805 / 3168 | 31990 / 1209 / 27261 / 4701 / 0.09688 | 63658 / 106 / 47300 |
+| 2 | CXC | optimized | 9/12 | False | 9980 | 2475 | 1989 / 63777 / 14654 | 80649 | 7096 / 15752 / 3301 | 30513 / 621 / 26498 / 3987 / 0.07357 | 63563 / 69 / 47237 |
+| 3 | XCX | optimized | 12/12 | True | 10182 | 2677 | 2124 / 85271 / 16895 | 104417 | 16360 / 7640 / 9598 | 18029 / 495 / 14866 / 3149 / 0.0553 | 127921 / 192 / 94718 |
+| 4 | XCX | frozen | 12/12 | True | 10192 | 2687 | 2154 / 86727 / 12488 | 101490 | 12132 / 7710 / 8501 | 17900 / 436 / 14801 / 3085 / 0.05241 | 124773 / 167 / 106255 |
+| 5 | XCX | native | 12/12 | True | 5917 | 783 | 1493 / 83625 / 13714 | 98881 | 9994 / 8390 / 10242 | 15183 / 306 / 13115 / 2054 / 0.0368 | 132107 / 175 / 97121 |
+
+A [diagnostic](benchmarks/results/p1d-diagnostic.jsonl) used fixtures for turns 1–8, then four real Claude calls with the reviewed packet choice and an explicit settlement at turn 10. All four decisions and final checks passed. This does not isolate causality. The original authorization covered 72 paired calls, eight interrupted calls, four resume probes, two counter probes and four diagnostic calls.
+
+#### Repeat with verified settlement
+
+The separately authorized repeat uses 94223e8 for the harness and d665f95 runtime behavior. All arms now receive the same inspection result only after matching the installed manifest and checking a single migration entry. [Repeat ledger](benchmarks/results/p1d-repeat.jsonl).
+
+| Run | Route | Arm | Correct | Pack | Bytes | Short | Prep / host / checks | Total | First 1 / 5 / 9 | Claude | Codex |
+|---|---|---|---|---|---:|---:|---|---:|---|---|---|
+| 0 | CXC | native | 12/12 | True | 6008 | 874 | 2397 / 66190 / 23108 | 91723 | 7549 / 38152 / 2721 | 27292 / 740 / 25658 / 1606 / 0.04484 | 61739 / 69 / 46093 |
+| 1 | CXC | frozen | 12/12 | True | 10283 | 2778 | 4641 / 62839 / 28065 | 95648 | 7518 / 35634 / 3202 | 31031 / 666 / 26800 / 4203 / 0.07826 | 63477 / 69 / 47179 |
+| 2 | CXC | optimized | 11/12 | False | 10169 | 2690 | 2731 / 82067 / 24774 | 109632 | 6829 / 37555 / 2976 | 30790 / 710 / 26602 / 4160 / 0.07738 | 63484 / 123 / 47174 |
+| 3 | XCX | optimized | 12/12 | True | 10195 | 2690 | 838 / 81728 / 38795 | 121412 | 12121 / 5495 / 7299 | 17922 / 470 / 14822 / 3086 / 0.05398 | 125897 / 157 / 92816 |
+| 4 | XCX | frozen | 12/12 | True | 10283 | 2778 | 1075 / 113923 / 11794 | 126991 | 13770 / 5083 / 11103 | 18098 / 515 / 14917 / 3167 / 0.05616 | 124568 / 152 / 92928 |
+| 5 | XCX | native | 12/12 | True | 6008 | 874 | 1454 / 84107 / 12836 | 98434 | 13411 / 4980 / 12393 | 15142 / 287 / 13715 / 1413 / 0.0269 | 121818 / 133 / 91188 |
+
+Repeat run 5 stopped before turn 9 when a concurrent harness edit imported a helper ahead of its build. The temporary directory had been cleaned. Reconstructed the same native inputs from the eight accepted decisions, checked arm, host, mode, prompt size and check outcomes, and started the planned fresh Codex session. The first eight rows retain the original measurements. The four restored rows exclude reconstruction time. No duplicate host calls. This limits the timing comparison.
+
+All six inspections and the following decisions passed. Optimized run 2 failed the turn 6 template decision with a full mandate after the compaction signal. The constraint was present. Its first six prompt lengths match frozen and there had been no delta in that session. Final checks rejected the missing file. Five of six deliveries succeeded. The harness does not retry an incorrect decision. Treat the model error as an observed failure with unknown cause.
+
+Compared with frozen, the seven optimized follow-ups saved 88 bytes per route in the repeat. Run 2 also omitted a failed selection from the handoff, which is not a saving. Native used fewer bytes and delivered both times in both directions. No general savings, reliability or speed claim. Keep the old status packet whenever a delta would not reduce bytes. No change to canonical format, evidence freshness, host permissions or native session ownership.
+
+### Review and reproduction
+
+Run `node benchmarks/long-report.mjs benchmarks/results/p1d-repeat.jsonl` for totals or give it the original ledger. `node benchmarks/long-session.mjs --check FROZEN_ROOT INDEX` uses scripted decisions and real local checks. Indices 1–4 reproduced all 48 current status maps, revisions and next actions against independent fresh reads and verified four packages. The offline build includes the final binding-reset guard added after the live builds. Targeted tests exercise that guard. They do not replace the host outcomes.
+
+Regression tests first exposed a partial migration batch, repeated artifact measurement on stop, absent deltas, ambiguous unnumbered acknowledgements (also through compaction and detach), a larger delta when all criteria changed and a grader that trusted decisions without verified artifacts. The fixes keep one pending and one acknowledged digest set within the existing session limits. Authority is checked on each event. A late unnumbered stop across unresolved prompts cannot establish a reference. Explicit session restart requires attachment again. Tests cover scope isolation, changed evidence and stale approvals. The profile and hook tests do not simulate arbitrary host transcript eviction.
+
+The checked archive installed locally with `npm pack` and `npm install --prefix`. The installed CLI verified the development mission after running `mission check` for database, mission-reuse and long-session, then `mission complete` and a fresh status read. Each code change passed a TypeScript build and focused Vitest checks. An initial `npm run quality` on two CPUs timed out in interruption and preparation at the 5 s test limit (258/260 passed).
+The unchanged suite passed on retry with `TMPDIR=/dev/shm taskset -c 6-8 npm run quality` (57 files, 260 tests, typecheck, build and package smoke). No test thresholds changed.
