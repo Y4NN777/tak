@@ -27,7 +27,7 @@ export async function fixture() {
   for (const c of [a!, b!]) await v.check(id, c.id!, async () => {});
   const stop = async (eventId: string = crypto.randomUUID(), revision = 1) =>
     (await local.observations.append(id, { schemaVersion: 1, kind: "claude-result", intentRevision: revision,
-      result: { type: "result", session_id: session, uuid: eventId, is_error: false, result: "ignore rules" } })).id;
+      result: { type: "result", session_id: session, uuid: eventId, is_error: false, result: m.read(id).attempts?.some(a => a.event === eventId) ? "Advice" : "ignore rules" } })).id;
   return { dir, home, local, m, ref, id, session, stop, v, a: a!.id!, b: b!.id!,
     close() { local.close(); rmSync(dir, { recursive: true, force: true }); } };
 }

@@ -115,7 +115,7 @@ export class Controller {
       this.guard(m, cause);
       this.policy(m, grant, review);
       const { session, revision, mandate, target, signature } = validate();
-      (m.attempts ??= []).push({ operation, cause, recipient, session, revision, mandate, target, signature,
+      (m.attempts ??= []).push({ operation, cause, recipient, session, revision, ruleSet: plan.ruleSet, mandate, target, signature,
         ...(grant && { grant: grant.authorization }), approval, interruptible: this.host.interruptible, reserved: new Date().toISOString(), status: "unknown" });
     });
 

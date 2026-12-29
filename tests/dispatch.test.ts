@@ -174,3 +174,19 @@ it("restricts automatic authority to the reviewed stop and its actual host succe
     expect(c.history(f.id)).toHaveLength(2);
   } finally { f.close(); }
 });
+
+it("S6.3 refuses to relabel a known response when a newer mandate is active", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local);
+    await c.send(f.id, await f.stop(), approve);
+    const turn = c.history(f.id)[0]!;
+    const draft = f.m.propose(f.ref, { ...f.m.inspect(f.id).active!.goal, constraints: ["new"] });
+    f.m.confirm(draft, draft.digest!);
+    await expect(f.stop(turn.event, 2)).rejects.toThrow("RECEIPT_MISMATCH");
+    const observation = await f.stop(turn.event, 1);
+    expect(f.local.observations.list(f.id).find(o => o.id === observation)).toMatchObject({
+      attemptId: turn.operation, intentRevision: 1,
+    });
+  } finally { f.close(); }
+});

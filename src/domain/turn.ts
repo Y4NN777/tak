@@ -6,6 +6,7 @@ export interface Attempt {
   cause: string;
   session: string;
   revision: number;
+  ruleSet: string;
   mandate: string;
   target: string;
   signature: string;
