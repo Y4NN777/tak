@@ -1,0 +1,57 @@
+import { expect, it } from "vitest";
+import { Controller } from "../src/application/controller.js";
+import type { TurnHost } from "../src/ports/turn.js";
+import { openLocal } from "../src/cli/local.js";
+import { fixture } from "./turn-fixture.js";
+
+const approve = async () => {};
+function fake(start?: TurnHost["start"]): TurnHost {
+  return { refresh: async () => "fixture", interruptible: false,
+    start: start ?? (async ({ session }) => ({
+      status: "finished", session, event: crypto.randomUUID(), response: "Advice",
+    })) };
+}
+function controller(local: ReturnType<typeof openLocal>, host = fake()) {
+  return new Controller(local.knowledge, local.observations, host);
+}
+
+it("S4.2 binds assisted approval to an edited turn, preserving one receipt across restart", async () => {
+  const f = await fixture();
+  const other = openLocal(f.home, f.dir);
+  try {
+    const cause = await f.stop();
+    let approved = "", calls = 0;
+    const c = controller(f.local, fake(async ({ session, prompt }) => {
+      calls++;
+      expect(prompt).toBe(approved);
+      expect(controller(other).history(f.id)[0]?.status).toBe("unknown");
+      return { status: "finished", session, event: "reply", response: "ok" };
+    }));
+    await expect(c.send(f.id, cause, async () => { throw Error("DENIED"); })).rejects.toThrow("DENIED");
+    expect(c.history(f.id)).toEqual([]);
+    const result = await c.send(f.id, cause, async (_, details) => {
+      approved = details.plan.prompt;
+      expect(approved).toContain("numbered steps");
+    }, "steps");
+    expect(result).toMatchObject({ status: "finished", response: "ok" });
+    await expect(controller(other).send(f.id, cause, approve)).rejects.toThrow("DUPLICATE");
+    expect(calls).toBe(1);
+    expect(JSON.stringify(c.history(f.id))).not.toContain("Keep API");
+  } finally { other.close(); f.close(); }
+});
+
+it("S4.3 uses manual handoff on capability loss and never retries ambiguous effects", async () => {
+  const f = await fixture();
+  try {
+    const cause = await f.stop();
+    let calls = 0;
+    const host = fake(async () => { calls++; throw Error("lost"); });
+    const manual = controller(f.local, { ...host, refresh: async () => null });
+    expect(await manual.send(f.id, cause, approve)).toMatchObject({ status: "manual", dispatched: false });
+    expect(manual.history(f.id)).toEqual([]);
+    const c = controller(f.local, host);
+    expect(await c.send(f.id, cause, approve)).toMatchObject({ status: "unknown" });
+    await expect(c.send(f.id, await f.stop(), approve)).rejects.toThrow("UNRESOLVED");
+    expect(calls).toBe(1);
+  } finally { f.close(); }
+});
