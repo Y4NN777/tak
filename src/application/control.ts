@@ -60,7 +60,10 @@ export class Control {
       this.knowledge.missions.read(id);
       return { instruction: null, missing: [], reason: "TRANSMISSION_DISABLED" };
     }
-    const { instruction, sources } = this.knowledge.view(id);
+    const { mission, instruction, sources } = this.knowledge.view(id);
+    if (mission.attempts?.some(a => a.status === "unknown")) {
+      return { instruction: null, missing: [], reason: "UNRESOLVED_TURN" };
+    }
     const missing = sources.filter(s => s.restricted).map(s => s.id);
     return { instruction, missing, reason: missing.length ? "RESTRICTED_SOURCES" : null };
   }

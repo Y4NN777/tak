@@ -21,7 +21,7 @@ export function propose(k: Knowledge, observations: Observations, id: string, ca
     const latest = events.filter(e => e.kind === "claude-result" && e.sessionId === session).at(-1);
     const view = assess(k, id, starting);
     if (!view.enabled) throw Error("DISABLED");
-    const { context, missing } = compose(k, id);
+    const { context, missing } = compose(k, id, starting);
     if (stop.intentRevision !== view.intentRevision || latest !== stop ||
         stop.ruleSet !== digest(context.rules.map(d => [d.id, d.revision]))) throw Error("STALE_STOP");
     if (view.next !== "correct" && view.next !== "collect-evidence") throw Error("NO_AUTHORIZED_ACTION");

@@ -47,3 +47,20 @@ it("keeps the inspected outcome if a late transport receipt disagrees", async ()
     expect(c.history(f.id)[0]?.status).toBe("failed");
   } finally { f.close(); }
 });
+
+it("S8.2 blocks outgoing context and invalidates saved packets during uncertainty", async () => {
+  const f = await fixture();
+  try {
+    const { contexts, knowledge, observations } = f.local;
+    const profile = { recipient: "operator", support: "configured", formats: ["json"] };
+    const packet = await contexts.save(f.id, profile, 65536);
+    const c = new Controller(knowledge, observations, {
+      interruptible: false, refresh: async () => "fixture",
+      async start() { return { status: "unknown" }; },
+    });
+    await c.send(f.id, await f.stop(), approve);
+    expect(contexts.read(f.id, packet.id).current).toBe(false);
+    await expect(contexts.save(f.id, profile, 65536)).rejects.toThrow("UNRESOLVED_TURN");
+    expect(f.local.control.payload(f.id, "local").instruction).toBeNull();
+  } finally { f.close(); }
+});
