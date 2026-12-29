@@ -1,5 +1,5 @@
 import { signature } from "./continuation.js";
-import { usage } from "../domain/turn.js";
+import { usage, repairUsage } from "../domain/turn.js";
 import { assess } from "./verification.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -89,7 +89,7 @@ export class Control {
       revision: m.active?.revision ?? null, criteria, completion, progress: { verified, total: criteria.length },
       next: state === "active" ? next : state === "awaiting-confirmation" ? "review-goal" : null,
       reason: state === "blocked" ? "conflicting decisions" : state === "active" ? next ?? "review-goal" : state,
-      authorizedBy: m.active?.actor ?? null, hostStop, continuation,
+      authorizedBy: m.active?.actor ?? null, hostStop, continuation, repair:repairUsage(m.attempts),
       automaticDispatch: !!m.grant && m.grant.head === m.head && m.grant.mandate === view.mandate &&
         (next === "correct" || next === "collect-evidence") && state === "active" && !continuation.reason,
     };

@@ -46,3 +46,16 @@ export function usage(attempts: Attempt[] = [], grant?: Grant, signature?: strin
     grant && used >= grant.limit ? "budget-exhausted" : equivalent >= repeat ? "repetition-limit" : null;
   return { used, limit: grant?.limit ?? null, repeat, equivalent, reason };
 }
+
+export function repairUsage(attempts:Attempt[] = []) {
+  const rounds = attempts.filter(a=>a.repair);
+  const latest = rounds.at(-1);
+  if (!latest?.repair) return null;
+  const {max,repeat,reason} = latest.repair;
+  const consumed = rounds.filter(a=>a.status!=="not-sent");
+  return {
+    run:latest.grant, max, repeat,
+    used:consumed.filter(a=>a.grant===latest.grant).length, total:consumed.length,
+    reason:latest.inspection ? "reconciled" : reason,
+  };
+}

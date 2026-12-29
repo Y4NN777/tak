@@ -49,6 +49,9 @@ it.each(["verified","regression","inconclusive","cycle","repetition-limit","budg
       if (["pause","lost","drift"].includes(mode)) {
         await expect(execute()).rejects.toThrow();
         expect(turns).toBe(mode==="drift"?0:1);
+        if (mode!=="drift") expect(new Control(knowledge).status(id)).toMatchObject({
+          repair:{used:1,total:1,reason:mode==="pause"?"operator-stop":"unresolved-turn"},
+        });
         if (mode==="lost") {
           await expect(execute()).rejects.toThrow();
           expect(turns).toBe(1);
@@ -62,6 +65,9 @@ it.each(["verified","regression","inconclusive","cycle","repetition-limit","budg
       expect(turns).toBe(["verified","cycle","repetition-limit"].includes(mode)?2:1);
       const other = openLocal(f.home,dir);
       try {
+        expect(other.control.status(id)).toMatchObject({
+          repair:{run:result.run,total:turns,used:turns,max:result.max,reason:mode},
+        });
         const attempts = other.missions.read(id).attempts!;
         expect(attempts.at(-1)?.repair?.reason).toBe(mode);
         for (const a of attempts) {
@@ -74,6 +80,9 @@ it.each(["verified","regression","inconclusive","cycle","repetition-limit","budg
           expect(extension.run).not.toBe(result.run);
           expect(extension.reason).toBe("verified");
           expect(approvals).toBe(2);
+          expect(other.control.status(id)).toMatchObject({
+            repair:{run:extension.run,used:1,total:2,reason:"verified"},
+          });
           expect(other.missions.read(id).attempts).toHaveLength(2);
         }
       } finally { other.close(); }
