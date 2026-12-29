@@ -1,3 +1,5 @@
+import { configuredProvider, sendPrepared } from "./inference.js";
+import { profileSchema } from "../application/selection.js";
 import { prepareLocal } from "../application/context.js";
 import { Discovery } from "../application/discovery.js";
 import { createInterface } from "node:readline/promises";
@@ -35,6 +37,16 @@ export async function missionCommand(args: string[]) {
     if (operation === "list" && args.length === 1) return local.list();
     if (operation === "create" && args.length === 1) return missions.prepare(await input());
     const id = z.uuid().parse(target);
+    if (operation === "prepare" && args.length === 3) {
+      const config = profileSchema.parse(JSON.parse(await input()));
+      if (config.recipient === "http") config.recipient = configuredProvider().recipient;
+      else if (config.recipient !== "local-operator") throw Error("UNSUPPORTED_RECIPIENT");
+      return await local.contexts.save(id, config, Number(expected));
+    }
+    if (operation === "record" && args.length === 3) return local.contexts.read(id, z.uuid().parse(expected));
+    if (operation === "send" && args.length === 3) {
+      return await sendPrepared(local.contexts, id, z.uuid().parse(expected), approve);
+    }
     if (operation === "context" && args.length === 3) return prepareLocal(knowledge, id, Number(expected));
     if (operation === "inspect" && args.length <= 3) return knowledge.view(id, expected);
     if (operation === "status" && args.length === 2) return control.status(id);

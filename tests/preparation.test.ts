@@ -103,3 +103,32 @@ it("requires an exact transport receipt, never replays unknown effects and rejec
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("exposes durable records to the CLI and refuses unattended or mismatched transmission", async () => {
+  const { missionCommand } = await import("../src/cli/mission.js");
+  const { httpProvider } = await import("../src/adapters/http.js");
+  const { vi } = await import("vitest");
+  const { local, dir, ref } = fixture();
+  const url = "http://127.0.0.1:1234";
+  vi.stubEnv("TAK_HOME", dir);
+  vi.stubEnv("TAK_PROVIDER_URL", url);
+  vi.stubEnv("TAK_PROVIDER_MODEL", "demo");
+  try {
+    const current = openLocal(dir);
+    const m = current.missions;
+    const draft = m.propose(m.prepare("task"), { result: "task", criteria: [{ condition: "ok", method: "test" }] });
+    const { id } = m.confirm(draft, draft.digest!);
+    const saved = await current.contexts.save(id, { ...profile, recipient: httpProvider(url, "demo").recipient }, 8192);
+    current.close();
+    await expect(missionCommand(["record", id, saved.id])).resolves.toEqual(saved);
+    await expect(missionCommand(["record", ref.id, saved.id])).rejects.toThrow("UNAUTHORIZED");
+    await expect(missionCommand(["send", id, saved.id])).rejects.toThrow("INTERACTIVE");
+    vi.stubEnv("TAK_PROVIDER_MODEL", "other");
+    await expect(missionCommand(["send", id, saved.id])).rejects.toThrow("UNAUTHORIZED");
+    await expect(missionCommand(["record", id, saved.id])).resolves.toMatchObject({ delivery: "not-sent" });
+  } finally {
+    vi.unstubAllEnvs();
+    local.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
