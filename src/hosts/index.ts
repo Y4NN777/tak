@@ -23,7 +23,7 @@ interface DiscoveryFlight {
 }
 
 export function createHostRegistry(options: HostRegistryOptions = {}): HostRegistry {
-  const executable = options.executable ?? "claude";
+  const executable = options.executable ?? process.env.TAK_CLAUDE_BIN ?? "claude";
   const now = options.now ?? Date.now;
   const ttlMs = options.ttlMs ?? 30_000;
   if (!Number.isSafeInteger(ttlMs) || ttlMs <= 0) {

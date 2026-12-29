@@ -1,0 +1,41 @@
+import { chmodSync, existsSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Missions } from "../application/missions.js";
+import { Knowledge } from "../application/knowledge.js";
+import { Control } from "../application/control.js";
+import { SqliteStore } from "../adapters/storage/store.js";
+import { applyMigrations, openDatabase } from "../storage/database.js";
+
+export function openLocal(
+  directory = process.env.TAK_HOME ?? join(homedir(), ".local", "share", "tak"),
+  project = realpathSync(process.cwd()),
+) {
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const stat = lstatSync(directory);
+  if (!stat.isDirectory() || stat.uid !== process.getuid?.() || (stat.mode & 0o077)) {
+    throw Error("PRIVATE_DIRECTORY_REQUIRED");
+  }
+  const path = join(directory, "tak.sqlite");
+  if (existsSync(path) && !lstatSync(path).isFile()) throw Error("INVALID_DATABASE");
+  const db = openDatabase(path);
+  try {
+    chmodSync(path, 0o600);
+    const migrations = import.meta.url.endsWith(".ts") ? "../../migrations/" : "../../../migrations/";
+    applyMigrations(db, fileURLToPath(new URL(migrations, import.meta.url)));
+    const owner = `uid:${stat.uid}`;
+    const missions = new Missions(new SqliteStore(db), owner, project);
+    const knowledge = new Knowledge(missions);
+    const control = new Control(knowledge);
+    return {
+      missions, knowledge, control,
+      list: () => db.prepare("SELECT id FROM missions WHERE owner=? AND project=? ORDER BY rowid")
+        .pluck().all(owner, project) as string[],
+      close: () => db.close(),
+    };
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}

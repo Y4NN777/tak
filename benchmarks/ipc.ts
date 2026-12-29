@@ -1,4 +1,4 @@
-import { createConnection } from "node:net";
+import { request } from "./client.js";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir, platform, release } from "node:os";
 import { join } from "node:path";
@@ -7,38 +7,6 @@ import { listHostReports } from "../src/hosts/index.js";
 import { closeIpcServer, startIpcServer } from "../src/ipc/server.js";
 
 const sampleCount = 1000;
-
-function request(socketPath: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const socket = createConnection(socketPath);
-    let response = "";
-    socket.setEncoding("utf8");
-    socket.once("error", reject);
-    socket.on("data", (chunk: string) => {
-      response += chunk;
-    });
-    socket.on("end", () => {
-      try {
-        const value: unknown = JSON.parse(response);
-        if (
-          typeof value !== "object" ||
-          value === null ||
-          !("status" in value) ||
-          value.status !== "accepted"
-        ) {
-          reject(new Error("Benchmark IPC request was not accepted."));
-          return;
-        }
-        resolve();
-      } catch (error) {
-        reject(error);
-      }
-    });
-    socket.on("connect", () => {
-      socket.end('{"schemaVersion":1,"command":"hosts.list"}\n');
-    });
-  });
-}
 
 function percentile(samples: number[], fraction: number): number {
   return samples[Math.ceil(samples.length * fraction) - 1] ?? 0;

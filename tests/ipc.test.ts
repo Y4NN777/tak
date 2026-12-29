@@ -1,3 +1,4 @@
+import { request as benchmarkRequest } from "../benchmarks/client.js";
 import { createConnection, type Socket } from "node:net";
 import { chmodSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -65,6 +66,21 @@ function readResponse(socket: Socket): Promise<unknown> {
 }
 
 describe("Unix IPC", () => {
+  it("keeps the benchmark client connected during asynchronous discovery", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "tak-ipc-test-"));
+    temporaryDirectories.push(directory);
+    const socketPath = join(directory, "tak.sock");
+    const server = await startIpcServer(socketPath, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      return [fakeHostReport];
+    });
+    try {
+      await expect(benchmarkRequest(socketPath)).resolves.toBeUndefined();
+    } finally {
+      await closeIpcServer(server, socketPath);
+    }
+  });
+
   it("serves a validated host-list request through a private socket", async () => {
     const directory = mkdtempSync(join(tmpdir(), "tak-ipc-test-"));
     temporaryDirectories.push(directory);
@@ -262,4 +278,29 @@ describe("Unix IPC", () => {
     await clientClosed;
     expect(() => statSync(socketPath)).toThrow();
   });
+});
+
+it("I3 limits host inspection to a single grant and never accepts human commands", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "tak-grant-"));
+  temporaryDirectories.push(directory);
+  const socketPath = join(directory, "tak.sock");
+  const mission = "e8e07dc3-9b26-48e1-a043-47c6824e83fe";
+  const token = "a".repeat(64);
+  const server = await startIpcServer(socketPath, () => [], {
+    grant: { mission, token, inspect: () => ({ state: "paused", head: 2, enabled: true }) },
+  });
+  const send = (extra: object = {}) => request(socketPath, JSON.stringify({
+    schemaVersion: 1, command: "mission.inspect", mission, token, ...extra,
+  }) + "\n");
+  try {
+    await expect(send()).resolves.toMatchObject({ status: "accepted", result: { state: "paused" } });
+    for (const bad of [{ token: "b".repeat(64) }, { mission: "38c8e2d4-914e-4d95-acd4-f4aa82ae22c4" },
+      { command: "intent.confirm" }, { command: "data.delete" }, { actor: "human" }]) {
+      const response = await send(bad);
+      expect(response).toMatchObject({ status: "rejected" });
+      expect(JSON.stringify(response)).not.toContain(token);
+    }
+  } finally {
+    await closeIpcServer(server, socketPath);
+  }
 });

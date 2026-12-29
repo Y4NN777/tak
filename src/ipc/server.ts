@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { createServer, type Server, type Socket } from "node:net";
 import { chmod, stat, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -13,6 +14,11 @@ const OVERLOADED_SOCKET_TIMEOUT_MS = 250;
 const connectionsByServer = new WeakMap<Server, Set<Socket>>();
 
 export interface IpcServerOptions {
+  grant?: {
+    mission: string;
+    token: string;
+    inspect(): { state: string; head: number; enabled: boolean };
+  };
   maxConnections?: number;
   idleTimeoutMs?: number;
   operationTimeoutMs?: number;
@@ -39,6 +45,7 @@ function handleSocket(
   maxConnections: number,
   idleTimeoutMs: number,
   operationTimeoutMs: number,
+  grant: IpcServerOptions["grant"],
 ): void {
   const overLimit = connections.size >= maxConnections;
   connections.add(socket);
@@ -109,6 +116,23 @@ function handleSocket(
     const parsed = ipcRequestSchema.safeParse(value);
     if (!parsed.success) {
       reject("INVALID_REQUEST", "IPC request does not match a supported command.");
+      return;
+    }
+
+    if (parsed.data.command === "mission.inspect") {
+      const { mission, token } = parsed.data;
+      if (!grant || mission !== grant.mission || !/^[0-9a-f]{64}$/.test(grant.token) ||
+          !timingSafeEqual(Buffer.from(token), Buffer.from(grant.token))) {
+        reject("UNAUTHORIZED", "A matching mission grant is required.");
+        return;
+      }
+      try {
+        const { state, head, enabled } = grant.inspect();
+        finished = true;
+        reply(socket, { schemaVersion: 1, status: "accepted", result: { state, head, enabled } });
+      } catch {
+        reject("UNAVAILABLE", "Mission status unavailable.");
+      }
       return;
     }
 
@@ -195,6 +219,7 @@ export async function startIpcServer(
       maxConnections,
       idleTimeoutMs,
       operationTimeoutMs,
+      options.grant,
     ),
   );
   connectionsByServer.set(server, connections);

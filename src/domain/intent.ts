@@ -1,0 +1,54 @@
+import { z } from "zod";
+
+export const text = z.string().max(4096).refine(v => v.trim().length > 0);
+export const goalSchema = z.strictObject({
+  result: text,
+  constraints: z.array(text).max(64).default([]),
+  assumptions: z.array(text).max(64).default([]),
+  criteria: z.array(z.strictObject({
+    id: z.uuid().optional(), revision: z.int().positive().optional(),
+    condition: text, method: text, evidenceScope: text.default("current goal artifacts"),
+  })).min(1).max(64),
+});
+
+export function reviseGoal(input: unknown, active: Goal | undefined, draft: Goal | undefined, newId: () => string) {
+  const goal = goalSchema.parse(input);
+  const used = new Set<string>();
+  const criteria = goal.criteria.map(({ id, condition, method, evidenceScope }) => {
+    const old = active?.criteria.find(item => item.id === id) ?? draft?.criteria.find(item => item.id === id);
+    if (id && (!old || used.has(id))) throw Error("INVALID_CRITERION");
+    if (id) used.add(id);
+    const unchanged = old && old.condition === condition && old.method === method
+      && old.evidenceScope === evidenceScope;
+    const revision = unchanged ? old.revision : (old?.revision ?? 0) + 1;
+    return { id: id ?? newId(), revision, condition, method, evidenceScope };
+  });
+  return { ...goal, criteria };
+}
+
+export type Goal = Omit<z.output<typeof goalSchema>, "criteria"> & {
+  criteria: Array<Required<z.output<typeof goalSchema>["criteria"][number]>>;
+};
+
+export interface Version {
+  revision: number;
+  decisions: string[];
+  parent: number | null;
+  actor: string;
+  confirmedAt: string;
+  goal: Goal;
+}
+
+export interface Mission {
+  sessions?: string[];
+  disabled?: boolean;
+  paused?: boolean;
+  cancelled?: boolean;
+  id: string;
+  head: number;
+  intentId: string;
+  goalId: string;
+  original: string;
+  versions: Version[];
+  proposal?: Goal;
+}

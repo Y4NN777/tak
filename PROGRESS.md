@@ -77,7 +77,7 @@ The real Claude Code turn/resume acceptance remains blocked because `claude` is 
 - Minimum-runtime compatibility — The former Node.js 22.12.0 minimum was incompatible: `npm exec --yes --package=node@22.12.0 -- npm run quality` failed because the native SQLite test worker exited with SIGSEGV; a direct in-memory SQLite open also segfaulted. On Node.js 22.20.0, `npm ci` passed (47 packages, 0 vulnerabilities) and `npm run quality` passed (3 test files, 21 tests, build and 35-file package dry-run). `npm run quality` also passed on Node.js 24.22.2. The package now requires Node.js >=22.20.0; GitHub Actions on PR #7 passed on Node.js 22.20.0 (17 seconds) and Node.js 24 (18 seconds): [run 49152161729](https://github.com/Y4NN777/tak/actions/runs/49152161729).
 - Vercel integration — BLOCKED. The Tak source tree has no Vercel workflow or project configuration to remove. A Vercel deployment status appeared on PR #4, but listing repository webhooks returned HTTP 403, so the external integration could not be verified or disconnected from this environment.
 
-## Current IL-01 host verification
+## Earlier IL-01 host verification
 
 - `node dist/src/main.js host probe claude --live` — BLOCKED, exit 1: `The \`claude\` executable was not found on PATH.` The probe stopped before sending a model request. Neither `claude` nor `codex` is installed in this environment. Native turn/resume capability therefore remains unverified; fake-host tests and advertised CLI capabilities do not satisfy this gate.
 
@@ -88,3 +88,60 @@ The real Claude Code turn/resume acceptance remains blocked because `claude` is 
 - Reviewed the official [`@toon-format/toon` v4.4.0 package](https://github.com/toon-format/toon/tree/v4.4.0/packages/toon), its [MIT license](https://github.com/toon-format/toon/blob/v4.4.0/LICENSE), and the [TOON v4.4 specification](https://github.com/toon-format/spec/tree/v4.4.0). The tagged TypeScript source exposes `encode`/`decode` and streaming APIs. Upstream describes uniform records as its strongest case and cautions that nested/non-uniform data or some local models may favor JSON; those statements are upstream guidance, not Tak measurements.
 - Documentation validation — `git diff --check` and `npm run quality` PASS; typecheck passed, 3 test files and 21 tests passed, build passed, and package dry-run included 38 files. No Markdown or LikeC4 compilation command is defined in package scripts, so rendered model validation was not run.
 - No TOON dependency, encoder, or runtime integration was added. The package remains an IL-04 candidate pending local conformance, round-trip fidelity, recipient and target-tokenizer evaluation. No product acceptance, token-efficiency improvement or human-agent effectiveness claim is made.
+
+## IL-01 / I1 — 2026-12-29, develop 4b236ba through 3257d5b
+
+- Before 398a95c, the installed npm symlink returned 0 without help text. The isolated archive test failed at the help check. After the fix, help, parsed host reports and invalid-command rejection passed. Each install uses an explicit temporary prefix and manifest.
+- Before ea67a52, both the benchmark and delayed client test failed with unexpected end of JSON input. Keeping the client open passed all nine socket tests including disconnect cancellation. On i5-13420H, Linux 6.17.9-76061709-generic, Node 24.21.0, npm run benchmark:ipc (1,000 sequential hosts.list, concurrency 1, 30 s cache) measured p50/95/99 0.200/0.997/2.462 ms, 2,163 req/s, loop p99 3.402 ms, user/system CPU 463525/68494 µs excluding children, RSS after workload 112173056 bytes. No soak or product comparison.
+- Before 3257d5b the echo fixture passed as a resumed session and the second prompt disclosed the token. Both regression cases now pass. Clean npm ci followed by npm run quality passed (23 tests, typecheck, build, installed archive).
+- On this machine claude and aclaude report Claude Code 2.1.358. Only aclaude reported a signed-in session in safe mode. Codex CLI 0.177.4 was detected separately, no Codex model calls. The previous missing-executable result concerned a different environment.
+
+| I1 path | Observation |
+|---|---|
+| TAK_CLAUDE_BIN=aclaude node dist/src/main.js host probe claude | Detected. Help advertises print, JSON, tools and resume. Inspection alone reports no verified operations. |
+| Same command with --live, authorized, 3257d5b | PASS. Two tool-disabled requests in a temporary directory. First receipt matched, second recalled the random marker without it in the prompt and matched the session. Verified submitTurn, resume and nativeInference for this run. |
+| TAK_CLAUDE_BIN=tak-missing-binary node dist/src/main.js host probe claude | Simulated absence, unavailable. Manual handoff remains available. Fake receipts are test-only. |
+| Observation, context read/replacement, interception, stop, idempotent submit | Unverified. Neither automatic policy dispatch (S4.2) nor release readiness is inferred. |
+
+## IL-02 — 2026-12-29, 2af8bcd through the correction classifier
+
+- Red observations: the initial store, mission, knowledge and discovery suites could not import their missing modules. Scoped exception and conflict tests failed against the candidate-only implementation. During development identical rule payloads with a different SQLite field order triggered STALE_APPROVAL. Binding explicit ordered fields fixed it. The strategy and possible-obsolescence tests failed on the missing classifier and an unrecognized paraphrase respectively.
+- npm run build and node_modules/.bin/vitest run tests/{mission,rules,discovery,store}.test.ts passed (12 tests). SQLite rollback and replay, original vs edited goal, attribution, criterion identity, stale writes and rejected approvals were checked. Named parse exception, revocation, conflicting sources and changed strategies exercised the reference mandate.
+- S1.6/S6.4 fixture: one project rule confirmation, zero restatements on reopening the database for another mission, zero matching rules in the other project and for another owner. Profile promotion and altered approvals were denied. Separate examples remained candidates. S6.5 held a response while writing, deferred excess work, observed cancellation and timeout, and rejected results after local and cross-mission changes.
+- Local deterministic discovery covers reference API wording plus verbatim proposals, not arbitrary language understanding. No remote inference, host execution, performance improvement or S4.2 claim. Discovery has one in-flight slot per controller and no pending queue.
+
+## IL-03 and first local use — 2026-12-29
+
+Linux and Node as in the December 29 IL-01 entry. Changes f6ffcd8 through 24ffc78. Earlier red checks included missing control and local-store modules, exposed restricted source text in the initial view, missing forget operation, unknown mission and capture commands, rejected authorized IPC reads, and missing interactive grant validation. A two-connection WAL fixture subsequently reproduced a mixed snapshot during revocation. The fix in 2c0e774 keeps reads in one short transaction.
+
+| Check | Observed result |
+|---|---|
+| npm ci, npm run quality at 24ffc78 | PASS. Typecheck, 41 tests in nine files, strict build, pack, isolated install, CLI and non-interactive denial checks. No dedicated lint script. |
+| I2/I3, tests/control.test.ts, tests/ipc.test.ts, tests/local.test.ts | PASS. State, unknown evidence, assistance suppression, stale denial, host scope, interactive-only mutation boundary, cross-project isolation. No active host cancellation claimed. |
+| I4/S3.3, tests/control.test.ts | PASS. Synthetic restricted content reduced to a marker, no transmission, unauthorized deletion rejected, source content and derived decisions absent after removal. Local deletion excludes independent copies and external history. |
+| Installed package at 24ffc78, synthetic operator terminal and live local socket | PASS. Confirmed a synthetic goal, issued an interactive status grant, checked active, paused, resumed, disabled, enabled and cancelled states through the socket. Only head/state/enabled returned. SIGTERM removed socket and credential. No host model involved. |
+| git diff --check against develop | PASS. No Mermaid/LikeC4, remote inference, one-hour soak or release checks run. |
+
+### First use on Tak (local operator, not a simulated host receipt)
+
+At 3ae7ab0, installed a packed archive into an isolated prefix, shared one private TAK_HOME across processes and ran from the Tak checkout. The user explicitly confirmed a mission-only mandate to prepare IL-04 without implementing it. The operator relayed that decision through the terminal. The mission and source content stay outside Git.
+
+1. Used mission create, link, propose and confirm. Captured the approved JSON choice, ran local discovery, edited the verbatim candidate into a structured mission rule and used decide. No automatic import of contributor guidance or broader rule.
+2. Saved an inspection at head 8. In a new CLI process linked a second local session, inspected head 9 and compared original request, versions, active mandate, sources, rules and instruction with strict deep equality. PASS. Intent revision 2 retained three constraints, two criteria and one mission-only JSON decision. The TOON choice remains deferred. Reinstalled the 24ffc78 archive and compared inspection output byte-for-byte. PASS.
+3. From a different project directory with the same store, mission list returned an empty array and inspect returned UNAUTHORIZED with no stdout. PASS.
+
+Interaction: one explicit user mandate decision, two separate CLI confirmations, one candidate edit and zero restatements during the second session. Information: no missing obligations in the comparison. Execution: two externally checked outcomes, one warm local inspect process took 216 ms wall time. Tak correctly still reports unknown criterion evidence pending IL-06. Session labels are local links, not a second native agent integration. No Tak inference model calls for this mission. No paired native run, target-tokenizer counts or efficiency gain inferred. IL-04 remains unimplemented.
+
+## Pre-Landing Review — PR #11 at 4dfa57c, 2026-12-29
+
+EDGE-CASE AUDIT (inline): five confirmed functional defects, all fixed in separate passing commits. Gate edits were checked against the original source and focused failing cases before each correction.
+
+| Original location | Reproduction and correction | Evidence |
+|---|---|---|
+| src/domain/rules.ts:45 | Whole-mission view lost parse and login exceptions. Preserve both and check overlapping subjects for conflicts. | d209c2b, rules + discovery |
+| src/application/missions.ts:51 | Cancelling the originating mission prevented project rule revocation. Permit revocation while keeping the mission terminal. | 0244061, control + rules |
+| src/application/missions.ts:75 | An intermediate draft dropping a criterion made its active ID invalid on restore. Consult active and draft IDs. | 307ae02, mission |
+| src/application/control.ts:27 | A new dependent decision could be removed after a stale preview. Recheck the reviewed set and revisions inside the write transaction. | 62ce15d, control |
+| src/application/discovery.ts:15 | Three negative API instructions and one compound exception were misread. Match complete supported phrases and keep ambiguous content verbatim. | 0cb6179, discovery |
+
+At 0cb6179, npm run quality passed (49 tests, strict build, installed package) and npm run benchmark:ipc completed 1,000 requests. No live model calls repeated. The local classifier remains deliberately limited. No independent external model review.

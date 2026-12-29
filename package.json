@@ -22,9 +22,10 @@
     "test": "vitest run tests/*.test.ts",
     "benchmark:ipc": "tsx benchmarks/ipc.ts",
     "check": "npm run typecheck && npm test",
-    "quality": "npm run check && npm run build && npm pack --dry-run",
+    "quality": "npm run check && npm run build && npm run test:package",
     "start": "node dist/src/main.js",
-    "dev": "tsx src/main.ts"
+    "dev": "tsx src/main.ts",
+    "test:package": "bash scripts/test-package.sh"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",
