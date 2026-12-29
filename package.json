@@ -11,10 +11,20 @@
     "tk": "dist/src/main.js"
   },
   "files": [
-    "dist/src/",
-    "migrations/",
-    "fixtures/expiry/",
-    "docs/",
+    "dist/src/**/*.js",
+    "dist/src/**/*.js.map",
+    "migrations/[0-9]*_*.sql",
+    "fixtures/expiry/auth.ts",
+    "fixtures/expiry/boundary.test.ts.in",
+    "fixtures/expiry/contract.test.ts.in",
+    "fixtures/expiry/goal.json",
+    "docs/ARCHITECTURE.md",
+    "docs/DESIGN.md",
+    "docs/PROBLEM.md",
+    "docs/SPEC.md",
+    "docs/architecture/deployment.c4",
+    "docs/architecture/interactions.c4",
+    "docs/architecture/structure.c4",
     "README.md"
   ],
   "scripts": {

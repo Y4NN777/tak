@@ -502,3 +502,30 @@ Used separate temporary projects. Each had four scoped boundary checks (inclusiv
 Reran both trials after the review fixes. Reading separate evidence and attempt snapshots during active checks initially encountered pending results and a newer check ID. After both processes exited, each project had 25 settled checks, including five passing preservation checks. The filesystem and SQLite still require separate recovery after interruption.
 
 `TMPDIR=/dev/shm taskset -c 0-1 npm run quality` passed locally with type checking, 234 tests across 50 files, build and installed CLI smoke. These trials cover the scoped TypeScript and Vitest workflow. No plugin, publication, elapsed-time guarantee or comparative performance claim.
+
+## P1-B — Packaging handoff
+
+[Scope](docs/SPEC.md#p1-b--develop-tak-with-tak). Private Linux x64 checkout, Node 24.21.0, baseline `4535228455f61715d083a8c96daf0c4adba96a4f`. Used the installed CLI in the same project throughout. The confirmed mandate kept the existing local package, CLI, migrations, expiry example and referenced documents. No new dependency, public name, global configuration or release. Confirmation to verified receipt took 4 min 36 s (08:14:49–08:19:25 UTC, 2026-12-29), excluding setup and remote CI.
+
+### Real session handoff
+
+Three tool-free `mission native` turns had distinct approvals, sessions and receipts under one mandate. Before **each** turn a noninteractive invocation failed with INTERACTIVE_APPROVAL_REQUIRED and left attempts unchanged. Each host returned the correct base revision prefix and named the tests by their current status. They received criterion status and scoped progress summaries, without raw test logs or a checkout.
+
+| Native host | Receipt operation prefix | Interactive / archive / guard | Contribution |
+|---|---|---|---|
+| Claude Code 2.1.358 via aclaude | 8da56d4f | pass / fail / unknown | Proposed explicit document paths after npm included 27 internal AI records. |
+| Codex CLI 0.177.4 | 65acaaff | pass / fail / unknown | Reviewed the plan after recovery and requested negative tests on the actual archive. |
+| Claude Code, fresh session | b4580e65 | pass / pass / unknown | Identified the remaining verification gap and recommended checking stale outputs before installing the same tarball. |
+
+The operator paused between turns, closed the CLI, verified dispatch refusal, resumed and used `recover` and `rebuild` at interactive evidence e393f1e8. Recovery ce5420c5 retained only that passing check and kept the failure actionable. No file restoration or dispatch. A second project using the same private state saw an empty list and received UNAUTHORIZED for status, context, evidence, attempts and recovery. Repeated isolation after the corrections.
+
+A terminal harness applied the owner's approvals for the mandate, individual turns, controls and checks. The operator captured two short progress updates, edited the manifest, scripts and tests outside P0-D, ran the builds, inspected the archives and requested completion. This was an explicit handoff with an operator pause. It did not exercise automatic interactive hooks, an in-flight host crash or autonomous edits to package metadata.
+
+### Packaging evidence and review
+
+- `tests/archive.test.ts` failed on the actual npm dry run and passed after b973762. `tests/pack-guard.test.ts` failed before the checker existed and passed at 6c22728. The installer checks the same tarball it installs.
+- Review reproduced three stray files in standalone packing, a log, migration notes and local SQLite state. The regression failed both locally and via Tak. Narrowed the npm patterns at b267bdc. Separately packed temporary copies and observed rejection of an orphan JavaScript file and a missing 008 migration. The clean archive passed with 143 files and zero AI records.
+- `TMPDIR=/dev/shm taskset -c 0-1 npm run quality` passed with 237 tests in 52 files, type checking, compilation and installation outside the checkout. Local archive SHA-256 `974aa11c3767073ceff7b2c865bad9241f0cfe1767d9407facecdc7e5a58ac94`. Installed again and reopened the same mission. An initial helper pointed one directory above the private state and was denied. Correcting the helper restored access.
+- Final `mission check` artifact prefixes were interactive `66e7d3190736`, archive `4b96cc64e6e7` and pack-guard `c5fa4109aa06`. Reopened verified receipt `4cc28160-97ee-499d-a538-10071c685c2c`. Only the packaging checks needed fresh results. The receipt covers these checks, with installation and host evidence recorded separately.
+
+The inventory verifies names. A matching path can contain stale or sensitive data. Bare npm pack can still collect matching untracked JavaScript or SQL files that the installation check rejects. No public artifact review, performance comparison, plugin generation or publication was performed.
