@@ -66,3 +66,16 @@ it.each(["future","gap","renamed"])("refuses %s migration history before any wri
     expect(()=>applyMigrations(db,dir)).toThrow("INCOMPATIBLE_SCHEMA");
   } finally { db.close(); }
 });
+
+it("does not initialize an unrelated store or an empty migration bundle",()=>{
+  const dir = mkdtempSync(join(tmpdir(),"tak incomplete "));
+  temporaryDirectories.push(dir);
+  const db = openDatabase();
+  try {
+    expect(()=>applyMigrations(db,dir)).toThrow("INCOMPATIBLE_SCHEMA");
+    writeFileSync(join(dir,"001_first.sql"),"CREATE TABLE item(id INTEGER)");
+    db.exec("CREATE TABLE unrelated(id INTEGER)");
+    expect(()=>applyMigrations(db,dir)).toThrow("INCOMPATIBLE_SCHEMA");
+    expect(db.prepare("SELECT name FROM sqlite_master").pluck().all()).toEqual(["unrelated"]);
+  } finally { db.close(); }
+});

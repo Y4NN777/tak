@@ -15,7 +15,7 @@ export function applyMigrations(database: Database.Database, directory: string):
     const sql = readFileSync(join(directory,file),"utf8");
     return {file,sql,version:Number(file.split("_")[0]),checksum:createHash("sha256").update(sql).digest("hex")};
   });
-  if (scripts.some((script,index)=>script.version!==index+1)) throw Error("INCOMPATIBLE_SCHEMA");
+  if (!scripts.length || scripts.some((script,index)=>script.version!==index+1)) throw Error("INCOMPATIBLE_SCHEMA");
   function pending() {
     // Only an exact prefix may be upgraded. Never backfill gaps or open a newer store.
     const rows = database.prepare("SELECT version, name, checksum FROM schema_migrations ORDER BY version").all() as
@@ -33,6 +33,10 @@ export function applyMigrations(database: Database.Database, directory: string):
   if (database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'").get()
       && !pending().length) return [];
   return database.transaction(()=>{
+    if (database.prepare(`SELECT 1 FROM sqlite_master WHERE name NOT GLOB 'sqlite_*'
+      AND NOT EXISTS (SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations')`).get()) {
+      throw Error("INCOMPATIBLE_SCHEMA");
+    }
     database.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
       version INTEGER PRIMARY KEY,
       name TEXT NOT NULL UNIQUE,
