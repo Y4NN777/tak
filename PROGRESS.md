@@ -675,3 +675,13 @@ On the public npm registry, `npm whoami` returned HTTP 401 in and outside the ch
 The archive guard first rejected a fixture containing LICENSE and NOTICE. After the fix, `vitest run tests/pack-guard.test.ts` passed, including missing-member cases. The license matches the [Apache text](https://www.apache.org/licenses/LICENSE-2.0.txt) byte for byte. A local `npm pack` contained exactly 145 expected files. Both legal files matched the checkout and the private manifest declared Apache-2.0. A limited check for home directory paths and file URLs found none. This development archive still contains source maps and technical documents. Repeat inspection on release candidates.
 
 The owner confirmed the distinct personal npm account. On 2026-12-29 the public registry returned `they4nn777` for `npm whoami` and 404 for `npm view @they4nn777/tak name`. The [personal scope](https://docs.npmjs.com/about-scopes/) matches that identity. No existing package was visible. This check neither reserves the name nor proves future publish access. GitHub remains Y4NN777. Local quality passed (263 tests, build and installation) before the identity documentation update.
+
+## 2026-12-29 — PKG-01 local release artifacts
+
+At c4db863 on Linux, `npm run build:artifacts -- DIR` produced @they4nn777/tak 0.2.0-alpha.1 (77 entries) and the private tak-claude and tak-codex adapters (five entries each). Each contains LICENSE and NOTICE. The pinned local host targets match the observed version commands for Claude Code 2.1.358 and Codex CLI 0.180.0. This is a packaging check. No native plugin installation or model request occurred.
+
+`npm run verify:artifacts -- DIR` installed the three archives together under a fresh path with spaces, checked doctor, reopened a mission from a separate CLI process, read SQLite schema 8 and matched both adapters against installed CLI hook output. The new installed core checked the development mission's pack-guard, artifacts and release-install tests and recorded verified completion.
+
+Focused tests failed before the manifest, inspection, build and verification functions existed. Review identified that copying all tracked modules would include unrelated source files and that the initial screen missed additional absolute paths and URLs containing credentials. Regression tests now cover the compiler import closure, private markers, archive drift, changed bytes, mixed revisions and migration gaps. Content screening is heuristic. The build depends on a trusted checkout and installed compiler. An independent review of future release candidates remains required.
+
+Local `npm run quality` passed typecheck, 268 tests in 59 files, build and the separate development package smoke test.
