@@ -129,3 +129,25 @@ it("S5.5 separates fixes, checks, human judgment and progress preserved in conte
     expect(context.goal.constraints).toEqual(["Keep API"]);
   } finally { close(); }
 });
+
+it("keeps evidence inspection read-only and denies unattended check and judgment", async () => {
+  const { missionCommand } = await import("../src/cli/mission.js");
+  const { vi } = await import("vitest");
+  const dir = mkdtempSync(join(tmpdir(), "tak-cli-"));
+  vi.stubEnv("TAK_HOME", dir);
+  const local = openLocal();
+  try {
+    const m = local.missions;
+    const p = m.propose(m.prepare("test CLI"), { result: "test", criteria: [
+      { condition: "pass", method: "vitest tests/verdicts.test.ts", evidenceScope: "files:src" },
+      { condition: "review", method: "human", evidenceScope: "files:README.md" },
+    ] });
+    const ref = m.confirm(p, p.digest!);
+    const [a, b] = m.inspect(ref.id).active!.goal.criteria;
+    await expect(missionCommand(["evidence", ref.id])).resolves.toMatchObject({ evidence: [], completion: null });
+    await expect(missionCommand(["check", ref.id, a!.id!])).rejects.toThrow("INTERACTIVE_APPROVAL_REQUIRED");
+    await expect(missionCommand(["judge", ref.id, b!.id!, "pass"])).rejects.toThrow("INTERACTIVE_APPROVAL_REQUIRED");
+    await expect(missionCommand(["complete", ref.id, "forged"])).rejects.toThrow("STALE");
+    expect(local.verification.inspect(ref.id).evidence).toEqual([]);
+  } finally { local.close(); vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true }); }
+});

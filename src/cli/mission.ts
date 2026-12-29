@@ -37,6 +37,12 @@ export async function missionCommand(args: string[]) {
     if (operation === "list" && args.length === 1) return local.list();
     if (operation === "create" && args.length === 1) return missions.prepare(await input());
     const id = z.uuid().parse(target);
+    if (operation === "evidence" && args.length === 2) return local.verification.inspect(id);
+    if (operation === "check" && args.length === 3) return await local.verification.check(id, z.uuid().parse(expected), approve);
+    if (operation === "judge" && args.length === 4) {
+      return await local.verification.judge(id, z.uuid().parse(expected), z.enum(["pass", "fail"]).parse(detail), approve);
+    }
+    if (operation === "complete" && expected && args.length === 3) return local.verification.complete(id, expected);
     if (operation === "observe" && args.length === 2) return await local.observations.append(id, JSON.parse(await input()));
     if (operation === "observations" && args.length === 2) return local.observations.list(id);
     if (operation === "align" && args.length === 3) return local.alignment(id, z.uuid().parse(expected));
