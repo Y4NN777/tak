@@ -262,3 +262,17 @@ it("S7.3 rejects permission expansion and stale reviews without consuming the st
     expect(starts).toBe(1);
   } finally { f.close(); }
 });
+
+it("S5.2 refuses contradictory error flags on an acknowledged successful result", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local);
+    await c.send(f.id, await f.stop(), approve);
+    const turn = c.history(f.id)[0]!;
+    await expect(f.local.observations.append(f.id, {
+      schemaVersion: 1, kind: "claude-result", intentRevision: 1,
+      result: { type: "result", uuid: turn.event, session_id: f.session, result: "Advice", is_error: true },
+    })).rejects.toThrow("RECEIPT_MISMATCH");
+    await f.stop(turn.event);
+  } finally { f.close(); }
+});
