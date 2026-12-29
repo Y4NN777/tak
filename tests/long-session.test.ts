@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {it,expect} from "vitest";
 import { schedule, selection, steps, verifyRun } from "../benchmarks/long-plan.js";
 
@@ -31,4 +32,14 @@ it("requires fresh handoffs, inspection, preservation and the resulting package"
     [8,{reconciled:false}],[11,{packed:false}],[11,{after:["pass","fail"]}]] as const) {
     expect(verifyRun(rows.map((r,i)=>i===index?{...r,...change}:r))).toBe(false);
   }
+});
+
+it("reproduces the paired outcomes including both failed deliveries",()=>{
+  const rows=readFileSync("benchmarks/results/p1d.jsonl","utf8").trim().split("\n").map(line=>JSON.parse(line));
+  expect(rows).toHaveLength(72);
+  expect(schedule.map((_,i)=>verifyRun(rows.filter(r=>r.run===i)))).toEqual([true,false,false,true,true,true]);
+  expect(rows.filter(r=>r.reconciled)).toHaveLength(6);
+  const diagnostic=readFileSync("benchmarks/results/p1d-diagnostic.jsonl","utf8").trim().split("\n").map(line=>JSON.parse(line));
+  expect(diagnostic.filter(r=>r.live)).toHaveLength(4);
+  expect(verifyRun(diagnostic)).toBe(false);
 });
