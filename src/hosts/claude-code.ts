@@ -11,7 +11,7 @@ const DEFAULT_KILL_GRACE_MS = 250;
 const LIVE_COMMAND_TIMEOUT_MS = 90_000;
 const LIVE_PROBE_TIMEOUT_MS = 180_000;
 
-const claudeResponseSchema = z.object({
+export const claudeResponseSchema = z.object({
   session_id: z.string().min(1),
   result: z.string(),
   is_error: z.boolean().optional(),
