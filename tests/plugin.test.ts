@@ -36,7 +36,7 @@ it("routes Claude events through an explicit executable across spaces or stays s
     execFileSync(process.execPath,["scripts/plugin.mjs","claude",out]);
     const { hooks } = JSON.parse(readFileSync(join(out,"plugins/tak/hooks/hooks.json"),"utf8"));
     expect(Object.keys(hooks)).toEqual(["SessionStart","UserPromptSubmit","Stop","SessionEnd"]);
-    const cli = join(dir,"Tak CLI");
+    const cli = join(dir,"echo");
     symlinkSync("/bin/echo", cli);
     for (const group of Object.values<any>(hooks)) {
       const {command} = group[0].hooks[0];

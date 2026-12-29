@@ -705,3 +705,5 @@ A separate profile disabled the installed plugin before startup. The prompt prod
 Focused tests failed first for the absent builder, event file, explicit invocation guard and operator guidance. The local Tak development mission verified tests/interactive.test.ts and tests/plugin.test.ts again on f31c1a9. No live marketplace publication or persistent client configuration.
 
 The first full suite exposed an intermittent EPIPE writing unused input to an already exited shell in the routing test. Removed that artificial write and exercised a spaced executable path. The actual hook input contract is tested separately in hook-cli.
+
+PR #33 first failed on both runners because their coreutils rejected invoking echo under another basename. The link now retains the utility name inside a directory with spaces.
