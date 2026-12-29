@@ -122,3 +122,16 @@ it("exposes read-only observation history and scoped reports through mission com
     await expect(missionCommand(["align", ref.id, "bad"])).rejects.toThrow("INVALID_INPUT");
   } finally { local.close(); vi.unstubAllEnvs(); close(); }
 });
+
+it("reports earlier gaps until late events fill them", async () => {
+  const { local, ref, close } = fixture();
+  try {
+    const append = (input: unknown) => local.observations.append(ref.id, input);
+    await append({ ...event, eventId: "edit", sequence: 2 });
+    const third = await append({ ...event, eventId: "third", sequence: 3 });
+    const gaps = () => local.alignment(ref.id, third.id).gaps;
+    expect(gaps()).toContain("missing-predecessor");
+    await append({ ...event, eventId: "first", sequence: 1 });
+    expect(gaps()).not.toContain("missing-predecessor");
+  } finally { close(); }
+});

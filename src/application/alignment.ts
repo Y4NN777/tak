@@ -5,9 +5,13 @@ import type { Observation, Observations } from "./observations.js";
 function coverage(item: Observation, events: Observation[]) {
   const gaps: string[] = [];
   if (!item.eventId) gaps.push("unknown-identity");
-  if (item.sequence !== undefined && item.sequence > 1 && !events.some(e =>
-    e.sessionId === item.sessionId && e.producerId === item.producerId && e.sequence === item.sequence! - 1)) {
-    gaps.push("missing-predecessor");
+  if (item.sequence !== undefined && item.sequence > 1) {
+    const prior = new Set<number>();
+    for (const e of events) {
+      if (e.sessionId === item.sessionId && e.producerId === item.producerId &&
+          e.sequence !== undefined && e.sequence > 0 && e.sequence < item.sequence) prior.add(e.sequence);
+    }
+    if (prior.size !== item.sequence - 1) gaps.push("missing-predecessor");
   }
   const action = item.kind === "artifact" && item.causeId ? events.find(e =>
     e.kind === "action" && e.eventId === item.causeId && e.sessionId === item.sessionId &&
