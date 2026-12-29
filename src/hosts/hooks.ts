@@ -17,5 +17,5 @@ export function decodeHook(input: unknown, project: string) {
 export function settings(agent: Agent, node: string, cli: string) {
   const quote = (s:string) => "'" + s.replaceAll("'","'\\''") + "'";
   const command = [quote(node),quote(cli),"hook",agent].join(" ");
-  return { hooks:Object.fromEntries(events.map(event => [event,[{ hooks:[{type:"command",command,timeout:5}] }]])) };
+  return { hooks:Object.fromEntries(events.map(event => [event,[{ hooks:[{type:"command",command,timeout:event === "SessionEnd" ? 3 : 5}] }]])) };
 }

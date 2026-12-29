@@ -22,3 +22,7 @@ it("renders a project hook fragment with quoted executable paths and a timeout",
   expect(hooks.Stop![0]!.hooks[0]).toMatchObject({type:"command", timeout:5,
     command:"'/Node path' '/O'\\''Brien/tk' hook codex"});
 });
+
+it("respects the real Codex SessionEnd deadline", () => {
+  expect(settings("codex","node","tk").hooks.SessionEnd![0]!.hooks[0]!.timeout).toBeLessThanOrEqual(3);
+});
