@@ -154,3 +154,42 @@ PR #11 merged as d727b20 with history preserved. GitHub Actions passed on Node 2
 - abc4448: missing prepareLocal, then three passing tests. The UTF-8 boundary fixture keeps all twelve named exceptions, removes optional confirmation dates first, and rejects a one-byte shortfall.
 - 6ea9cf0: the new CLI command initially returned STALE_REVISION. Four focused tests then passed. npm run quality passed (53 tests, typecheck, build, installed package). A read-only preview of the existing local mission at head 9 retained intent revision 2 and the mission JSON rule. The required payload was 1,384 bytes, 1,489 including confirmation dates. A ten-byte limit returned INSUFFICIENT_CONTEXT and empty stdout.
 - This is local JSON preparation only. No host delivery, remote inference, durable context receipt, Markdown or TOON selection, target-tokenizer measurement or paired real-host evaluation was performed. No S3.5–S3.7 or overall IL-04 completion claim.
+
+## IL-04 completion — 2026-12-29
+
+[PR #12](https://github.com/Y4NN777/tak/pull/12) extends the preview above. Linux, Node 24.21.0, npm 11.19.0. Ran npm ci, then npm run quality (71 tests), then npm run quality again at e8a10fe (72 tests in 15 files, typecheck, build and installed package smoke passed). Each code change also passed npm run build and its focused Vitest suite.
+
+- S3.1, S3.2, S3.4 — tests/context.test.ts and tests/preparation.test.ts. The progress fixture initially failed schema validation. 5ecde50 uses the latest accessible report and withholds restricted progress without substituting older text. 37a96f1 adds deterministic instructions and mandatory-first byte and token budgets. Scope and exception fixtures cover session changes, conflicting rules, provenance and incomplete budgets. Observations remain unverified.
+- S3.5 — the formats and selection tests initially failed to load their missing modules. Before pinning 19c9614 and 32a7414, evaluated @toon-format/toon 4.4.0 against the [v4.4.0 fixtures](https://github.com/toon-format/spec/tree/d09c3d33e37389345a74bd96981eb96dd9be6c5e/tests/fixtures) in isolation. Applied fixture options and compared expected errors or JSON-normalized outputs. 160 encode and 404 decode cases passed. js-tiktoken 1.0.21 o200k_base counted JSON/TOON at 209/143 tokens for twelve uniform records and 27/38 for mixed nested data. Both round-tripped. Reviewed MIT licenses for both packages and base64-js 1.5.1. This tokenizer applies only to profiles that specify it.
+- S3.6 — 0afcac5, 25f35ed, 3701512 and 1120c49. Preparation and provider fixtures started with missing operations or modules and CLI INVALID_INPUT. Tested exact revision, restart, wrong recipient, stale intent, removal, timeout, bounded output, unknown receipt and refused replay. 95951c0 exercised the approved send path with a loopback server and synthetic data. It received the exact reviewed input without restricted text. An extra authorization field invalidated the proposal despite successful transport. No commercial HTTP provider integration or automatic native delegation tested.
+- Installed npm pack output in an isolated prefix, copied the earlier private trial and ran mission prepare with a local profile (8192 bytes, 4096 o200k_base tokens), then mission record in a fresh process. Byte-identical records at head 9, intent revision 2, current, not-sent. JSON 556, Markdown 735, TOON 549 tokens. Selected TOON (1590 bytes). No mission data sent.
+
+### S3.7 matched trials
+
+The initial tests lacked the tasks module. At c668e97, ran `TAK_CLAUDE_BIN=aclaude npm run benchmark:effectiveness -- --live-eight` once with explicit approval. Repeating this command requires fresh authorization and may incur charges. Claude Code 2.1.358, claude-sonnet-5-6, low effort, no tools, 90 seconds per run, temporary empty working directory. See benchmarks/tasks.ts for matched goals, exceptions, progress and exact checks. Forced each experimental rendering of the same canonical data independently of production selection. Reversed order for task two.
+
+All eight passed in one turn each. Zero retries, extra human turns, rework, incomplete or abandoned runs and zero Tak model tokens. Input total includes uncached input, cache reads and writes across the host request. USD is host-reported cost. Preparation excludes fixture setup. Host time includes process startup.
+
+| Task | Format | Prep ms | Host ms | Uncached | Read | Write | Input total | Output | USD |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| signatures | native | 0.00 | 2666.1 | 2 | 1558 | 3467 | 5027 | 4 | 0.0140678 |
+| signatures | json | 5.15 | 3237.5 | 2 | 3090 | 2520 | 5612 | 39 | 0.0107830 |
+| signatures | markdown | 1.17 | 2509.0 | 2 | 3090 | 2689 | 5781 | 4 | 0.0111090 |
+| signatures | toon | 5.33 | 2683.3 | 2 | 3090 | 2502 | 5594 | 36 | 0.0106810 |
+| recovery | toon | 2.61 | 3197.5 | 2 | 3090 | 2525 | 5617 | 62 | 0.0110330 |
+| recovery | markdown | 1.15 | 2794.3 | 2 | 3090 | 2711 | 5803 | 5 | 0.0112070 |
+| recovery | json | 1.70 | 3136.3 | 2 | 3090 | 2542 | 5634 | 5 | 0.0105310 |
+| recovery | native | 0.00 | 2645.7 | 2 | 3090 | 1948 | 5040 | 5 | 0.0081550 |
+
+Native used fewer input tokens on both tasks. Two small comprehension tasks, one observation per cell and variable cache reuse cannot establish a general improvement in coding productivity, cost or latency. The native-json envelope was checked locally for fidelity only.
+
+### Pre-Landing Review and EDGE-CASE AUDIT (inline)
+
+Reviewed c668e97 in-host. Gate edits after four reproduced failures, each retained as a passing regression in its fix. No independent external review.
+
+| Before correction | Observed failure | Fix |
+|---|---|---|
+| control.ts L30 | A new dependent copy created after review did not invalidate removal consent. | 9d93837 binds all affected copies to approval. |
+| contexts.ts L69 | A stored receipt with the wrong digest still appeared delivered. | a48fdf3 checks receipt identity and timestamp presence. |
+| selection.ts L51 | A TOON-only profile accepted a costlier mixed payload. | 16a2a9b compares against canonical JSON. |
+| formats.ts L10 | 150,000 short code spans caused INVALID_REPRESENTATION below the byte limit. | e8a10fe measures the longest fence iteratively. |
