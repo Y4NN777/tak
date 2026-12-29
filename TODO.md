@@ -30,8 +30,8 @@ Owner approved the delivery plan. Settle REL-01 before committing to package nam
 | ID | Work | Priority | Start blockers | Status |
 |---|---|---|---|---|
 | P1-A | [Verified repair loop](docs/SPEC.md#p1-a--verified-repair-loop) | Critical | P0-D | Verified on Linux |
-| P1-B | [Develop Tak with Tak](docs/SPEC.md#p1-b--develop-tak-with-tak) | Critical | P1-A, P0-C | Next |
-| P1-C | [Measure the outcome](docs/SPEC.md#p1-c--measure-the-outcome) | High | P1-B task selected | Planned |
+| P1-B | [Develop Tak with Tak](docs/SPEC.md#p1-b--develop-tak-with-tak) | Critical | P1-A, P0-C | Verified on Linux |
+| P1-C | [Measure the outcome](docs/SPEC.md#p1-c--measure-the-outcome) | High | P1-B task selected | Next |
 | REL-01 | [Ownership and licensing](docs/SPEC.md#rel-01--ownership-and-licensing) | Critical | — | Decision needed |
 | PKG-01 | [Shared release artifacts](docs/SPEC.md#pkg-01--shared-release-artifacts) | Critical | P1-A, REL-01, P1-B started | Planned |
 | PKG-02 | [First use](docs/SPEC.md#pkg-02--first-use) | Critical | PKG-01 | Planned |

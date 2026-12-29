@@ -312,6 +312,8 @@ Tak is pre-release. [TODO.md](TODO.md) is the source of live story status and bl
 
 The package requires Node.js 22.20 or later. Run `npm ci` and `npm run quality` to typecheck, test, build and verify package contents. GitHub Actions checks the minimum Node.js version and Node.js 24 for pull requests to `develop` and `main`, and for pushes to `develop`. The `tk` executable is available through the package's `bin` entry after local linking or installation; no global installation is performed by this repository.
 
+The package smoke test requires a Git checkout and `tar`. Stage new source files, migrations and example inputs before running it. The check compares the tar listing with the Git index and declared documents before installing that same archive outside the checkout. Use a clean build. A matching filename cannot establish that its contents are current or safe to publish.
+
 Run `npm run benchmark:ipc` to measure sequential local `hosts.list` socket latency, throughput, event-loop delay, process CPU and RSS. The benchmark uses the actual host-discovery path and does not make live model requests.
 
 ## Documentation
