@@ -1,4 +1,5 @@
 // Verify only trusted, locally built packages. Checksums identify bytes, not publishers.
+import {reviewSession} from "./review-session.mjs";
 import {reviewRuntime} from "./artifacts.mjs";
 import assert from "node:assert/strict";
 import {execFileSync,spawnSync} from "node:child_process";
@@ -103,5 +104,6 @@ try {
   }
   assert.equal(JSON.parse(run(tk,["mission","status",id])).id,id);
   runtime.missingBindingBlocked=true;
-  console.log(JSON.stringify({revision,schema,hosts,firstUse,runtime}));
+  const reviewedHooks=hosts.map(host=>reviewSession({host,tk,cwd,clean,terminal,run}));
+  console.log(JSON.stringify({revision,schema,hosts,firstUse,runtime,reviewedHooks}));
 } finally {rmSync(cwd,{recursive:true,force:true});}

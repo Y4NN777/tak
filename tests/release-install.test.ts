@@ -15,7 +15,7 @@ it("builds three inspected packages from HEAD outside the project",()=>{
     expect(release.revision).toBe(execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim());
     expect(release.packages).toHaveLength(3);
     const report=JSON.parse(execFileSync(process.execPath,["scripts/verify-release.mjs",output],{encoding:"utf8",timeout:65000}));
-    expect(report).toEqual({revision:release.revision,schema:8,hosts:["claude","codex"],firstUse:["claude","codex"],
+    expect(report).toEqual({revision:release.revision,schema:8,hosts:["claude","codex"],firstUse:["claude","codex"],reviewedHooks:["claude","codex"],
       runtime:{platform:"linux",arch:process.arch,node:process.version,sqlite:expect.stringMatching(/^3\./),
         binding:"linux-"+process.arch+".node",cleanProfile:true,missingBindingBlocked:true}});
     for (const entry of release.packages) {
