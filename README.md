@@ -12,6 +12,8 @@ Tak works alongside Claude Code and Codex to keep your coding agent focused on w
 
 ## Linux installation and diagnostics
 
+Received a Linux candidate kit? Start with [the standalone guide](docs/GETTING_STARTED.md) and its private trial directory.
+
 Use Node.js 22.20 or newer and npm. In a clean source checkout run `npm ci`, `npm run build` and `npm pack`. Keep the resulting archive outside the project you are testing. From the archive directory, use a fresh prefix to avoid replacing another program named tk.
 
 ```sh
@@ -50,6 +52,8 @@ out="$(mktemp -d)/release"
 npm run build:artifacts -- "$out"
 npm run verify:artifacts -- "$out"
 ```
+
+To give a new developer the complete local trial, install zip and unzip and run `npm run build:kit -- "$PWD/../tak-trial.zip"`. The output must be a new file. Extract it and start with `tak/START_HERE.md`. Return `tak/FEEDBACK.md` privately.
 
 Keep the three tarballs and `release.json` together. The index records SHA-256, revision, exact core and schema, and host version targets. Verify trusted local output only. The verifier installs dependencies with npm in a fresh temporary directory and runs the installed CLI. It needs executable storage under /tmp and may use the network. A checksum alone cannot authenticate a publisher.
 

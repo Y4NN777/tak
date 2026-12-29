@@ -7,13 +7,28 @@ import {tmpdir} from "node:os";
 it("builds three inspected packages from HEAD outside the project",()=>{
   const temp=mkdtempSync(join(tmpdir(),"tak external "));
   try {
-    const output=join(temp,"bundles");
+    const kit=join(temp,"tak");
+    const output=join(kit,"core");
+    const zip=join(temp,"kit.zip");
     const build=JSON.parse(readFileSync("package.json","utf8")).scripts["build:artifacts"];
     expect(build).toContain("git diff --quiet HEAD");
-    execFileSync("npm",["run","build:artifacts","--",output],{timeout:110000});
+    execFileSync("npm",["run","build:kit","--",zip],{timeout:110000});
+    execFileSync("unzip",["-q",zip,"-d",temp]);
+    execFileSync("sha256sum",["-c","SHA256SUMS"],{cwd:kit});
+    const guide=readFileSync(join(kit,"START_HERE.md"),"utf8");
+    expect(guide).toEqual(readFileSync("docs/GETTING_STARTED.md","utf8"));
+    expect(readFileSync(join(kit,"FEEDBACK.md"),"utf8")).toContain("undocumented");
+    expect(guide).toContain("tak-directory.zip");
+    for (const host of ["claude","codex"]) {
+      expect(readFileSync(join(kit,host,"plugins/tak/hooks/hooks.json"),"utf8")).toContain("hook "+host);
+    }
+    expect(execFileSync("unzip",["-Z1",join(kit,"tak-directory.zip")],{encoding:"utf8"})).not.toContain("hooks/");
     const release=JSON.parse(readFileSync(join(output,"release.json"),"utf8"));
     expect(release.revision).toBe(execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim());
     expect(release.packages).toHaveLength(3);
+    expect(guide).toContain(release.packages[0].file);
+    const readme=execFileSync("tar",["-xOzf",join(output,release.packages[0].file),"package/README.md"],{encoding:"utf8"});
+    expect(readme).toEqual(guide);
     const report=JSON.parse(execFileSync(process.execPath,["scripts/verify-release.mjs",output],{encoding:"utf8",timeout:65000}));
     expect(report).toEqual({revision:release.revision,schema:8,hosts:["claude","codex"],firstUse:["claude","codex"],reviewedHooks:["claude","codex"],
       runtime:{platform:"linux",arch:process.arch,node:process.version,sqlite:expect.stringMatching(/^3\./),

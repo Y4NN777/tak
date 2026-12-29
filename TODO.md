@@ -42,7 +42,7 @@ See [REL-01](docs/SPEC.md#rel-01--ownership-and-licensing) for the approved dist
 | PKG-06 | [Upgrade and removal](docs/SPEC.md#pkg-06--upgrade-and-removal) | Critical | PKG-03, PKG-04 | Verified on Linux |
 | PKG-07 | [Compatibility matrix](docs/SPEC.md#pkg-07--compatibility-matrix) | High | PKG-06 | Verified on Linux x64 |
 | REL-02 | [Release review](docs/SPEC.md#rel-02--release-review) | Critical | PKG-06, REL-01 | Reviewed on Linux x64 |
-| REL-03 | [Onboarding and support](docs/SPEC.md#rel-03--onboarding-and-support) | Critical | PKG-06 | Planned |
+| REL-03 | [Onboarding and support](docs/SPEC.md#rel-03--onboarding-and-support) | Critical | PKG-06 | Kit ready, awaiting independent human walkthrough |
 | REL-04 | [Release automation](docs/SPEC.md#rel-04--release-automation) | Critical | P1-B, P1-C, PKG-07 for target platforms, REL-02, REL-03 | Planned |
 | REL-05 | [npm](docs/SPEC.md#rel-05--npm) | Critical | REL-04 | Planned |
 | REL-06 | [Claude Code distribution](docs/SPEC.md#rel-06--claude-code-distribution) | Critical | REL-04, REL-05 if required | Planned |
