@@ -1,6 +1,7 @@
 {
   "name": "tak",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "description": "Your intent. Unbroken.",
   "type": "module",
@@ -11,6 +12,7 @@
     "tk": "dist/src/main.js"
   },
   "files": [
+    "NOTICE",
     "dist/src/**/*.js",
     "dist/src/**/*.js.map",
     "migrations/[0-9]*_*.sql",
