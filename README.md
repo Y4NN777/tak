@@ -159,7 +159,25 @@ claude plugin marketplace add "$market"
 claude plugin install tak@tak-local
 ```
 
-Inspect the generated commands before installation. Restart Claude Code in your project and follow steps 2–4 below using the installed CLI. Hooks require the exported executable path. They receive session events including prompt input. Tak discards the text. Use `/tak:start`, `/tak:inspect`, `/tak:continue`, `/tak:pause`, `/tak:verify` or `/tak:recover` for guidance. Keep approvals in your terminal. Run `claude plugin disable tak@tak-local` and restart to stop discovery. For removal use `claude plugin uninstall tak@tak-local` then `claude plugin marketplace remove tak-local`.
+Inspect the generated commands before installation. Restart Claude Code in your project and follow [steps 2–4](#connect-an-interactive-session) using the installed CLI. Hooks require the exported executable path. They receive session events including prompt input. Tak discards the text. Use `/tak:start`, `/tak:inspect`, `/tak:continue`, `/tak:pause`, `/tak:verify` or `/tak:recover` for guidance. Keep approvals in your terminal. Run `claude plugin disable tak@tak-local` and restart to stop discovery. For removal use `claude plugin uninstall tak@tak-local` then `claude plugin marketplace remove tak-local`.
+
+## Codex plugin
+
+**Local marketplace.** Use the Linux CLI installed above, the same private TAK_HOME and a fresh Codex profile for testing. Keep the generated directory while the marketplace is configured. Check existing marketplaces and avoid duplicate hooks. These commands register the plugin in the active profile.
+
+```sh
+export TAK_CLI="$tk"
+market=$(mktemp -d)/codex
+node scripts/plugin.mjs codex "$market"
+codex plugin marketplace add "$market"
+codex plugin add tak@tak-local
+```
+
+Start Codex in your project. Open `/hooks` and inspect the four commands before trusting them. Each runs the absolute executable you provided. Follow steps 2–4 under [Connect an interactive session](#connect-an-interactive-session). Without approval, use the manual workflow below. Remove with `codex plugin remove tak@tak-local` then `codex plugin marketplace remove tak-local`.
+
+**Directory candidate.** With Info-ZIP installed, run `node scripts/plugin.mjs directory tak.zip` and inspect with `unzip -Z1 tak.zip`. The [directory rules](https://developers.openai.com/plugins/deploy/submission) exclude lifecycle hooks. This separate archive provides three skills and no automatic observation or delivery. It has not been submitted.
+
+**Manual workflow for either package.** Select `$tak:inspect` and review status in your own terminal. Use `$tak:continue` with the part of `"$TAK_CLI" mission restart ID new` you approve for sharing. Use `$tak:verify` to review missing checks against `"$TAK_CLI" mission evidence ID`. Only the operator can authorize a check or make a human judgment.
 
 ## Connect an interactive session
 
