@@ -213,6 +213,7 @@ export class Controller {
       recorded = true;
       const attempt: Attempt = m.attempts!.find(a => a.operation === operation)!;
       attempt.status = receipt.status;
+      if (receipt.status === "cancelled") delete m.grant;
       attempt.ended = new Date().toISOString();
       if (receipt.status === "finished") {
         attempt.event = receipt.event;

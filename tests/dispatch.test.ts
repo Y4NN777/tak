@@ -287,3 +287,18 @@ it("S7.2 still escalates equivalent retries when native capability disappears", 
     expect(c.history(f.id)).toHaveLength(2);
   } finally { f.close(); }
 });
+
+it("I3 stops advertising automatic dispatch after an unsolicited terminal cancellation", async () => {
+  const f = await fixture();
+  try {
+    const c = controller(f.local, { ...fake(async ({ session }) => ({ session, status: "cancelled" })),
+      interruptible: true });
+    const cause = await f.stop();
+    await c.authorize(f.id, cause, 2, 2, approve);
+    await c.send(f.id, cause, approve);
+    expect(f.local.control.status(f.id)).toMatchObject({ automaticDispatch: false,
+      hostStop: "confirmed", continuation: { used: 1 } });
+    await expect(c.send(f.id, await f.stop(), async () => { throw Error("APPROVAL_REQUIRED"); }))
+      .rejects.toThrow("APPROVAL_REQUIRED");
+  } finally { f.close(); }
+});
