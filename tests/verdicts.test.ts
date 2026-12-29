@@ -17,3 +17,9 @@ it("S5.3 keeps conflicts independent of ordering and uncertainty distinct from f
   expect(verdict(["pass", "fail"])).toBe("contested");
   expect(verdict(["fail", "pass"])).toBe("contested");
 });
+
+it("does not certify a previously green check when the current rerun is unavailable", () => {
+  expect(verdict(["pass", "unavailable"])).toBe("unknown");
+  expect(verdict(["unavailable", "pass"])).toBe("satisfied");
+  expect(verdict(["pass", "fail", "unavailable"])).toBe("contested");
+});

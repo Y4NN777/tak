@@ -9,7 +9,7 @@ export type Outcome = "pass" | "fail" | "unavailable";
 export function verdict(results: Outcome[]) {
   const pass = results.includes("pass");
   if (results.includes("fail")) return pass ? "contested" : "failed";
-  return pass ? "satisfied" : "unknown";
+  return results.at(-1) === "pass" ? "satisfied" : "unknown";
 }
 
 export interface Result {
