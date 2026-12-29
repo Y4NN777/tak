@@ -1,17 +1,26 @@
-import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [, , target, out] = process.argv;
-if (!["claude","codex"].includes(target) || !out) throw Error("Usage: node scripts/plugin.mjs claude|codex NEW_DIRECTORY");
-mkdirSync(out); // Never mix a release with stale components.
+if (!["claude","codex","directory"].includes(target) || !out) throw Error("Usage: node scripts/plugin.mjs claude|codex NEW_DIRECTORY or directory NEW_ZIP");
+const directory = target === "directory";
+const files = new Map();
+if (!directory) mkdirSync(out); // Never mix a release with stale components.
 function write(path, data) {
-  const file = join(out, path);
-  mkdirSync(join(file, ".."), { recursive: true });
-  writeFileSync(file, typeof data === "string" ? data : JSON.stringify(data, null, 2) + "\n");
+  files.set(path, typeof data === "string" ? data : JSON.stringify(data, null, 2) + "\n");
+}
+function materialize(base) {
+  for (const [path, contents] of files) {
+    const file = join(base, path);
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(file, contents);
+  }
 }
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
 const name = "tak";
-const root = "plugins/tak/";
+const root = directory ? "" : "plugins/tak/";
 const manifest = {
   name, version, author: { name: "Y4NN777" }, license: "Apache-2.0",
   description: "Carry a confirmed coding goal across sessions and check evidence. Requires the Tak CLI on Linux.",
@@ -22,6 +31,11 @@ if (target === "claude") {
     name: "tak-local", owner: { name: "Y4NN777" }, plugins: [{ name, source: "./plugins/tak" }],
   });
   write(root + ".claude-plugin/plugin.json", manifest);
+} else if (directory) {
+  write("plugin.json", {
+    ...portable,
+    description: "Manual mission handoff, inspection and evidence review. Requires the Tak CLI on Linux. No automatic delivery.",
+  });
 } else {
   write(".agents/plugins/marketplace.json", {
     name: "tak-local",
@@ -49,12 +63,13 @@ const actions = {
     'Review mission evidence ID and preview mission recover ID. Compare the checkpoint with current decisions and valid work. Explain what would change before offering mission rebuild ID CHECKPOINT to the operator. Never reset files.'],
 };
 for (const [action, [description, body]] of Object.entries(actions)) {
+  if (directory && !["continue","inspect","verify"].includes(action)) continue;
   write(root + "skills/" + action + "/SKILL.md", `---
 name: ${action}
 description: ${description}
 ${target === "claude" ? "disable-model-invocation: true\n" : ""}---
 
-Use only on explicit request in the intended project. Requires Linux, Node.js >=22.20 and a trusted Tak ${version} installation.
+${directory ? "Manual workflow only. No automatic observation, delivery or execution. " : ""}Use only on explicit request in the intended project. Requires Linux, Node.js >=22.20 and a trusted Tak ${version} installation.
 Prefix every mission command below with \`"$TAK_CLI"\` (operator-provided absolute executable path).
 If unavailable, stop and explain the prerequisite. Use mission inspect ID and read mission.head.
 Give instructions for a separate terminal outside the chat. Never suggest shell escapes or uploading private output. Show state changes for review. Never enter approval phrases or infer authorization.
@@ -63,11 +78,25 @@ ${body}
 `);
 }
 
-// Never resolve an unrelated tk from the host's PATH.
-const command = `case "$TAK_CLI" in /*) if [ -x "$TAK_CLI" ]; then exec "$TAK_CLI" hook ${target}; fi;; esac`;
-const events = ["SessionStart","UserPromptSubmit","Stop","SessionEnd"];
-write(root + "hooks/hooks.json", {
-  hooks: Object.fromEntries(events.map(event => [event, [{
-    hooks: [{ type: "command", command, timeout: event === "SessionEnd" ? 3 : 5 }],
-  }]])),
-});
+if (directory) {
+  const staging = mkdtempSync(join(tmpdir(), "tak-directory-"));
+  try {
+    materialize(staging);
+    const archive = execFileSync("zip", ["-X", "-q", "-", ...files.keys()], {
+      cwd: staging, env: { PATH: process.env.PATH },
+    });
+    writeFileSync(out, archive, { flag: "wx" });
+  } finally {
+    rmSync(staging, { recursive: true });
+  }
+} else {
+  // Never resolve an unrelated tk from the host's PATH.
+  const command = `case "$TAK_CLI" in /*) if [ -x "$TAK_CLI" ]; then exec "$TAK_CLI" hook ${target}; fi;; esac`;
+  const events = ["SessionStart","UserPromptSubmit","Stop","SessionEnd"];
+  write(root + "hooks/hooks.json", {
+    hooks: Object.fromEntries(events.map(event => [event, [{
+      hooks: [{ type: "command", command, timeout: event === "SessionEnd" ? 3 : 5 }],
+    }]])),
+  });
+  materialize(out);
+}

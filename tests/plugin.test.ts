@@ -70,3 +70,22 @@ it("builds a portable Codex marketplace with matching reviewable hooks", () => {
     expect(readFileSync(join(out,entry.source.path,"skills/continue/SKILL.md"),"utf8")).toContain("mission restart ID new");
   } finally { rmSync(dir,{recursive:true}); }
 });
+
+it("ships only skills and notices beside the portable directory manifest", () => {
+  const dir = mkdtempSync(join(tmpdir(),"tak public "));
+  try {
+    const zip = join(dir,"plugin.zip");
+    execFileSync(process.execPath,["scripts/plugin.mjs","directory",zip]);
+    const entries = execFileSync("unzip",["-Z1",zip],{encoding:"utf8"}).trim().split("\n");
+    expect(entries.sort()).toEqual(["LICENSE","NOTICE","plugin.json","skills/continue/SKILL.md","skills/inspect/SKILL.md","skills/verify/SKILL.md"]);
+    const read = (file:string) => execFileSync("unzip",["-p",zip,file],{encoding:"utf8"});
+    const manifest = JSON.parse(read("plugin.json"));
+    expect(Object.keys(manifest).sort()).toEqual(["$schema","author","description","license","name","version"]);
+    expect(manifest.description).toContain("Manual");
+    for (const file of entries.filter(n=>n.startsWith("skills/"))) {
+      expect(read(file)).toContain("TAK_CLI");
+      expect(read(file)).toContain("No automatic");
+    }
+    expect(()=>execFileSync(process.execPath,["scripts/plugin.mjs","directory",zip],{stdio:"pipe"})).toThrow();
+  } finally { rmSync(dir,{recursive:true}); }
+});
