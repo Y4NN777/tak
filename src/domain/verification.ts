@@ -33,3 +33,14 @@ export interface Evidence extends Result {
   source: "vitest" | "human";
   recorded: string;
 }
+
+export interface Completion {
+  id: string;
+  mission: string;
+  mandate: string;
+  intentRevision: number;
+  fingerprint: string;
+  decidedAt: string;
+  gaps: string[];
+  criteria: Array<{ id: string; revision: number; artifact: string; evidence: string[]; status: "satisfied" }>;
+}

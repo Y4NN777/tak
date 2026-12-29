@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { method, verdict, type Evidence, type Result } from "../domain/verification.js";
+import { method, verdict, type Evidence, type Result, type Completion } from "../domain/verification.js";
 import { digest } from "./missions.js";
 import type { Knowledge } from "./knowledge.js";
 
@@ -24,8 +24,13 @@ export function assess(k: Knowledge, id: string) {
         e.criterion === c.id && e.revision === c.revision && e.source === check.kind && e.method === c.method);
       return { ...c, check, artifact, status: verdict(current.map(e => e.outcome)), evidence: current.map(e => e.id) };
     });
+    const enabled = !!instruction && !mission.proposal;
+    const history = mission.completions ?? [];
+    const latest = history.at(-1);
+    const fingerprint = digest([mandate, criteria, enabled]);
+    const completion = enabled && latest?.fingerprint === fingerprint ? latest : null;
     return { mission: id, head: mission.head, intentRevision: mission.active?.revision ?? 0,
-      enabled: !!instruction && !mission.proposal, mandate, criteria, evidence };
+      enabled, mandate, criteria, evidence, history, completion, fingerprint };
   });
 }
 
@@ -33,6 +38,31 @@ export class Verification {
   constructor(private k: Knowledge, private run: Runner) {}
 
   inspect(id: string) { return assess(this.k, id); }
+
+  complete(id: string, expected: string): Completion {
+    const m = this.k.missions;
+    const { head } = m.read(id);
+    const receipt = randomUUID();
+    m.change({ id, head }, receipt, ["complete", expected], state => {
+      // BEGIN IMMEDIATE serializes this assessment with every evidence writer.
+      const current = this.inspect(id);
+      if (current.fingerprint !== expected) throw Error("STALE_REVISION");
+      if (current.completion) throw Error("ALREADY_COMPLETE");
+      if (!current.enabled || !current.criteria.length) throw Error("INCOMPLETE");
+      const criteria = current.criteria.map(c => {
+        if (c.status !== "satisfied" || !c.artifact || !c.evidence.length) throw Error("INCOMPLETE");
+        return { id: c.id!, revision: c.revision!, status: "satisfied" as const,
+          artifact: c.artifact, evidence: c.evidence };
+      });
+      (state.completions ??= []).push({
+        id: receipt, mission: id, mandate: current.mandate, intentRevision: current.intentRevision,
+        fingerprint: expected, decidedAt: new Date().toISOString(), criteria, gaps: [],
+      });
+    });
+    const result = this.inspect(id).completion;
+    if (result?.id !== receipt) throw Error("STALE_REVISION");
+    return result;
+  }
 
   private target(id: string, criterion: string) {
     const { enabled, head, intentRevision, mandate, criteria } = this.inspect(id);

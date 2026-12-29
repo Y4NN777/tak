@@ -1,3 +1,4 @@
+import type { Completion } from "./verification.js";
 import { z } from "zod";
 
 export const text = z.string().max(4096).refine(v => v.trim().length > 0);
@@ -40,6 +41,7 @@ export interface Version {
 }
 
 export interface Mission {
+  completions?: Completion[];
   progressSource?: string;
   sessions?: string[];
   disabled?: boolean;

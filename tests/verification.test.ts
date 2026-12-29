@@ -69,3 +69,40 @@ it("S5.1/S5.4 only accepts an explicit judgment for the reviewed subjective crit
     expect(v.inspect(ref.id).criteria[3]?.status).toBe("satisfied");
   } finally { close(); }
 });
+
+it("S5.4 rejects incomplete and stale closure and keeps an attributable completion across restart", async () => {
+  const { local, ref, id, write, close, dir } = fixture();
+  try {
+    let negative = true;
+    const v = new Verification(local.knowledge, async (_, file) => ({
+      outcome: negative && file === "negative.test.ts" ? "fail" : "pass", reason: "fixture",
+    }));
+    const check = (i: number) => v.check(ref.id, id(i), async () => {});
+    await check(0);
+    await check(1);
+    await check(2);
+    local.knowledge.capture(ref, { origin: "agent", content: "Everything passed" });
+    const partial = v.inspect(ref.id);
+    expect(partial.criteria.map(c => c.status)).toEqual(["satisfied", "satisfied", "failed", "unknown"]);
+    expect(() => v.complete(ref.id, partial.fingerprint)).toThrow("INCOMPLETE");
+    negative = false;
+    write("negative", "B");
+    await check(2);
+    await v.judge(ref.id, id(3), "pass", async () => {});
+    const ready = v.inspect(ref.id);
+    write("behavior", "changed");
+    expect(() => v.complete(ref.id, ready.fingerprint)).toThrow("STALE");
+    expect(v.inspect(ref.id).completion).toBeNull();
+    write("behavior", "A");
+    const done = v.complete(ref.id, v.inspect(ref.id).fingerprint);
+    expect(done.criteria).toHaveLength(4);
+    expect(done.criteria.every(c => c.artifact && c.evidence.length && c.status === "satisfied")).toBe(true);
+    const reopened = openLocal(join(dir, "state"), dir);
+    try {
+      expect(reopened.verification.inspect(ref.id).completion).toEqual(done);
+      write("docs", "updated");
+      expect(reopened.verification.inspect(ref.id).completion).toBeNull();
+      expect(reopened.verification.inspect(ref.id).history).toEqual([done]);
+    } finally { reopened.close(); }
+  } finally { close(); }
+});
