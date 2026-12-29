@@ -25,3 +25,22 @@ it("builds an installable Claude marketplace with six operator workflows", () =>
     expect(()=>execFileSync(process.execPath,["scripts/plugin.mjs","claude",out],{stdio:"pipe"})).toThrow();
   } finally { rmSync(dir,{recursive:true}); }
 });
+
+it("routes Claude events through an explicit executable across spaces or stays silent", () => {
+  const dir = mkdtempSync(join(tmpdir(),"tak plugin "));
+  try {
+    const out = join(dir,"market");
+    execFileSync(process.execPath,["scripts/plugin.mjs","claude",out]);
+    const { hooks } = JSON.parse(readFileSync(join(out,"plugins/tak/hooks/hooks.json"),"utf8"));
+    expect(Object.keys(hooks)).toEqual(["SessionStart","UserPromptSubmit","Stop","SessionEnd"]);
+    for (const [event,group] of Object.entries<any>(hooks)) {
+      const {command} = group[0].hooks[0];
+      const run = (TAK_CLI:string) => execFileSync("/bin/sh",["-c",command],{
+        cwd:dir,env:{TAK_CLI},input:event,encoding:"utf8",
+      });
+      expect(run("tk")).toBe("");
+      expect(run("")).toBe("");
+      expect(run("/bin/echo")).toBe("hook claude\n");
+    }
+  } finally { rmSync(dir,{recursive:true}); }
+});

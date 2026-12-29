@@ -50,3 +50,12 @@ Show state changes for review. Never enter approval phrases or infer authorizati
 ${body}
 `);
 }
+
+// Never resolve an unrelated tk from the host's PATH.
+const command = 'case "$TAK_CLI" in /*) if [ -x "$TAK_CLI" ]; then exec "$TAK_CLI" hook claude; fi;; esac';
+const events = ["SessionStart","UserPromptSubmit","Stop","SessionEnd"];
+write(root + "hooks/hooks.json", {
+  hooks: Object.fromEntries(events.map(event => [event, [{
+    hooks: [{ type: "command", command, timeout: event === "SessionEnd" ? 3 : 5 }],
+  }]])),
+});
