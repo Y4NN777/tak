@@ -1,6 +1,6 @@
 # Tak — Product and implementation specification
 
-Revision 4 · Proposal for review
+Revision 4 · Approved delivery plan
 
 The [46 baseline checks](#acceptance-criteria) underpin IL-01–IL-10. P0 extends the reference workflow. The [distribution plan](#from-repair-to-plugin-publication) specifies the additional evidence needed to ship it. [TODO.md](../TODO.md) owns priorities, dependencies and status. [PROGRESS.md](../PROGRESS.md) records observed results and limitations.
 

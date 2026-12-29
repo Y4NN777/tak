@@ -23,13 +23,13 @@ This is the sole live work queue and source of story status. The acceptance crit
 
 ## Plugin delivery
 
-**Awaiting owner review.** Development is paused. P1-A has a local stop-policy commit on `feature/verified-repair-loop`. The repair loop remains unqualified. After approval, resume P1-A and settle REL-01 before committing to package names or visibility.
+Owner approved the delivery plan. Settle REL-01 before committing to package names or visibility.
 
 [Release decisions](docs/SPEC.md#proposed-release-decisions) govern external actions. Dependencies below govern when work can start. Start P1-B before the first PKG-01 change. PKG-03 and PKG-04 can proceed independently.
 
 | ID | Work | Priority | Start blockers | Status |
 |---|---|---|---|---|
-| P1-A | [Verified repair loop](docs/SPEC.md#p1-a--verified-repair-loop) | Critical | P0-D | Paused |
+| P1-A | [Verified repair loop](docs/SPEC.md#p1-a--verified-repair-loop) | Critical | P0-D | Next |
 | P1-B | [Develop Tak with Tak](docs/SPEC.md#p1-b--develop-tak-with-tak) | Critical | P1-A, P0-C | Planned |
 | P1-C | [Measure the outcome](docs/SPEC.md#p1-c--measure-the-outcome) | High | P1-B task selected | Planned |
 | REL-01 | [Ownership and licensing](docs/SPEC.md#rel-01--ownership-and-licensing) | Critical | — | Decision needed |
