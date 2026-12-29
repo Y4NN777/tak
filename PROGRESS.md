@@ -280,3 +280,11 @@ Executed the following separate synthetic exercise using the installed 74ed2b7 C
 3. Returned to assisted mode, imported the response, inspected the numbered-steps edit and approved `tk mission continue` once. The fifth launch returned the marker again. All three successful responses shared the same session and had distinct event UUIDs.
 
 This demonstrates bounded tool-free continuation on an operator-fed result. No background event subscription, arbitrary tool execution, cost accounting or immediate Claude interruption was demonstrated. Cancellation confirmation used the controlled interruptible fixture. Uncertain outcomes remain blocked for IL-08. The synthetic regression remained intentionally failing.
+
+## IL-08 interruption and reconciliation — 2026-12-29
+
+Linux, Node 24.21.0, npm 11.19.0, [77265e9](https://github.com/Y4NN777/tak/commit/77265e9). Ran focused Vitest files, incremental builds and `TMPDIR=/dev/shm npm run quality` (121 tests, typecheck, build, package smoke). Packed and installed separately. Tak checked interruption, reconciliation and restart with Vitest, verified 3/3 after reopening.
+
+- S8.1 and S8.3 passed locally. Reopened partial evidence with a removed test file. Both session options retained the API constraint and remaining criterion. Pause withheld the handoff. Native capability was simulated here, real resume evidence is under IL-07.
+- S8.2 passed locally. Child process exit 23 immediately before and after a counter write left 0 and 1 effects respectively. Both reserved slots stayed spent across restart. Confirmed inspection reconciled a separate unknown outcome. Operator testimony is trusted, no remote receipt query.
+- Initial failures showed missing checkpoint metadata and absent reconcile/restart interfaces. Review reproduced a check starting during uncertainty. Blocked it, covered late receipts and updated the older completion fixture after the full suite failed on its now forbidden check. It still exercises every criterion satisfied with closure denied.
