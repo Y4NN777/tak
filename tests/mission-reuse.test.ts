@@ -50,3 +50,19 @@ it.each(["codex","claude"] as const)("reuses only matched progress and refreshes
 function sameStatus(result:unknown):[string,string][] {
   return JSON.parse((result as {hookSpecificOutput:{additionalContext:string}}).hookSpecificOutput.additionalContext).status;
 }
+
+it("does not use an ambiguous unnumbered stop to authorize a reference",async()=>{
+  const f=await fixture();
+  try {
+    const api=f.local.interactive;
+    const event={session:"overlap",turn:null};
+    api.handle("claude",{...event,kind:"SessionStart"});
+    await api.attach(f.id,"claude",event.session,async()=>{});
+    const send=()=>JSON.stringify(api.handle("claude",{...event,kind:"UserPromptSubmit"}));
+    send();
+    expect(send()).toContain("Keep API");
+    api.handle("claude",{...event,kind:"Stop"});
+    expect(send()).toContain("Keep API");
+    expect(f.local.observations.list(f.id).some(o=>o.kind==="interactive-stop")).toBe(false);
+  } finally {f.close();}
+});

@@ -12,6 +12,7 @@ export interface Session {
   generation: string;
   expires: number;
   binding?: { referenceReady?:boolean; mission:string; approval:string; revision:number; ruleSet:string };
+  ambiguousStops?: boolean;
   acknowledged?: Checkpoint;
   pending?: { id:string; turn:string | null; snapshot?:Checkpoint };
 }

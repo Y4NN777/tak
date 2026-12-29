@@ -108,6 +108,7 @@ export class Interactive {
         intentRevision:revision,ruleSet,sessionId:session,producerId:agent,receivedAt:new Date().toISOString() };
       if (kind === "Stop") {
         if (!item.pending || item.pending.turn !== turn) return {};
+        if (turn===null && item.ambiguousStops) return {};
         const causeId = item.pending.id;
         this.log.insert({ ...base,kind:"interactive-stop",id:randomUUID(),eventId:"stop:"+causeId,
           causeId,payloadRef:digest([session,turn,causeId]) });
@@ -122,6 +123,8 @@ export class Interactive {
       const id = randomUUID();
       const eventId = "prompt:"+digest([session,turn ?? id]);
       if (this.log.known(mission,agent,eventId)) return {};
+      // A delayed stop cannot identify either of two overlapping unnumbered prompts.
+      if (turn===null && item.pending?.turn===null) item.ambiguousStops = true;
       const prior = item.acknowledged;
       const { criteria, progress } = plan;
       const changes = progress.status.filter((_,i)=>criteria[i]!==prior?.criteria[i]);
@@ -130,7 +133,7 @@ export class Interactive {
         id:mission,revision,next:progress.next,changes,
       });
       const valid = prior && prior.approval===approval && prior.criteria.length===criteria.length;
-      const reason = item.pending ? "missing-stop" : !valid ? "refresh" :
+      const reason = turn===null && item.ambiguousStops ? "ambiguous-stop" : item.pending ? "missing-stop" : !valid ? "refresh" :
         Buffer.byteLength(reference)>=Buffer.byteLength(plan.additionalContext) ? "full-shorter" : "matched-stop";
       const reuse = reason==="matched-stop";
       const additionalContext = reuse ? reference : plan.additionalContext;
