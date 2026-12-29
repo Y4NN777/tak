@@ -183,19 +183,19 @@ describe("host adapters", () => {
     });
 
     const firstReads = await Promise.all([registry.listReports(), registry.listReports()]);
-    expect(calls).toBe(2);
+    expect(calls).toBe(3);
     expect(firstReads[0]?.[2]?.advertisedCapabilities.resume).toBe(true);
 
     await registry.listReports();
-    expect(calls).toBe(2);
+    expect(calls).toBe(3);
 
     now += 101;
     await registry.listReports();
-    expect(calls).toBe(4);
+    expect(calls).toBe(6);
 
     registry.invalidate();
     await registry.listReports();
-    expect(calls).toBe(6);
+    expect(calls).toBe(9);
   });
 
   it("cancels shared discovery only after its last caller disconnects", async () => {
@@ -243,7 +243,7 @@ describe("host adapters", () => {
       stderr: "",
       signal: null,
     });
-    await expect(secondRead).resolves.toHaveLength(3);
+    await expect(secondRead).resolves.toHaveLength(4);
     expect(underlyingAborted).toBe(false);
   });
 });
@@ -329,4 +329,17 @@ it("I1 keeps malformed host output out of probe diagnostics", async () => {
     stdout: args.includes("--help") ? "--print --output-format --resume --tools --safe-mode"
       : args.includes("--version") ? "Claude Code fixture" : "SYNTHETIC_PRIVATE_TEXT" });
   await expect(runClaudeLiveProbe("claude", runner)).rejects.toThrow("returned invalid JSON");
+});
+
+it("discovers Codex exec options without inferring native evidence or calling a model", async () => {
+  const calls:string[] = [];
+  const registry = createHostRegistry({codexExecutable:"second",runner:async (exe,args) => {
+    if (exe === "second") calls.push(args.join(" "));
+    return {status:0, signal:null,stdout:"--json --ephemeral --ignore-user-config --sandbox",stderr:""};
+  }});
+  const [a,b] = await Promise.all([registry.listReports(),registry.listReports()]);
+  expect(a).toEqual(b);
+  expect(calls).toEqual(["exec --help"]);
+  expect(a.find(r => r.id === "codex")).toMatchObject({ availability:"available",
+    advertisedCapabilities:{submitTurn:true,resume:false},experimentallyVerifiedCapabilities:{submitTurn:false} });
 });
