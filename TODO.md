@@ -23,7 +23,7 @@ This is the sole live work queue and source of story status. The acceptance crit
 
 ## Plugin delivery
 
-The approved delivery plan remains in effect. P1-D awaits owner validation and adds no release dependency. Settle REL-01 before committing to package names or visibility.
+The approved delivery plan remains in effect. P1-D adds no release dependency. Settle REL-01 before committing to package names or visibility.
 
 [Release decisions](docs/SPEC.md#proposed-release-decisions) govern external actions. Dependencies below govern when work can start. Start P1-B before the first PKG-01 change. PKG-03 and PKG-04 can proceed independently.
 
@@ -32,7 +32,7 @@ The approved delivery plan remains in effect. P1-D awaits owner validation and a
 | P1-A | [Verified repair loop](docs/SPEC.md#p1-a--verified-repair-loop) | Critical | P0-D | Verified on Linux |
 | P1-B | [Develop Tak with Tak](docs/SPEC.md#p1-b--develop-tak-with-tak) | Critical | P1-A, P0-C | Verified on Linux |
 | P1-C | [Measure the outcome](docs/SPEC.md#p1-c--measure-the-outcome) | High | P1-B task selected | Measured on Linux |
-| P1-D | [Reuse mission context across long sessions](docs/SPEC.md#p1-d--reuse-mission-context-across-long-sessions) | High | P0-C, P1-C, owner validation | Proposed |
+| P1-D | [Reuse mission context across long sessions](docs/SPEC.md#p1-d--reuse-mission-context-across-long-sessions) | High | P0-C, P1-C | Next |
 | REL-01 | [Ownership and licensing](docs/SPEC.md#rel-01--ownership-and-licensing) | Critical | — | Decision needed |
 | PKG-01 | [Shared release artifacts](docs/SPEC.md#pkg-01--shared-release-artifacts) | Critical | P1-A, REL-01, P1-B started | Planned |
 | PKG-02 | [First use](docs/SPEC.md#pkg-02--first-use) | Critical | PKG-01 | Planned |
