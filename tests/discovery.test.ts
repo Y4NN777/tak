@@ -85,3 +85,19 @@ it("recognizes possible obsolete choices, near duplicates and one-off exceptions
   expect(result.relations.some(r => r.kind === "possible-obsolescence")).toBe(true);
   expect(k.view(exception.id, "login").relations.some(r => r.kind === "conflict")).toBe(false);
 });
+
+it.each(["Do not modify the API", "Ne jamais modifier l’API", "No breaking API changes"])(
+  "does not reverse a negative API constraint: %s", async content => {
+    const { k, ref } = fixture();
+    const source = k.capture(ref, { origin: "correction", content });
+    await new Discovery(k).run(source);
+    expect(k.view(ref.id).candidates[0]?.rule.value).toBe("preserve");
+  },
+);
+
+it("preserves compound exceptions verbatim rather than inverting their subject", async () => {
+  const { k, ref } = fixture();
+  const content = "Preserve the API except parse";
+  await new Discovery(k).run(k.capture(ref, { origin: "prompt", content }));
+  expect(k.view(ref.id).candidates[0]?.rule).toMatchObject({ value: content, subject: "*" });
+});

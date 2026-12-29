@@ -9,15 +9,20 @@ type Infer = (content: string, signal: AbortSignal) => Promise<unknown>;
 // Conservative local interpretation for the reference fixture. Unknown text stays verbatim.
 export const interpret: Infer = async (content) => {
   const scope = /\b(this project|project-wide|ce projet)\b/i.test(content) ? "project" : "mission";
-  const subject = /(?:except|sauf|only for)\s+`?([\w.]+)/i.exec(content)?.[1] ?? "*";
-  const api = /\b(api|public signatures?)\b/i.test(content);
-  const preserve = /preserv|préserv|keep|do not change|don't change|unchanged|intact|ne pas modifier/i.test(content);
-  const change = /change|modify|modifier|breaking/i.test(content);
-  if (api && (preserve || change)) {
-    return { scope, subject, key: "api.signature", value: preserve ? "preserve" : "change" };
+  // Only reduce a whole, recognized instruction. A partial match can drop a
+  // negation, an exception, or another obligation in the same sentence.
+  const phrase = content.trim().replace(/\s+/g, " ").replace(/[.!]$/, "")
+    .replace(/ (in this project|for this task|dans ce projet)$/i, "");
+  const subject = / only for `?([\w.]+)`?$/i.exec(phrase);
+  const action = subject ? phrase.slice(0, subject.index) : phrase;
+  const preserve = /^(?:always )?(?:preserve|keep|do not (?:change|modify)|don['’]t (?:change|modify)|never change|never modify) (?:the )?(?:public )?(?:api|signatures?)$/i;
+  const equivalents = /^(?:leave public signatures intact|no breaking API changes|ne (?:pas|jamais) modifier l['’]API)$/i;
+  const change = /^(?:change|modify) (?:the )?(?:public )?(?:api|signatures?)$/i;
+  if (preserve.test(action) || equivalents.test(action) || change.test(action)) {
+    return { scope, subject: subject?.[1] ?? "*", key: "api.signature", value: change.test(action) ? "change" : "preserve" };
   }
   const value = content.trim().replace(/\s+/g, " ");
-  return { scope, subject, key: value.toLowerCase(), value, exclusive: false };
+  return { scope, subject: "*", key: value.toLowerCase(), value: content, exclusive: false };
 };
 
 export class Discovery {
