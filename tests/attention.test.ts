@@ -25,6 +25,15 @@ it("shows one decision for three reports of the same blocker with links to every
     expect(attention.view("coach").some(r=>r.advice)).toBe(true);
     expect(attention.view("supervised").some(r=>r.advice)).toBe(false);
     expect(f.m.read(f.id).grant).toBeUndefined();
+    const host=f.local.interactive;
+    const start={session:"compact",turn:null,kind:"SessionStart" as const};
+    host.handle("codex",start);
+    await host.attach(f.id,"codex",start.session,yes);
+    host.handle("codex",{...start,compact:true});
+    const gaps=attention.view().filter(r=>r.action==="confirm-resumption");
+    expect(gaps).toHaveLength(1);
+    expect(gaps[0]!.requests).toEqual(ids);
+    expect(gaps[0]!.sources).toEqual(expect.arrayContaining(ids.map(id=>requests.show(id).events[0]!.id)));
     const other=openLocal(f.home,f.dir+"-copy");
     try{expect(other.attention.view()).toEqual([]);}finally{other.close();}
   }finally{f.close();}

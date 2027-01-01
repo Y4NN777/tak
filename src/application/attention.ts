@@ -61,13 +61,28 @@ export class Attention {
         rows.push({id:digest([m.scope,section,action,sources]),section,action,mission,requests:ids,
           sources,consequence:reason??consequence,...(mode!=="observer" && section==="decision" && {help}),...extra});
       };
+      const gaps=new Map<string,typeof requests>();
       for(const request of requests){
         const mission=request.history.at(-1)?.mission??null;
         const refs=[request.events.at(-1)?.id??request.entry];
+        const origin=request.events.at(-1)?.origin;
+        if(mission && request.status==="interrupted" && (origin==="compact"||origin==="missing-stop")){
+          const key=digest([mission,request.history.at(-1)?.intent,origin]);
+          const group=gaps.get(key)??[];
+          group.push(request);
+          gaps.set(key,group);
+          continue;
+        }
         if(request.status==="queued") add("information","queued",mission,[request],refs,"Deferred for later.");
         else if(request.status==="interrupted" || request.status==="review-link" || !mission)
           add("decision",request.status==="interrupted"?"confirm-resumption":mission?"review-link":"review-request",
             mission,[request],refs);
+      }
+      for(const group of gaps.values()){
+        const last=group[0]!.events.at(-1)!;
+        add("decision","confirm-resumption",group[0]!.history.at(-1)!.mission,group,
+          group.map(r=>r.events.at(-1)!.id),last.origin==="compact"?
+            "Context was compacted. Check each affected request.":"A turn has no stop receipt. Check each affected request.");
       }
       for(const id of this.list()){
         const state=m.read(id);
