@@ -6,7 +6,7 @@
 
 Tak is a task companion for engineers working with agents. Ask a side question halfway through a long run, come back tomorrow or switch agents. You should be able to see which requests are still open, what changed and what actually passed.
 
-**Available in the Linux preview.** You can [follow a conversation locally](#conversation-memory) before creating a mission. With Claude Code and Codex you can confirm a mission, deliver relevant context on supported turns, inspect evidence and recover selectively. Automatic delivery depends on the client and your approval.
+**Available in the Linux preview.** You can [follow a conversation locally](#conversation-memory) before creating a mission and [track several requests](#requests-across-sessions) through a change of agent. With Claude Code and Codex you can confirm a mission, deliver relevant context on supported turns, inspect evidence and recover selectively. Automatic delivery depends on the client and your approval.
 
 **Where Tak is going.** [Follow a request through an interruption](docs/DESIGN.md#worked-interruption). The [companion plan](docs/SPEC.md#task-companion) connects a live terminal dashboard, searchable prompt history and coaching with an isolated context window that can help an agent get back on track after steering or compaction. Support for each host operation must be demonstrated separately.
 
@@ -103,7 +103,7 @@ Tested on Pop!_OS 24.04 LTS, Linux x64, glibc 2.39, npm 11.19.0. The scoped core
 | Installed CLI and both adapters | 22.20.0 and 24.21.0 | Clean profile, paths with spaces, manual mission, guided setup with stand-ins, denial, approval and repeat setup. Prebuilt better-sqlite3 13.2.0 loaded SQLite 3.54.1. |
 | Claude Code 2.1.358 | 24.21.0 | Local marketplace installation, interactive delivery through the versioned hook, prompt and stop receipts, removal. |
 | Codex CLI 0.180.0 | 24.21.0 | Local marketplace installation, interactive delivery through the versioned hook, prompt and stop receipts, removal. The directory candidate is manual only. |
-| Shared store | 24.21.0 | Schema 7 to 8, failed migration, retry, retained evidence, unresolved effects, independent removal and scoped deletion. |
+| Shared store | 24.21.0 | Schema 7 to 8 on installed clients. Schema 9 to 12 on local builds with rollback, retry, retained evidence, unresolved effects and scoped deletion. |
 | Optional MCP bridge | N/A | Not used by these channels. Untested. |
 
 The [interactive trials](PROGRESS.md#2026-12-29--pkg-07-client-requalification) used synthetic missions in real clients. A hook receipt alone cannot prove task completion. Native client operation on Node 22, desktop apps, public listings, macOS, Windows, ARM and musl remain unqualified.
@@ -266,7 +266,27 @@ To work offline, use `tk memory start manual B 30` and use the returned generati
 
 **Coverage.** Check individual entries for missing or filtered fields. A missing stop produces no reply record. Overlapping prompts without turn IDs make the pairing uncertain. Host coverage excludes manual entries. No drafts, hidden reasoning or transcript files are read. Keep secrets out of monitored sessions. Filters drop common credential patterns, explicitly restricted fields and entries over 8 KiB. They cannot recognize every secret. Storage uses the private local SQLite database in plaintext. Backups, exports and host history are independent copies.
 
-Collection ends with the session or upon reaching 128 entries, including gap markers. Use `list` to find a closed archive. Retention is 1 to 480 minutes capped by the original session deadline. Expired data becomes inaccessible and is purged on the next local store access. Back up before upgrading to schema 9. Older binaries reject the new store.
+Collection ends with the session or upon reaching 128 entries, including gap markers. Use `list` to find a closed archive. Retention is 1 to 480 minutes capped by the original session deadline. Expired data becomes inaccessible and is purged on the next local store access. Back up before upgrading to schema 12. Older binaries reject the new store.
+
+## Requests across sessions
+
+A single prompt can contain several requests. In `tk memory show "$key"` find a retained **prompt** entry. Use its entry ID, not the host turn ID. Run `tk request track "$entry"` for one request or `tk request track "$entry" --split` for several. At the terminal, enter the exact consecutive parts as a JSON array, for example `["Plan a prototype.", "Review each screen.", "Which license?"]`. Only whitespace may be skipped. Review the split before typing `track`. Tak returns request IDs in order.
+
+```sh
+tk request list
+tk request offer "$first" "$reply"
+tk request link "$first" "$prototype"
+tk request link "$second" "$review"
+tk request show "$first"
+```
+
+The optional offer points to an available reply entry in the same conversation. Use `unoffer` to remove it. A B-mode signal cannot substitute for a reply. Linking requires an existing confirmed mission ID. Inspect the submitted excerpt, offer, commitment, next action and remaining criteria separately. Leave the license question unassigned. Repeating `link` with the correct mission or using `unlink` appends a correction. A changed mandate needs a new review. Only a current completion receipt closes a linked request.
+
+After restarting Tak or switching agents, reopen `tk request list` in the same project and profile. To deliver the prototype goal alone, [attach that mission](#connect-an-interactive-session) to the chosen session. Request links never attach an agent. Detach an existing binding before selecting another mission. New hooks do not retrieve other requests, replies or handoff records.
+
+For another project under the same local profile, create and confirm a distinct mission there. From the source project run `tk request handoff "$first" /absolute/destination "$destination_mission"`. Review the exact excerpt and destination. In the destination run `tk request incoming`. The reference conveys no authority and does not copy the surrounding prompt. To retract it use `tk request withdraw "$first"` in the source. Each request can have one current handoff. Relinking withdraws it. A change of destination restrictions or either confirmed goal invalidates access.
+
+Tracking is explicit. Requests and their link history live only as long as the underlying local prompt. Forgetting the prompt, revoking its collection or reaching its deadline removes these references, including incoming ones. Independently confirmed missions and previously delivered material retain their own lifecycle.
 
 ## Start a native turn
 
