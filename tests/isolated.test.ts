@@ -74,3 +74,22 @@ it("discards a result after another prompt in the bound session even without a s
     expect(result.gap).toBe("stale");
   }finally{f.close();}
 });
+
+it("checks revocation before launch and drops revoked material during inference",async()=>{
+  for(const before of [true,false]){
+    const f=await scenario();
+    try{
+      let calls=0;
+      const revoke=()=>f.local.memory.revoke(f.g,yes);
+      const result=await infer(f.local.alignmentWindow,f.idRequest,{
+        agent:"codex",executable:"fixture",start:async()=>{
+          calls++;
+          await revoke();
+          return {response:"revoked text",session:"isolated",event:"id"};
+        }
+      },async()=>{if(before) await revoke();});
+      expect(calls).toBe(before?0:1);
+      expect(result).toEqual({local:null,gap:"expired-or-revoked"});
+    }finally{f.close();}
+  }
+});
