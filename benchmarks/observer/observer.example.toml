@@ -1,0 +1,39 @@
+# Copy to observer.toml, then run: python3 -m agent_observer check
+# Relative paths start from this file's folder. Times are in UTC.
+
+[observer]
+start = "2027-01-01T12:00:00"      # required: nothing earlier is read
+# end = "2027-01-01T15:00:00"      # optional: otherwise stop with Ctrl+C
+data_dir = "data"                  # private, must stay outside what is observed
+poll_seconds = 4
+
+[codex]
+home = "~/.codex"
+watch_roots = ["~/projects/demo"]  # a new session started here raises an alert
+
+# One block per session. "sessions --cwd FOLDER --toml" prepares them.
+[[sessions]]
+name = "S00"
+thread_id = "00000000-0000-0000-0000-000000000000"
+coordinator = true                 # its incoming messages come from the person
+
+[[sessions]]
+name = "S01"
+thread_id = "11111111-1111-1111-1111-111111111111"
+repo = "~/projects/demo/api"
+
+# [snapshots]                      # keep each version of these files
+# paths = ["~/projects/demo/NOTES.md"]
+
+# [git]
+# ref = "origin/main"              # local reference to follow, never fetched
+
+[alerts]
+commands = ['\bdeploy', 'kubectl', '\bhelm ']
+known_prefixes = ["S00"]           # messages that start otherwise are "human or unsigned"
+
+[resources]
+interval_seconds = 5
+disk_free_gb_min = 30
+memory_available_mb_min = 2500
+observer_processes = ["claude"]    # the agent that runs the observation
