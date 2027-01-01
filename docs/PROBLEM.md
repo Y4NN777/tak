@@ -1,12 +1,14 @@
 # Tak — Product brief
 
-Status: Frame proposal, revision 4 · Tak
+Product direction · Task companion
 
 **Your intent. Unbroken.**
 
-Tak aims to help developers carry a confirmed goal through a multi-step agent workflow by reusing applicable decisions, preparing relevant context, supporting bounded continuation and selective recovery, and tying completion to current evidence. It does not promise unattended execution or successful completion of every task.
+Tak is a task companion for developers working with agents. It helps you see what you asked for, what changed, what still needs you and which results you can trust. It follows work across prompts, interruptions and handoffs. **No important request should silently disappear.** When observation fails, show the gap.
 
-Positioning: an intent-driven control layer for coding agents.
+The scarce resource is the engineer's attention. A side question during a long run should cost one question, not a reconstruction of the entire task. A developer returning tomorrow should be able to find the interrupted request, inspect the last trustworthy result and decide what to resume.
+
+
 
 ## Context
 
@@ -57,9 +59,9 @@ These are categories of overlapping capabilities, not a claim that existing prod
 
 ## Product opportunity
 
-Provide an intent augmentation and continuity layer that works with existing agents and their execution environments. A user expresses a goal, confirms material assumptions when necessary, and authorizes how far the system may proceed. The layer maintains the current intent and its acceptance conditions, adapts instructions to observed progress, and supports continuation until the outcome is verified, the user changes the goal, or a defined stop condition is reached.
+Work can begin in conversation. The developer can stay hands-on, delegate bounded work, or alternate between them within a mission. The same record supports immediate help, later inspection and learning from recurring corrections.
 
-Four complementary capabilities define the opportunity:
+Prompt intelligence brings four capabilities together before, during and after a turn.
 
 - **Intent intelligence:** clarify and augment the user's request while preserving its original meaning and authority.
 - **Context intelligence:** supply relevant decisions, constraints, observations, and remaining work at the point of use; exclude invalidated assumptions from active context without erasing the authorized history.
@@ -78,7 +80,7 @@ Evaluate the whole Tak-assisted workflow against the native agent workflow acros
 - **Information efficiency and fidelity:** supply relevant, authorized and semantically faithful context with less unnecessary information. Token count is one measure, not a proxy for comprehension; include mandatory-content retention and measured latency.
 - **Execution effectiveness:** improve verified task outcomes and useful progress while accounting for rework, elapsed time, retries and resource use. A faster or cheaper run that violates the mandate or produces an incorrect result is not an improvement.
 
-These are evaluation lenses across the existing four intelligence capabilities, not additional capabilities or architecture modules. Measure the complete workflow, including Tak's own inference and context-preparation overhead.
+The primary measure is active human attention per verified outcome at comparable scope and quality. Count time spent managing Tak itself. The [measurement design](DESIGN.md#attention-accounting) keeps failures and missing observations visible.
 
 ## Goals and non-goals
 
@@ -92,7 +94,7 @@ These are evaluation lenses across the existing four intelligence capabilities, 
 | Preserve user control over changes, approvals, stopping, and resumption. | Run indefinitely, bypass permissions, or automatically expand the authorized scope. |
 | Recover from failed attempts while retaining applicable decisions, valid progress, and traceable evidence. | Promise universal rollback of agent state, workspace changes, or external effects; replay side-effecting actions automatically. |
 
-The first product scope is a complete intent-to-outcome workflow with an existing coding agent: capture, augmentation, continuation, selective recovery, verification, and an explicit terminal state or pause. Assisted operation must remain possible when a host cannot support automatic continuation. Multi-agent scheduling, a new execution runtime, and universal agent compatibility are outside the initial scope. Basic recovery should be possible by reconstructing context from available observations and reconciling it with current intent and execution state. Full deterministic replay, arbitrary branching and host-specific rollback are not initial commitments; their feasibility depends on the host. Specific scenarios and acceptance criteria belong in the [SPEC.md](SPEC.md); architecture, provider choices, and implementation mechanisms remain open.
+The baseline covers an authorized mission through verification and recovery. The companion extends continuity to conversations around that mission. Observing a fork does not imply the ability to create one, replay actions or restore a host. See [SPEC.md](SPEC.md) for acceptance and [TODO.md](../TODO.md) for delivery status.
 
 ## Success criteria
 
