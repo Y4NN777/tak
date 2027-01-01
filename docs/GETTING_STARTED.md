@@ -175,12 +175,12 @@ For an individual source, inspect its ID and mission head and review `"$TAK_CLI"
 
 ## Troubleshooting and support
 
-- **NOT_APPROVED** — A blank or incorrect answer does not authorize the action. Inspect mission evidence. If you intended to run both checks, enter `check_pair` again and approve each prompt individually.
-- **No interactive approval** — Use a real terminal for confirmation and checks. Run one command at a time. Do not pipe confirmation phrases.
-- **Storage unavailable** — Check Node, private directory ownership, free space and native module support. Avoid synchronized folders and filesystems that forbid executable mappings. Do not delete a failing store.
-- **Check unavailable** — Verify the working directory, test filenames, installed Vitest and scope. Inspect the latest evidence reason. Never replace an automated failure with a human pass.
-- **Stale decision or receipt** — Reopen status and evidence. Review the latest head and rerun affected checks. Never replay an unknown external action.
-- **No session** — Check the plugin, executable path, shared environment and host trust. Reinstall matching versions if incompatible. Use the manual handoff if discovery fails.
-- **Lost shell** — Set `trial` to the saved trial directory and repeat the TAK_HOME, prefix and TAK_CLI assignments from step 1. Reopen the same project and run `"$TAK_CLI" mission list`. Recover the ID locally. Do not start a duplicate mission.
+- **NOT_APPROVED**. A blank or incorrect answer does not authorize the action. Inspect mission evidence. If you intended to run both checks, enter `check_pair` again and approve each prompt individually.
+- **No interactive approval**. Use a real terminal for confirmation and checks. Run one command at a time. Do not pipe confirmation phrases.
+- **Storage unavailable**. Check Node, private directory ownership, free space and native module support. Avoid synchronized folders and filesystems that forbid executable mappings. Do not delete a failing store.
+- **Check unavailable**. Verify the working directory, test filenames, installed Vitest and scope. Inspect the latest evidence reason. Never replace an automated failure with a human pass.
+- **Stale decision or receipt**. Reopen status and evidence. Review the latest head and rerun affected checks. Never replay an unknown external action.
+- **No session**. Check the plugin, executable path, shared environment and host trust. Reinstall matching versions if incompatible. Use the manual handoff if discovery fails.
+- **Lost shell**. Set `trial` to the saved trial directory and repeat the TAK_HOME, prefix and TAK_CLI assignments from step 1. Reopen the same project and run `"$TAK_CLI" mission list`. Recover the ID locally. Do not start a duplicate mission.
 
 Report reproducible problems to [Tak support](https://github.com/Y4NN777/tak/issues). Include OS, Node, client version, step and sanitized error. Never upload your database, raw prompt, IDs, keys or full terminal log. For this trial, return the short FEEDBACK.md form privately to the person who gave you the kit.

@@ -21,7 +21,7 @@ export class Control {
         case "cancel": m.cancelled = true; break;
         case "assisted": delete m.grant; break;
       }
-      if (m.paused || m.cancelled || m.disabled) {
+      if (m.paused || m.cancelled || m.disabled || action==="assisted") {
         delete m.grant;
         const active = m.attempts?.find(a => a.status === "unknown");
         if (active) active.stopRequested ??= new Date().toISOString();
@@ -83,6 +83,10 @@ export class Control {
     const hostStop = latest?.status === "cancelled" ? "confirmed" :
       latest?.status === "unknown" && latest.stopRequested ?
         (latest.interruptible ? "requested" : "unsupported") : "unverified";
+    const pendingChecks=criteria.flatMap(c=>{
+      const last=view.evidence.find(e=>e.id===c.evidence.at(-1));
+      return last?.reason==="check-started" ? [{criterion:c.id!,receipt:last.id,retryAt:Date.parse(last.recorded)+95_000}] : [];
+    });
     const verified = criteria.filter(c => c.status === "satisfied").length;
     return {
       id, head: m.head, state, enabled: !m.disabled && !m.cancelled, paused: !!m.paused,
@@ -90,7 +94,8 @@ export class Control {
       next: state === "active" ? next : state === "awaiting-confirmation" ? "review-goal" : null,
       reason: state === "blocked" ? "conflicting decisions" : state === "active" ? next ?? "review-goal" : state,
       authorizedBy: m.active?.actor ?? null, hostStop, continuation, repair:repairUsage(m.attempts),
-      automaticDispatch: !!m.grant && m.grant.head === m.head && m.grant.mandate === view.mandate &&
+      pendingChecks,
+      automaticDispatch: !pendingChecks.length && !!m.grant && m.grant.head === m.head && m.grant.mandate === view.mandate &&
         (next === "correct" || next === "collect-evidence") && state === "active" && !continuation.reason,
     };
   }

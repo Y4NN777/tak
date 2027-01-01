@@ -57,6 +57,7 @@ export class CommandError extends Error {
 }
 
 export interface CommandOptions {
+  env?:NodeJS.ProcessEnv;
   input?: string;
   cwd: string;
   timeoutMs: number;
@@ -101,6 +102,7 @@ export const runCommand: CommandRunner = (executable, args, options) => {
 
   if (options.input && Buffer.byteLength(options.input) > 65536) return Promise.reject(Error("INPUT_LIMIT"));
   const child = spawn(executable, args, {
+    env:options.env,
     cwd: options.cwd,
     shell: false,
     stdio: ["pipe", "pipe", "pipe"],

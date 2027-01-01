@@ -58,7 +58,7 @@ it("locks the local draft to reviewed bytes and makes withdrawal terminal",()=>{
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 
-it("refuses a promotion that drops a main-only commit",()=>{
+it("accepts only the exact clean origin/main revision for rehearsal",()=>{
   const dir=mkdtempSync(join(tmpdir(),"promotion "));
   const git=(...args:string[])=>execFileSync("git",args,{cwd:dir,encoding:"utf8"}).trim();
   try {
@@ -68,8 +68,17 @@ it("refuses a promotion that drops a main-only commit",()=>{
     const old=git("rev-parse","HEAD");
     commit();
     git("update-ref","refs/remotes/origin/main","HEAD");
+    const head=git("rev-parse","HEAD");
+    const check=()=>execFileSync("bash",[process.cwd()+"/scripts/rehearse.sh","--check-source"],
+      {cwd:dir,encoding:"utf8",stdio:"pipe"}).trim();
+    expect(check()).toBe(head);
     git("switch","--detach","-q",old);
-    expect(()=>execFileSync("bash",[process.cwd()+"/scripts/rehearse.sh"],{cwd:dir,stdio:"pipe"}))
-      .toThrow(/Reconcile main/);
+    expect(check).toThrow(/origin\/main/);
+    git("switch","--detach","-q",head);
+    commit();
+    expect(check).toThrow(/origin\/main/);
+    git("switch","--detach","-q",head);
+    writeFileSync(join(dir,"untracked"),"pending");
+    expect(check).toThrow(/clean checkout/);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });

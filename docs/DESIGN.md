@@ -1,8 +1,62 @@
-# Tak — System design
+# Tak · System design
 
-Status: Design proposal, revision 4 · Tak
+Target design · Task companion
 
-Tak is an intent-driven control layer for coding agents. This design addresses S1–S9 and I1–I4 in [SPEC.md](SPEC.md), grounded in [PROBLEM.md](PROBLEM.md). The initial deployment uses a local companion with durable state and one reference coding-agent integration. The companion owns intent and continuation decisions; the host owns execution. This is a proposed design, not a report of implemented capabilities. [ETF Design](https://github.com/MF-Open-Space/ETF/blob/main/framework/02-design.md)
+The companion protects attention by keeping requests, decisions and evidence connected. The host owns execution. [PROBLEM.md](PROBLEM.md) explains why, [SPEC.md](SPEC.md) defines acceptance and [TODO.md](../TODO.md) distinguishes delivered behavior from this design.
+
+## Working alongside the engineer
+
+### Availability and control
+
+On demand, the developer starts Tak for selected work and ends it with a visible checkpoint. In permanent mode a local service waits for explicitly connected projects and agents. Both show coverage, retention, pending work and authority before attachment. Neither implies permission to record other sessions. Pausing observation creates a visible gap. Stopping automation fences new sends. Disconnect revokes the binding. In each case show any operation still running in the host and require reconciliation on return.
+
+Behavior is independent of availability. Observer records permitted facts silently. Companion offers a next step or a reminder. Coach adds optional feedback on prompt patterns. Supervised work brings decisions back to the user at agreed boundaries. Autonomous work delegates only within an explicit finite mandate. Assistance and coaching can accompany either execution policy. Observer alone cannot initiate work. Switching to a quieter setting, closing the terminal or leaving the desk never grants more power. A safety stop remains visible even with notifications muted.
+
+### Memory and consent
+
+| Choice | Local history | What the user sees |
+|---|---|---|
+| A · Minimal, default | Explicit mission material and necessary operational receipts. No automatic transcript archive. | Event markers where available, gaps elsewhere. |
+| B · Intelligent, opt in | Authorized submitted prompts, summaries of replies, decisions, links, corrections and progress. | Searchable requests and attributed summaries distinguished from quotes. |
+| C · Full local, opt in | Available authorized prompts, responses, actions and results after filtering. | Source excerpts, redaction and coverage markers. Full never implies access to hidden reasoning. |
+| D · Custom | Select fields, retention, recipients and assistance by profile, project, agent and mission. | Effective policy and reason for each restriction before saving. |
+
+Apply the intersection of restrictions with explicit denies winning. Before mission assignment use only confirmed conversation scope. A later link cannot expand collection retroactively. Draft access needs separate permission even under C. Unsent text stays ephemeral by default and cannot create a commitment or be dispatched. Provide manual entry when the host exposes no draft.
+
+Separate observation, retention, local analysis, transmission and execution. Preview recipients and duration. Filter secrets before writing or indexing. Expiry and deletion remove dependent payloads, summaries, search entries, graph content, suggestions and reusable context. Invalidate evidence that loses its basis. Retain only permitted non-content markers and explain effects on recovery and copies already sent. Never reconstruct deleted text from derived data.
+
+### Requests across turns
+
+A conversation can start without a goal. A turn can carry several requests or none. Link requests to missions independently of host session boundaries. A mission can span agents and sessions. Work in another project requires an explicit scoped handoff to a distinct destination mission. Preview allowed references and leave grants behind.
+
+Record who asked, what was submitted, what the agent offered, what the user accepted and which criterion each result addresses. Preserve edits as superseding versions within retention. An agent offer remains a proposal. Track open, queued, active, interrupted, blocked, claimed, verified, superseded and explicitly cancelled requests. Show why each changed. A superseding correction links to its predecessor. An unanswered question stays visible even outside a mandate. Ambiguous links stay unresolved for review without changing the active goal.
+
+Distinguish a side question from steering the current attempt, queuing later work or replacing the goal. A host interruption suspends confidence in progress. A retry, regeneration or fork creates a distinct attempt or path with its own evidence. Compaction changes available context. Neither a new message nor a host stop proves resumption. Require a correlated observation or explicit confirmation of where work continued. Retain unknowns when the host cannot supply that link.
+
+### Keeping a working context
+
+Compose two layers within the same budget. The mission layer holds current shared constraints, confirmed decisions, relevant dependencies and outstanding obligations. The selected goal adds the expected result, latest correction, current checks, unknown effects and next permitted action. Include other goals only when needed to preserve an obligation or explain a dependency. Preserve mandatory exceptions before shortening optional detail. If the required content cannot fit, withhold automatic guidance and explain the gap.
+
+Keep a separate, bounded working window for each authorized thread. It can outlive a host context reset. Rebuild it from the current mandate, branch, latest steering, open requests, trusted results, unresolved effects and permitted references. The dashboard can aggregate status across windows without combining their model inputs.
+
+When a user steers, preserve the exact instruction where authorized. Determine whether it changes the plan, the mandate or only the conversation. After compaction replace shortcuts that rely on lost context with self-contained guidance. For example, after a license question and a reset, prepare “Resume the prototype. Screen review is still open. Verify the interaction on the current build. The license question was answered.” Never invent that the work resumed.
+
+Use the connected host's intelligence in a separate authorized context where supported. Keep a proposed prompt distinct from the original, its delivery and its observed outcome. Show the difference, why each reference matters and what was omitted. In assisted mode the engineer can edit or reject it. Background delivery requires a valid scoped permission and a supported injection point. Otherwise offer a copyable handoff. No hook implies permission to run a model.
+
+### Worked interruption
+
+1. The developer asks for an interactive prototype and a review of every screen. The agent offers a specification and begins work.
+2. Mid-run the developer asks which license applies. Record the answer on a side thread. Leave both original deliverables open. If the host stops emitting events, show the last observation and unknown execution state.
+3. Another agent reports the presentation and specification complete. Link these artifacts only to their own claims. A screen list cannot demonstrate a working interaction. A passing interaction cannot attest to an unreviewed screen.
+4. On return, show the unanswered obligations, last observed attempt, applicable decisions and missing evidence. Reconcile outstanding effects before offering to resume. Ask for the disputed scope only if a later instruction conflicts. Close each deliverable against its own current evidence or record explicit withdrawal.
+
+### Attention accounting
+
+Lead with decisions that block safe progress, then work handled within authority, then optional information. Group repeated signals by underlying cause. Show consequence, deadline if known, affected work and the smallest decision needed. Preserve each underlying check. Dismissal silences advice without resolving the work.
+
+Before submission, suggest a specific missing constraint using an authorized reference. During work, surface a forgotten request or contradiction. Afterwards, connect repeated corrections to observed outcomes. Show examples, sample size, uncertainty and why a suggestion appeared. Let the user edit, accept, decline or mute it. Acceptance for one turn never installs a rule. Use the existing rule review for wider scope. Temporal proximity alone cannot establish causation.
+
+For each matched cohort divide the union of consented active human intervals per person, summed across people, by completed verified tasks of fixed scope. Include reading, composing, approvals, monitoring, corrections, recovery and time using Tak, including effort on failed or abandoned runs. Exclude idle model time. Count overlaps once and mark ambiguous attribution. Use explicit timing or validated self-report with provenance, never prompt timestamps alone. Missing coverage or zero verified tasks makes the ratio unavailable. Report raw effort, coverage and outcomes alongside it. Apply the comparison safeguards in [the product brief](PROBLEM.md#success-criteria).
 
 ## Architecture
 
@@ -34,7 +88,7 @@ The initial companion is a single logical authority per local profile, with seri
 
 The layer maintains the human-authorized reference for the desired outcome, not the workspace. It observes what the host exposes, prepares instructions and requests actions through authorized interfaces. It cannot assume access to hidden reasoning, complete transcripts, tool interception or restoration of agent internals. Host acceptance of an instruction is not evidence of execution or completion.
 
-The initial reference integration is proposed to be Claude Code, using documented native mechanisms where available; Codex exec is the second adapter for fresh sessions. This selection is a design decision to validate during the first integration task, not a claim that any particular hook can replace prompts or resume turns. A manual instruction exchange remains a supported fallback. An integration must demonstrate automatic continuation through a real supported host operation to satisfy the automatic reference path in S4.2; assisted fallback alone does not satisfy that check.
+Claude Code and Codex expose different operations by version and connection. A manual exchange remains available. Only a demonstrated host operation satisfies automatic continuation under S4.2.
 
 | Capability | When available | When absent |
 |---|---|---|
@@ -52,13 +106,25 @@ The adapter reports capability availability per connection/session, not just per
 
 Three state families are maintained separately. An intent revision is the authorized reference. A context revision records what the layer prepared and, when observable, what it supplied. Execution state records observations of work and external effects; it is not an invented snapshot of the host.
 
-A mission is the durable work boundary, not a second execution engine. An intent expresses the human need; a goal specifies a result within that mission. The mandate is a resolved view of active intent, applicable goals, confirmed decisions, rules, exceptions and criteria. It is not a mutable prompt or a separate source of authority. The initial workflow supports one active goal per mission; the model permits multiple goals and sessions without requiring a scheduler or multi-agent orchestration. The existing per-intent lifecycle below applies to the active goal execution; mission status is derived from its goals. Every continuation identifies its mission, goal and intent revision. An intent version references goal revisions in the same mission; one selected active goal and its controlling intent are bound atomically. Switching the active goal requires an authorized transition and no unresolved dispatch. This initial restriction does not remove the richer domain model.
+### Mission progress
+
+Use the [SPEC vocabulary](SPEC.md#goal). A mission owns shared decisions, obligations and links to one or more goals. Each goal has a stable identity, versioned result, criteria, dependencies and evidence. Requests can concern several goals. A prompt, a session or a host's native goal command never creates or closes a mission implicitly.
+
+- Track several goals at once. Select one execution focus per mission in this workflow. A focus change binds the mission, goal revision and controlling intent atomically after authorization and reconciliation of outstanding dispatches. Never schedule another goal just because it is ready.
+- Scope steering to the mission or named goals. Ask when scope is ambiguous. Reassess only affected criteria and dependents, including completed ones. Reject cycles and cross-mission dependencies. A suspended goal blocks its dependents while independent work retains its state.
+- Derive progress from current evidence. An individually verified goal cannot close pending work. Require all applicable goals and shared obligations to be satisfied, with no unresolved effects, for verified success. A cancellation or an explicitly dropped requirement retains its disposition and never counts as a pass. Distinguish closed with exclusions from fully verified.
+- A native host goal can execute a selected Tak goal under the existing mandate. Its completion signal is an observation. The lifecycle below governs that attempt. A mandate is a resolved view, never an independent authority.
 
 ```mermaid
 erDiagram
     MISSION ||--|{ INTENT : scopes
     MISSION ||--|{ GOAL : contains
-    MISSION ||--o{ SESSION : links
+    CONVERSATION ||--o{ TURN : contains
+    TURN ||--o{ REQUEST : raises
+    REQUEST }o--o{ MISSION : relates
+    SESSION }o--o{ CONVERSATION : carries
+    MISSION ||--o{ ATTACHMENT : authorizes
+    SESSION ||--o{ ATTACHMENT : records
     INTENT ||--|{ INTENT_VERSION : has
     INTENT_VERSION ||--|{ GOAL_REVISION : authorizes
     GOAL ||--|{ GOAL_REVISION : versions
@@ -83,7 +149,7 @@ erDiagram
 
 | Entity | Identity and minimum information | Invariant |
 |---|---|---|
-| Mission | Stable ID, owner/profile, project boundary, goal and session links. | No cross-mission access by similarity; one active goal in initial workflow. |
+| Mission | Stable ID, owner/profile, project boundary, goal and session links. | No cross-mission access by similarity; one execution focus across tracked goals. |
 | Intent | Stable ID, mission, owner, original request reference, active version. | Original request is distinct from interpretations; deletion policy applies. |
 | Intent version | Intent ID, increasing revision, parent, actor, goal revisions, decision references, authority and confirmation. | Only authorized confirmation activates material changes. |
 | Goal | Stable ID, mission, optional parent goal, active revision, execution state. | Goal hierarchy is acyclic; no hidden goal expansion. |
@@ -92,7 +158,7 @@ erDiagram
 | Rule | Decision reference, subject, property, value, conditions, exceptions and exclusive/cumulative semantics. | Candidates have no authority; a preference cannot grant permission; exceptions cannot exceed their confirmed scope. |
 | Criterion revision | Stable criterion ID, revision, condition, applicability, method and required evidence scope. | Weakening a criterion requires authorized intent change. |
 | Source | ID, origin, content reference, access policy, revision and validity. | Imported text is data, not authority. |
-| Session | Mission link, host identity, available session ID, capability snapshot. | Link explicitly; a session is not an intent or a mission. |
+| Session | Host instance, available native ID, capability snapshot and attachment history. | At most one selected mission per channel. Attachment permits scoped context delivery only. History confers no rights. |
 | Context revision | ID, canonical source and mandate revisions, recipient, selected sources, required/excluded items, format and encoder version, target tokenizer/count when measured, prepared payload reference, coverage and fidelity result. | Canonical data, prepared representation and delivered context remain distinguishable; mandatory content is never silently dropped. |
 | Context item | Revision reference, source or decision reference, role, inclusion reason, validity. | A paraphrase cannot replace canonical authority. |
 | Attempt | ID, goal, host/session/turn IDs when available, intent/context references, input fingerprint, status. | Host terminal status does not imply goal completion. |
@@ -150,7 +216,7 @@ Lifecycle and host operation state are separate. A pause disables dispatch immed
 
 ## Communication and persistence
 
-Use a local single-writer store, proposed SQLite on local disk, with atomic updates of intent heads, continuation reservations, observation references and derived status. Large or sensitive payloads may live separately behind access-controlled references. A local control channel exposes snapshots and commands; its transport and concrete schemas belong to ARCHITECTURE.md. Host adapters use documented interfaces rather than patching private state files. No remote synchronization is required initially.
+Use a local single-writer SQLite store, with atomic updates of intent heads, continuation reservations, observation references and derived status. Large or sensitive payloads may live separately behind access-controlled references. A local control channel exposes snapshots and commands; its transport and concrete schemas belong to ARCHITECTURE.md. Host adapters use documented interfaces rather than patching private state files. No remote synchronization is required initially.
 
 Commands include capture, confirm, revise, inspect, enable/disable, approve continuation, pause, cancel, resume and recover. Each mutation carries actor, request ID, expected intent version and relevant operation identity. Repeating an identical request returns its recorded outcome; reusing an ID with different content is a conflict. A stale mutation must reload and be reauthorized if material. Reads never execute recorded actions.
 
@@ -186,7 +252,7 @@ Persist a reservation before sending. Serialize reservation and send initiation 
 
 ## Intent and context intelligence
 
-Capture stores the user's original wording, then proposes a structured mandate using available authorized project/session sources. Separate explicit requirements, sourced decisions, assumptions and open questions. Resolve conflicts by authority, applicability and confirmed supersession, not simply by recency. A material ambiguity blocks only the action that depends on it; ask once with the relevant sources. Confirmation activates the mandate; inference suggestions alone do not.
+Explicit mission capture stores the supplied wording under its retention policy, then proposes a structured mandate using available authorized project/session sources. Separate explicit requirements, sourced decisions, assumptions and open questions. Resolve conflicts by authority, applicability and confirmed supersession, not simply by recency. A material ambiguity blocks only the action that depends on it; ask once with the relevant sources. Confirmation activates the mandate; inference suggestions alone do not.
 
 ### Continuous rule discovery
 
@@ -207,7 +273,7 @@ Context composition follows this sequence:
 
 Use typed canonical records internally and JSON for machine contracts. JSON, Markdown, TOON and documented recipient-native formats are agent-facing representations, not alternate sources of truth. Select a representation deterministically; use TOON only when the recipient profile permits it, the data shape is suitable and measured target-tokenizer results justify it. Otherwise retain the established supported representation. Validate TOON round trips against the canonical JSON data model and verify mandatory obligations, exceptions and provenance in every rendering. Never replace protocol JSON, omit mandatory content or assume fewer tokens means better comprehension or execution. Keep Tak's inference tokens and latency in workflow efficiency measures.
 
-The maintained `@toon-format/toon` TypeScript package at v4.4.0 is the evaluated implementation candidate for IL-04, not an accepted dependency yet. Its public API provides `encode`/`decode` and streaming functions, and the tagged package is MIT-licensed. Upstream describes uniform records as its strongest case, notes that deeply nested or non-uniform data may favor JSON, and cautions that some local or quantized models may process compact JSON faster. These are upstream claims, not Tak measurements. See the [tagged package source](https://github.com/toon-format/toon/tree/v4.4.0/packages/toon), [license](https://github.com/toon-format/toon/blob/v4.4.0/LICENSE), and [TOON 4.4 specification](https://github.com/toon-format/spec/tree/v4.4.0). The dependency should be pinned only after the acceptance checks establish conformance, fidelity and measured value for Tak's recipient/task.
+Tak pins `@toon-format/toon` 4.4.0 in [package.json](../package.json). Apply IL-04 fidelity and measurement rules to each recipient and task before selecting this representation.
 
 The instruction is a temporary projection of the resolved mandate, context revision, current progress and pending criteria; it does not become canonical intent. Inference is optional for deterministic retrieval, policy and evidence checks. A template fallback can present confirmed intent and remaining criteria when inference is unavailable; if the task requires unavailable interpretation, request human judgment. Providers receive only authorized minimized context, never credentials in the prompt. (S1–S3, S6, I4)
 
@@ -311,7 +377,7 @@ Use OS account protection and a local authenticated control boundary. Secrets be
 
 ## Technology and repository decisions
 
-The following are proposed system-level choices, to be carried into ARCHITECTURE.md unless concrete implementation evidence requires revision. They are Tak design proposals, not inherited mandates from the former prompt product.
+These choices describe the target. See [software boundaries](ARCHITECTURE.md) for the transition from the CLI.
 
 | Decision | Choice and rationale |
 |---|---|
@@ -319,7 +385,7 @@ The following are proposed system-level choices, to be carried into ARCHITECTURE
 | Storage | SQLite with transactional state and typed lineage links; straightforward local recovery. |
 | Intelligence | Provider boundary for configured inference or native host capability where available; deterministic policy and evidence evaluation. No compulsory model or vendor. Native host inference, BYOK, custom endpoint and optional managed inference are candidate modes; deterministic fallback remains supported. |
 | Integration | Native host mechanisms first; explicit command fallback. MCP can expose operations if supported but does not itself imply lifecycle interception or native inference. |
-| Interface | Local command/control interface first; dashboard not required for acceptance. |
+| Interface | CLI first. The terminal workspace shares the same control interface. |
 | Language and packages | Choose in ARCHITECTURE.md after defining adapter/process boundaries. No new research campaign required. |
 
 ### Inference boundaries
@@ -332,7 +398,7 @@ The following are proposed system-level choices, to be carried into ARCHITECTURE
 | Custom endpoint | User-authorized local or remote endpoint. | Explicit error or authorized deterministic fallback. |
 | Managed | Optional managed inference service receiving only minimized authorized context. | No automatic external transfer or provider switch. |
 
-LFM2.5 and llama.cpp are prior candidates, not a new mandatory deployment. DSPy/GEPA and related optimization techniques remain possible improvements, not dependencies or acceptance gates. A local dashboard may expose the same authorized inspection and control operations as the CLI; it does not own a second copy of the mandate. The initial SPEC does not require managed inference, a dashboard, Chrome, distributed synchronization or cross-mission learning.
+A host connection, read permission, an isolated inference operation and permission to deliver are four independent capabilities. The terminal dashboard shares CLI authority and follows the same retention limits.
 
 ## Verification
 
@@ -353,4 +419,4 @@ The following design mapping covers all 46 acceptance IDs in SPEC.md. These are 
 
 Use the SPEC reference fixture with the authentication defect and preserved public API. First verify deterministic domain and policy behavior with controlled host observations, then demonstrate the actual reference integration and check collection. Test interruption between reservation and receipt, duplicate and late events, stale approval, denied access, invalidated assumptions and evidence after artifact changes. Record actual commands and outputs during Build; no acceptance check has been executed in this design phase.
 
-ARCHITECTURE.md defines the runtime, module ownership, logical contracts and packaging baseline. Concrete schema migrations, exact versions, adapter operations and rendered diagram validation remain Build tasks. Reference-host capability verification belongs to the integration implementation; unsupported operations must be reported and cannot be counted as passed. The proposed repetition default and local deployment remain reviewable design decisions.
+Report unsupported host operations explicitly. [PROGRESS.md](../PROGRESS.md) records what was exercised and under which conditions.

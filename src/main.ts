@@ -6,20 +6,41 @@ import { inspectClaudeCode, runClaudeLiveProbe } from "./hosts/claude-code.js";
 import { listHostReports } from "./hosts/index.js";
 import { closeIpcServer, startIpcServer, type IpcServerOptions } from "./ipc/server.js";
 
-const help = `Tak — Your intent. Unbroken.
+const help = `Tak · Your intent. Unbroken.
 
 Usage:
   tk init [manual|claude|codex] [--apply]
   tk doctor
   tk hosts
   tk hooks claude|codex
+  tk prompt history <generation>
+  tk prompt draft <mission> [accept|decline|edit|mute]
+  tk prompt prepare|edit|infer|queue|withdraw|status <request>
+  tk attention [observer|companion|coach|supervised]
+  tk attention dismiss <advice-id>
+  tk attention record <mission> native|tak|demo <start-ms> <end-ms> complete|partial
+  tk attention timing native|tak|demo <mission> [more...]
+  tk attention erase native|tak|demo
+  tk request list|incoming
+  tk request mark <request> <current-path> <action> [reference]
+  tk request track <prompt-entry> [--split]
+  tk request show|unlink|unoffer|withdraw <request>
+  tk request link <request> <mission>
+  tk request offer <request> <reply-entry>
+  tk request handoff <request> <project-path> <destination-mission>
+  tk memory list
+  tk memory start <generation|manual> B|C|D <minutes> [fields...]
+  tk memory show|search|revoke <generation>
+  tk memory add <generation> prompt|reply|action|result
+  tk memory forget <generation> <entry>
+  tk memory restrict [denied fields...]
   tk mission sessions
   tk mission attach|detach <id> claude|codex <session>
   tk mission observe <id> < event.json
   tk mission observations <id>
   tk mission align <id> <observation-id>
   tk mission next|continue <id> <stop-observation-id> [brief|steps]
-  tk mission automatic <id> <stop-observation-id> <additional-turns> <repeat-limit>
+  tk mission automatic <id> <stop-observation-id> <additional-turns> <repeat-limit> [seconds]
   tk mission assisted <id> <head>
   tk mission native <id> claude|codex [review]
   tk mission work <id> claude|codex <file.ts> [more.ts ...]
@@ -142,6 +163,38 @@ export async function runCli(args: string[]): Promise<number> {
         const { hook } = await import("./cli/hook.js");
         printJson(await hook(agent,process.stdin));
       }
+      return 0;
+    }
+    case "prompt": {
+      const {openLocal}=await import("./cli/local.js");
+      const {promptCommand}=await import("./cli/prompt.js");
+      const {approve}=await import("./cli/mission.js");
+      const local=openLocal();
+      try{printJson(await promptCommand(local,args.slice(1),approve));}
+      finally{local.close();}
+      return 0;
+    }
+    case "attention": {
+      const {openLocal}=await import("./cli/local.js");
+      const {attentionCommand}=await import("./cli/attention.js");
+      const {approve}=await import("./cli/mission.js");
+      const local=openLocal();
+      try{printJson(await attentionCommand(local,args.slice(1),approve));}
+      finally{local.close();}
+      return 0;
+    }
+    case "request": {
+      const {openLocal}=await import("./cli/local.js");
+      const {requestCommand}=await import("./cli/request.js");
+      const {approve}=await import("./cli/mission.js");
+      const local=openLocal();
+      try{printJson(await requestCommand(local.requests,args.slice(1),approve));}
+      finally{local.close();}
+      return 0;
+    }
+    case "memory": {
+      const {memoryCommand}=await import("./cli/memory.js");
+      printJson(await memoryCommand(args.slice(1)));
       return 0;
     }
     case "mission": {

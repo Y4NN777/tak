@@ -1,3 +1,11 @@
+import {AlignmentWindow} from "../application/window.js";
+import {Drafts} from "../application/drafts.js";
+import {Prompts} from "../application/prompts.js";
+import {LocalAttention} from "../adapters/storage/attention.js";
+import {Attention} from "../application/attention.js";
+import { RequestEvents } from "../adapters/storage/request-events.js";
+import { SqliteRequests } from "../adapters/storage/requests.js";
+import { SqliteMemory } from "../adapters/storage/memory.js";
 import { Interactive } from "../application/interactive.js";
 import { SqliteSessions } from "../adapters/storage/interactive.js";
 import { identity } from "../adapters/identity.js";
@@ -40,14 +48,25 @@ export function openLocal(
     const control = new Control(knowledge);
     const contexts = new Contexts(knowledge, new SqliteJournal(db));
     const observations = new Observations(knowledge, contexts, new SqliteObservations(db));
+    const sessions=new SqliteSessions(db,missions.scope);
+    const events=new RequestEvents(db);
+    const interactive=new Interactive(knowledge,sessions,new SqliteObservations(db),events.gap.bind(events));
+    const list=() => db.prepare("SELECT id FROM missions WHERE owner=? AND project=? ORDER BY rowid")
+        .pluck().all(owner, project) as string[];
+    const requests=new SqliteRequests(db,knowledge,events,interactive);
+    const alignmentWindow=new AlignmentWindow(control,requests,sessions,interactive);
+    interactive.window=alignmentWindow;
+    const timing=new LocalAttention(db,control,list);
+    const memory=new SqliteMemory(db,missions.scope,sessions);
     return {
       missions, knowledge, control,
-      interactive: new Interactive(knowledge,new SqliteSessions(db,missions.scope),new SqliteObservations(db)),
+      requests,timing,attention:new Attention(control,requests,list,timing),
+      drafts:new Drafts(control,timing),memory,prompts:new Prompts(memory,requests,control),
+      interactive,alignmentWindow,
       verification: new Verification(knowledge, runVitest),
       contexts, observations,
       alignment: (mission: string, id: string) => alignment(knowledge, observations, mission, id),
-      list: () => db.prepare("SELECT id FROM missions WHERE owner=? AND project=? ORDER BY rowid")
-        .pluck().all(owner, project) as string[],
+      list,
       close: () => db.close(),
     };
   } catch (error) {
