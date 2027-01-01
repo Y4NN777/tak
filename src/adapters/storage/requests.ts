@@ -2,6 +2,9 @@ import {randomUUID} from "node:crypto";
 import type Database from "better-sqlite3";
 import type {Knowledge} from "../../application/knowledge.js";
 import {assess} from "../../application/verification.js";
+import {advance,changeKind} from "../../domain/request-path.js";
+import {RequestEvents} from "./request-events.js";
+import {SqliteSessions} from "./interactive.js";
 import {digest} from "../../application/missions.js";
 
 export type Review=(action:string,details:unknown)=>Promise<void>;
@@ -30,6 +33,7 @@ function split(text:string,parts:string[]){
 
 export class SqliteRequests {
   constructor(private db:Database.Database,private k:Knowledge){}
+  private get paths(){return new RequestEvents(this.db);}
   private get scope(){return this.k.missions.scope;}
 
   private async reviewed<T,R>(action:string,preview:()=>T,save:(item:T)=>R,approve:Review){
@@ -85,9 +89,57 @@ export class SqliteRequests {
     return {id,head,intent:active.revision,goal:active.goal};
   }
 
+  private editable(id:string,mission?:string|null){
+    const {current,head,events}=this.paths.read(id);
+    if(current.terminal) throw Error("REQUEST_CLOSED");
+    const links=this.history(id);
+    const linked=links.at(-1)?.mission;
+    if(linked && this.k.missions.read(linked).attempts?.some(a=>a.status==="unknown"))
+      throw Error("UNRESOLVED_TURN");
+    const fork=events.reverse().find(e=>e.kind==="fork");
+    if(mission && fork && links.some(l=>l.revision<=fork.link_revision && l.mission===mission))
+      throw Error("DISTINCT_BRANCH_MISSION_REQUIRED");
+    return head;
+  }
+
+  mark(id:string,path:string,action:string,ref:string|null,approve:Review){
+    const kind=changeKind.parse(action);
+    const change={id:randomUUID(),kind,path,ref};
+    return this.reviewed(kind,()=>{
+      const request=this.source(id);
+      const {current,head}=this.paths.read(id);
+      const next=advance(current,change);
+      const link=this.history(id).at(-1);
+      const mission=link?.mission?this.k.missions.inspect(link.mission):null;
+      if(mission && kind==="answer") throw Error("MISSION_EVIDENCE_REQUIRED");
+      if(mission?.attempts?.some(a=>a.status==="unknown") && !["interrupt","compact","side"].includes(kind))
+        throw Error("UNRESOLVED_TURN");
+      if(mission?.grant && (next.terminal || kind==="queue" || kind==="fork" || kind==="interrupt"))
+        throw Error("PAUSE_AUTOMATION_FIRST");
+      let related=null;
+      if(ref && ["side","replace","steer"].includes(kind)){
+        related=this.source(ref);
+        if(ref===id || (kind==="replace" && this.paths.read(ref).current.terminal)) throw Error("INVALID_REFERENCE");
+      }
+      let agent=null;
+      if(kind==="resume"){
+        if(mission && (!this.k.view(mission.id).instruction || mission.active?.revision!==link?.intent))
+          throw Error("REVIEW_LINK");
+        if(ref!=="manual"){
+          const session=new SqliteSessions(this.db,this.scope).list().find(s=>s.generation===ref);
+          if(!session?.binding || !mission || session.binding.mission!==mission.id ||
+            session.binding.revision!==link?.intent) throw Error("SESSION_UNAVAILABLE");
+          agent=session.agent;
+        }
+      }
+      return {request,change,head,next,related,link:link??null,missionHead:mission?.head??null,
+        handoff:this.outgoing(id),agent,scope:"Request history only. No mission changes, delivery or host commands."};
+    },({link})=>this.paths.append(id,change,link?.revision??0,"operator"),approve);
+  }
+
   link(id:string,mission:string|null,approve:Review){
     return this.reviewed("link",()=>({
-      project:this.scope.project,request:this.source(id),prior:this.history(id).at(-1)??null,
+      project:this.scope.project,request:this.source(id),prior:this.history(id).at(-1)??null,pathHead:this.editable(id,mission),
       target:mission?this.target(mission):null,withdraws:this.outgoing(id),
     }),({prior,target})=>{
       const revision=(prior?.revision??0)+1;
@@ -117,7 +169,7 @@ export class SqliteRequests {
           AND n.field='prompt' AND n.rowid>p.rowid AND n.rowid<r.rowid))`)
         .get(request.entry,entry):null;
       if(entry && !reply) throw Error("REPLY_UNAVAILABLE");
-      return {request,prior:this.proposal(id),reply};
+      return {request,prior:this.proposal(id),reply,pathHead:this.editable(id)};
     },()=>{
       this.db.prepare("DELETE FROM request_offers WHERE request=?").run(id);
       if(entry) this.db.prepare("INSERT INTO request_offers VALUES(?,?)").run(id,entry);
@@ -125,7 +177,7 @@ export class SqliteRequests {
     },approve);
   }
 
-  private project(request:ReturnType<SqliteRequests['source']>,cache=new Map<string,ReturnType<typeof assess>>()){
+  private missionView(request:ReturnType<SqliteRequests['source']>,cache=new Map<string,ReturnType<typeof assess>>()){
     const {id}=request;
     const history=this.history(id);
     const link=history.at(-1);
@@ -140,6 +192,19 @@ export class SqliteRequests {
     return {...base,commitment:state.active.goal,open:!view.completion,
       status:view.completion?"verified":view.enabled?"active":"blocked",next:view.next,
       remaining:view.criteria.filter(c=>c.status!=="satisfied"),completion:view.completion?.id??null};
+  }
+
+  private project(request:ReturnType<SqliteRequests['source']>,cache=new Map<string,ReturnType<typeof assess>>()){
+    const view=this.missionView(request,cache);
+    const {current,events}=this.paths.read(request.id);
+    const result={...view,events,path:current.path};
+    const mission=view.history.at(-1)?.mission;
+    if(mission && this.k.missions.read(mission).attempts?.some(a=>a.status==="unknown"))
+      return {...result,status:"uncertain",open:true,next:"reconcile"};
+    if(current.terminal) return {...result,status:current.phase,open:false,next:null};
+    if(current.phase!=="working") return {...result,status:current.phase,open:true,
+      next:view.status==="review-link"?"review":"confirm-resumption"};
+    return result;
   }
 
   show(id:string){return this.k.missions.store.snapshot(()=>this.project(this.source(id)));}
@@ -168,7 +233,7 @@ export class SqliteRequests {
         AND NOT EXISTS(SELECT 1 FROM json_each(p.denied) WHERE value='prompt')`)
         .get(this.scope.owner,project,mission) as {revision:number|null;policy:string|null}|undefined;
       if(!target?.revision) throw Error("HANDOFF_UNAVAILABLE");
-      return {from:this.scope.project,id,link,submitted:request.submitted,expires:request.expires,
+      return {from:this.scope.project,id,link,pathHead:this.editable(id),submitted:request.submitted,expires:request.expires,
         project,mission,revision:target.revision,policy:target.policy,prior:this.outgoing(id),
         access:"One local read-only reference. Replaces the prior handoff. No grants or delivery."};
     },({revision,policy})=>{
