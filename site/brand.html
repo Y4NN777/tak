@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tak · Brand kit</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f7f5eb">
+<style>
+*{box-sizing:border-box}
+body{font:18px/1.45 Arial,Helvetica,sans-serif;background:#f7f5eb;color:#201e26;width:min(91%,1150px);margin:auto}
+header,footer,.caption{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header,footer{padding:30px 0}a{color:inherit;text-underline-offset:4px;font-size:15px;font-weight:bold}a:hover{color:#551ff3}
+img{display:block;max-width:100%}h1,h2,p{margin:0}
+h1{font-size:clamp(60px,8vw,110px);letter-spacing:-.08em;line-height:.94;margin:60px 0 24px}
+h1 span{color:#551ff3}p{max-width:58ch}h2{font-size:clamp(34px,4vw,56px);letter-spacing:-.06em;margin:76px 0 16px;line-height:1}
+.logos,.palette,.extras{display:grid;gap:26px;grid-template-columns:1fr 1fr;margin:32px 0}
+figure{margin:0}.box{display:grid;place-items:center;aspect-ratio:2/1;border-radius:15px;background:#fffef7}
+.box img{width:56%}.dark{background:#201e26}.tint{background:#e8e3ff}.box .mark{width:24%}
+.caption{margin:13px 0 8px;font-size:16px}small,code{font:bold 13px 'Courier New',monospace}
+.palette{grid-template-columns:repeat(4,1fr);gap:14px}
+.palette div{display:flex;flex-direction:column;justify-content:space-between;padding:22px;border-radius:12px;min-height:150px;font-weight:bold}
+.extras img{border-radius:14px;width:100%}.extras{grid-template-columns:1.905fr 1fr}
+@media(max-width:670px){body{font-size:17px}.logos,.extras{grid-template-columns:1fr}.palette{grid-template-columns:1fr 1fr}.palette div{min-height:123px;padding:16px}.caption{font-size:14px}h1{margin-top:30px}}
+</style></head>
+<body>
+<header><a href="./index.html"><img width="105" src="assets/logo.svg" alt="Tak home"></a><a href="./index.html">Back to the demo ↗</a></header>
+<main>
+<h1>One line.<br><span>Three stops.</span></h1>
+<p>The Tak mark follows a request through a correction to a checked result. The violet line bends as the work changes. The orange dot marks the moment you step in.</p>
+<section><h2>Logo files</h2>
+<p>Use the full logo when space allows. Keep one station’s width clear on every side. Use the mark alone for small spaces.</p>
+<div class="logos">
+<figure><div class="box"><img src="assets/logo.svg" alt="Tak primary logo"></div><figcaption class="caption">Primary <a download href="assets/logo.svg">Download SVG ↓</a></figcaption></figure>
+<figure><div class="box dark"><img src="assets/logo-dark.svg" alt="Tak reversed logo"></div><figcaption class="caption">Dark surfaces <a download href="assets/logo-dark.svg">Download SVG ↓</a></figcaption></figure>
+<figure><div class="box tint"><img class="mark" src="assets/mark.svg" alt="Tak route symbol"></div><figcaption class="caption">Mark <a download href="assets/mark.svg">Download SVG ↓</a></figcaption></figure>
+<figure><div class="box"><img src="assets/mono.svg" alt="Single ink Tak logo"></div><figcaption class="caption">One color <a download href="assets/mono.svg">Download SVG ↓</a></figcaption></figure>
+</div></section>
+<section><h2>Color &amp; type</h2>
+<p>Set headings in bold Helvetica or Arial. Use regular weight for explanations and Courier New for commands. Reserve orange for a detour or an intervention.</p>
+<div class="palette">
+<div style="background:#551ff3;color:white">Route<code>#551FF3</code></div>
+<div style="background:#ff692e">Detour<code>#FF692E</code></div>
+<div style="background:#201e26;color:white">Ink<code>#201E26</code></div>
+<div style="box-shadow:inset 0 0 0 1px #201e2644">Paper<code>#F7F5EB</code></div>
+</div></section>
+<section><h2>Ready to share</h2>
+<div class="extras">
+<figure><img src="assets/share.png" alt="Many turns. One mission."><figcaption class="caption">Social card · 1200 × 630 <a download href="assets/share.png">PNG ↓</a></figcaption></figure>
+<figure><img src="assets/avatar.png" alt="Tak avatar"><figcaption class="caption">Avatar · 512 × 512 <a download href="assets/avatar.png">PNG ↓</a></figcaption></figure>
+</div></section>
+</main><footer><a download href="assets/favicon.svg">Favicon · SVG ↓</a><a download href="assets/apple-touch-icon.png">Touch icon · PNG ↓</a><a href="https://github.com/Y4NN777/tak">GitHub ↗</a></footer>
+</body></html>

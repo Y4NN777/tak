@@ -1,122 +1,244 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Follow a coding mission across Claude Code and Codex. See how Tak keeps decisions in view and checks the evidence after a handoff.">
-<title>Tak · Your intent. Unbroken.</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tak · Many turns. One mission.</title>
+<meta name="description" content="Keep your goal, corrections and checks together across Claude Code and Codex. Try an interactive mission with Tak, an open-source task companion for Linux.">
+<meta name="theme-color" content="#f7f5eb">
+<link rel="canonical" href="https://y4nn777.github.io/tak/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:title" content="Tak · Many turns. One mission.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://y4nn777.github.io/tak/">
+<meta property="og:description" content="Follow the request from the first prompt to the last passing check.">
+<meta property="og:image" content="https://y4nn777.github.io/tak/assets/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tak. Many turns. One mission. A violet route connects two sessions across an orange detour.">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}
-:root{--ink:#162545;--blue:#254eed;--paper:#f9f9f1;--mint:#bcf4ac;--orange:#ff9266}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
-a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:.22em}
-button{font:inherit;cursor:pointer;color:inherit}
-:focus-visible{outline:3px dashed #cd4920;outline-offset:4px}
-.wrap{width:min(1240px,90%);margin:auto}
-header,nav,.actions,footer,.legend,.next,.steps{display:flex;align-items:center}
-header,footer,.legend,.steps{justify-content:space-between}
-header{height:88px;border-bottom:1px solid #bcc3c9}
-.brand{font-size:36px;font-weight:900;letter-spacing:-2px;display:flex;align-items:center;gap:10px}
-nav{gap:36px;font-size:15px;font-weight:bold}
-main{display:grid;grid-template-columns:.94fr 1.06fr;align-items:center;gap:5%;padding:clamp(56px,6vw,104px) 0}
-.meta,.legend,.steps,code,footer{font:600 12px/1.5 'Courier New',monospace;letter-spacing:1px;text-transform:uppercase}
-.meta{display:flex;align-items:center;gap:10px;color:var(--blue)}
-.meta:before{content:"";display:block;background:var(--blue);height:10px;width:10px;border-radius:50%}
-h1,h2,p{margin:0}
-h1{font-size:clamp(54px,7vw,99px);line-height:.95;letter-spacing:-.078em;margin:26px 0 28px}
-h1 span{color:var(--blue)}
-p{font-size:clamp(17px,1.55vw,21px);line-height:1.5;letter-spacing:-.023em;max-width:485px}
-.actions{gap:24px;margin:32px 0 18px;font-weight:bold}
-.cta,.next{background:var(--blue);color:white;border-radius:50px;padding:17px 23px;display:inline-flex;align-items:center;gap:21px}
-.cta:hover,.next:hover{background:#122dba;text-decoration:none}
-small{color:#505c70;line-height:1.5;display:block}
-figure{margin:0;background:#eff3ff;border:2px solid var(--ink);border-radius:22px;overflow:hidden;box-shadow:5px 6px var(--ink)}
-.legend{padding:15px 24px;background:#dce5ff;border-bottom:1.5px solid var(--ink)}
-.legend b{display:flex;gap:5px}
-.legend i{width:14px;height:14px;background:var(--blue);border-radius:100%;display:block}
-.legend i:nth-child(2){background:var(--orange)}.legend i:nth-child(3){background:#32a77b}
-.map{position:relative;aspect-ratio:560/282;background-image:radial-gradient(#bfcbe1 .85px,transparent 1px);background-size:15px 15px}
-.map svg{width:100%;height:100%;display:block}
-.station{position:absolute;transform:translate(-50%,-50%);background:white;border:3px solid var(--ink);border-radius:50%;width:8.2%;aspect-ratio:1;padding:0;font-size:clamp(14px,1.55vw,21px);font-weight:bold;display:grid;place-items:center}
-.station:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid transparent}
-.station[aria-pressed=true],.station:hover{background:var(--ink);color:white}
-.station[aria-pressed=true]:after{border-color:var(--ink)}
-.station span{position:absolute;top:calc(100% + 14px);white-space:nowrap;font-size:clamp(12px,1.15vw,16px);letter-spacing:-.035em;color:var(--ink)}
-.station:nth-of-type(-n+3) span{top:auto;bottom:calc(100% + 14px)}
-figcaption{border-top:2px solid var(--ink);background:var(--mint);padding:24px;transition:background .25s}
-h2{font-size:clamp(24px,2.2vw,32px);letter-spacing:-.045em}
-figcaption p{font-size:17px;min-height:5em;margin:10px 0 16px}
-.steps{border-top:1px dashed var(--ink);padding-top:15px}
-.next{border:none;background:var(--ink);font:600 15px Arial;letter-spacing:0;padding:12px 18px}
-footer{border-top:1px solid #bcc3c9;gap:18px;flex-wrap:wrap;padding:24px 0;color:#485470}
-@media(max-width:940px){main{grid-template-columns:1fr;gap:42px;padding:46px 0}.wrap{width:min(615px,90%)}h1{font-size:min(14vw,92px)}.station span{font-size:clamp(12px,2.7vw,16px)}.station{font-size:clamp(14px,3vw,21px)}nav{gap:18px}p{max-width:100%}header{height:72px}}
-@media(max-width:480px){nav{font-size:14px}.actions{gap:17px;font-size:14px}.cta{padding:15px 18px;gap:10px}.legend,figcaption{padding:15px}.station{border-width:2px}.station:after{inset:-7px}.station span{top:calc(100% + 9px)}.station:nth-of-type(-n+3) span{bottom:calc(100% + 9px)}figcaption p{font-size:16px;min-height:6em}.legend,footer,.meta{font-size:11px}.steps{letter-spacing:.5px}}
-@media(prefers-reduced-motion:reduce){figcaption{transition:none}}
-</style>
-</head>
-<body id="top">
-<div class="wrap">
-<header>
-<a class="brand" href="#top" aria-label="Tak home"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M5 6H31M18 6V30" stroke="#254eed" stroke-width="7"/><g fill="#254eed"><circle cx="5" cy="6" r="5"/><circle cx="31" cy="6" r="5"/><circle cx="18" cy="30" r="5"/></g></svg>tak.</a>
-<nav><a href="https://github.com/Y4NN777/tak/blob/develop/README.md">Docs</a><a href="https://github.com/Y4NN777/tak">GitHub ↗</a></nav>
-</header>
-<main>
-<section>
-<div class="meta">Open source &nbsp;/&nbsp; Pre-release</div>
-<h1>Your intent.<br><span>Unbroken.</span></h1>
-<p>Tell your coding agent the goal once. Tak keeps your decisions and next steps in view as you move between Claude Code and Codex. When an agent says it’s done, Tak checks the evidence.</p>
-<div class="actions"><a class="cta" href="https://github.com/Y4NN777/tak/blob/develop/README.md#linux-installation-and-diagnostics">Get started <span>↗</span></a><a href="https://github.com/Y4NN777/tak/blob/develop/README.md#repeat-the-local-expiry-exercise">Run the example ↗</a></div>
-<small>Linux · Node.js 22.20+ · npm<br>Automation depends on host support and your approval.</small>
-</section>
-<figure aria-label="Interactive example of a mission handoff">
-<div class="legend">Example mission / Token expiry <b aria-hidden="true"><i></i><i></i><i></i></b></div>
-<div class="map" role="group" aria-label="Choose a step">
-<svg viewBox="0 0 560 282" aria-hidden="true">
-<g fill="none" stroke-width="14">
-<path stroke="#254eed" d="M80 88H460"/>
-<path stroke="#ff9266" stroke-dasharray="11 8" d="M460 88a53 53 0 0 1 0 106H280"/>
-<path stroke="#238972" d="M280 194H80"/>
-</g>
-<path d="m172 82 6 6-6 6m182-12 6 6-6 6m-178 94-6 6 6 6" stroke="white" stroke-width="3" fill="none"/>
-<circle cx="460" cy="194" r="13" fill="#ff9266" stroke="#162545" stroke-width="2"/><path d="M456 188v12m8-12v12" stroke="#162545" stroke-width="4"/>
-</svg>
-<button class="station" style="left:14.286%;top:31.206%" aria-pressed="true">1<span>Goal</span></button>
-<button class="station" style="left:50%;top:31.206%" aria-pressed="false">2<span>Claude Code</span></button>
-<button class="station" style="left:82.143%;top:31.206%" aria-pressed="false">3<span>Pause</span></button>
-<button class="station" style="left:50%;top:68.794%" aria-pressed="false">4<span>Codex</span></button>
-<button class="station" style="left:14.286%;top:68.794%" aria-pressed="false">5<span>Verify</span></button>
-</div>
-<figcaption>
-<div aria-live="polite" aria-atomic="true"><h2>“Fix expiry. Keep the API.”</h2>
-<p>You confirm the goal and two checks. A token must stop working the instant it expires, and the public API must stay the same.</p></div>
-<div class="steps"><span id="count">Step 01 / 05</span><button class="next">Next step →</button></div>
-<noscript>Follow the example in the linked guide or enable JavaScript to step through it here.</noscript>
-</figcaption>
-</figure>
-</main>
-<footer><span>Tak &nbsp; / &nbsp; By Y4NN777</span><a href="https://github.com/Y4NN777/tak/blob/develop/LICENSE">Apache-2.0 ↗</a><a href="https://github.com/Y4NN777/tak/issues">Report an issue ↗</a></footer>
-</div>
-<script>
-const data=[
-[document.querySelector("h2").textContent,document.querySelector("figcaption p").textContent,"#bcf4ac"],
-["One check passes. One fails.","Claude Code suggests a fix. You approve the tests. The API still works, but a token is accepted at the exact moment it expires.","#ffe3a0"],
-["The session ends mid-fix.","You pause the mission. Tak keeps the confirmed API constraint and the test results in local storage. The failed check stays open.","#ffc5a8"],
-["Pick up with Codex.","You resume in the same project and share the reviewed handoff. Codex suggests a stricter comparison. You apply it without changing the API.","#d2cbff"],
-["Check the new code.","You approve both tests again. They pass on the revised code. Tak checks that the evidence is current before recording completion.","#bcf4ac"]
-];
-const stations=[...document.querySelectorAll(".station")],next=document.querySelector(".next");
-let current=0;
-function show(i){
-current=i;
-stations.forEach((button,j)=>button.setAttribute("aria-pressed",String(i===j)));
-document.querySelector("h2").textContent=data[i][0];
-document.querySelector("figcaption p").textContent=data[i][1];
-document.querySelector("figcaption").style.background=data[i][2];
-document.querySelector("#count").textContent="Step 0"+(i+1)+" / 05";
-next.textContent=i===4?"Start over ↻":"Next step →";
+:root{--paper:#f7f5eb;--ink:#201e26;--grape:#551ff3;--orange:#ff692e;--line:#cbc9c0;--green:#007b63}
+body{margin:0 auto;width:min(91%,1250px);background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+button,a,input,textarea{font:inherit;color:inherit}a{text-decoration:none}button{cursor:pointer;background:none;border:0}button:focus-visible,a:focus-visible{outline:3px solid #258eed;outline-offset:4px}
+header,nav,.brand,.bar,.actions,.row,footer,.ticket,.route,.key,.keys{display:flex;align-items:center}
+header,footer,.bar,.row{justify-content:space-between}
+header{height:94px}
+.brand{gap:10px;font-size:36px;font-weight:900;letter-spacing:-2px}
+nav{font-size:15px;gap:30px;font-weight:bold}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+nav a:last-child{padding:10px 16px;border:1.5px solid;border-radius:7px}
+.hero{display:grid;grid-template-columns:1.7fr 1fr;align-items:center;gap:25px;padding:55px 0 78px}
+h1,h2,p{margin:0}h1{font-size:clamp(60px,7.72vw,112px);line-height:.91;letter-spacing:-.073em;margin-left:-.052em}h1 span{color:var(--grape)}
+.lead{max-width:410px;justify-self:end}.lead p{font-size:clamp(18px,1.6vw,24px);line-height:1.35;letter-spacing:-.035em}
+.actions{gap:18px;margin-top:24px}
+.cta{background:var(--ink);color:white;padding:14px 20px;font-size:16px;font-weight:bold;border-radius:7px;transition:.18s}.cta:hover{background:var(--grape);text-decoration:none}
+small,.mono,.num{font:600 12px/1.4 'Courier New',monospace;text-transform:uppercase;letter-spacing:.05em}
+.panel{border:1.5px solid;border-radius:14px;overflow:hidden;box-shadow:0 4px var(--ink);background:#fffef7}
+.bar{padding:18px 25px;gap:20px}
+.route{font-weight:bold;gap:13px;font-size:17px;letter-spacing:-.03em}
+.num{color:white;background:var(--grape);padding:6px 9px;border-radius:5px;font-size:14px}
+.route small{padding-left:14px;color:#67636b}
+.controls{display:flex;gap:9px}
+.controls button,.outline{border:1.4px solid var(--ink);border-radius:7px;background:#fffef8;padding:11px 15px;font-weight:bold;font-size:14px;box-shadow:0 2px var(--ink);transition:.15s}
+.controls button:hover,.outline:hover{background:#eee9ff;transform:translateY(-1px)}
+.controls button[aria-pressed=true]{background:var(--orange);color:#201301}
+.controls button#switch[aria-pressed=true]{background:var(--grape);color:white}
+.controls button:active,.outline:active{transform:translateY(2px);box-shadow:none}
+.controls b{margin-right:7px}
+.controls #reset{box-shadow:none;border:none;background:none;font-size:22px;padding:0 6px}
+.board{position:relative;background:radial-gradient(#d9d6d0 .8px,transparent .85px) 50% 50%/16px 16px}
+.track{position:relative;aspect-ratio:1120/232}
+.map{width:100%;height:100%;display:block}
+.rail{fill:none;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;stroke:var(--grape)}
+.dots{stroke:#c0bfb9;stroke-width:13;stroke-dasharray:2 22}
+.detour{stroke:var(--orange);stroke-dasharray:3 22;stroke-width:12}
+.arrived .tail{stroke:var(--green);stroke-width:16;stroke-dasharray:none}
+.paused .detour{stroke-dasharray:none}
+.compacted .bridge{stroke-dasharray:2 23;stroke-width:13}
+.stop{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);padding:0;text-align:center;z-index:1}
+.stop i{display:grid;place-items:center;width:clamp(27px,2.55vw,40px);aspect-ratio:1;border:3px solid;border-radius:50%;background:#fffef7;font:bold 14px Arial;transition:.15s}
+.stop span{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:bold;letter-spacing:-.035em;font-size:clamp(13px,1.35vw,19px);background:#fffef7;padding:1px 3px}
+.stop.down span{top:calc(100% + 10px);bottom:auto}
+.stop:hover i,.stop.on i{box-shadow:0 0 0 4px #fffef7,0 0 0 6px var(--ink)}
+.stop.on i{background:var(--ink);color:white;border-color:var(--ink)}
+.stop[data-key=interrupt] i{background:var(--orange);color:var(--ink)}
+.stop[data-key=proof] i{border-radius:5px;background:#ffe060}
+.stop[data-key=proof] span{color:#994115}
+.keys{justify-content:center;gap:26px;padding:9px 16px 21px;font:12px Arial;color:#524e5c}
+.key{gap:7px}.key i{width:22px;height:5px;border-radius:3px;background:var(--grape)}.key:nth-child(2) i{background:var(--orange)}.key:last-child i{background:none;border-top:4px dotted #989491;border-radius:0}
+.arrived .key:last-child i{background:var(--green);border:0}
+.ticket{background:#e8e3ff;align-items:stretch}
+.info{padding:23px 30px;flex:1}.info .mono{color:#4822b6}
+h2{font-size:clamp(24px,2.25vw,35px);letter-spacing:-.05em;line-height:1.08;margin:9px 0}
+.info p{font-size:16px;line-height:1.4;max-width:660px}
+.counter{width:32%;padding:18px 29px;display:grid;align-content:center;gap:15px;position:relative}
+.counter .row{gap:8px;font-weight:bold;font-size:14px;letter-spacing:-.02em}.row u{color:var(--green);text-decoration:none}.row b{color:#a83811}
+#inspect{width:100%;color:white;background:var(--grape);font-size:15px;padding:13px 15px;display:flex;justify-content:space-between;gap:5px}
+#inspect:hover{background:#4212c9}
+.mobile{display:none}
+footer{gap:16px;flex-wrap:wrap;padding:32px 0;font-size:13px}footer div{display:flex;gap:23px}footer a{font-weight:bold}
+dialog{width:min(475px,92vw);border:2px solid var(--ink);padding:26px;border-radius:13px;box-shadow:5px 6px var(--ink);background:var(--paper);color:inherit}dialog::backdrop{background:#201a3780}dialog p{line-height:1.5;margin:14px 0}pre,textarea{width:100%;border:1px solid #b0acb5;background:#fffef7;padding:16px;border-radius:6px;font:15px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere}textarea{height:160px;resize:vertical}.close{font-size:25px}
+@media(max-width:960px){.route small{font-size:10px;padding:0}.controls button{padding:10px}.counter{width:36%}.hero{grid-template-columns:1.4fr 1fr}.actions{gap:10px}.actions small{font-size:10px}.lead p{font-size:17px}.cta{font-size:15px;padding:12px 15px}.bar{padding:15px}.track{margin:16px 0}.counter,.info{padding:22px}}
+@media(max-width:760px){
+header{height:74px}.brand img{width:92px;height:auto}nav{gap:18px;font-size:13px}nav a:last-child{padding:8px 10px}.brand{font-size:30px;gap:6px}
+.hero{display:block;padding:39px 0 45px}h1{font-size:clamp(44px,12.9vw,77px)}.lead{max-width:520px;margin:19px 0 0;justify-self:start}.lead p{font-size:17px}.actions{margin-top:16px;gap:16px}
+.bar,.ticket{display:block}.bar{padding:13px}.route{font-size:15px;gap:9px}.route small{display:block;margin-left:auto;font-size:10px;padding-left:8px}.controls{margin-top:13px;justify-content:space-between;gap:5px}.controls button{font-size:12px;padding:10px 6px;flex:1;white-space:nowrap}.controls #reset{font-size:19px;flex:0;padding:1px}.controls b{display:none}
+.desktop{display:none}.mobile{display:block}.track{width:min(100%,430px);margin:auto;aspect-ratio:340/283}.stop{left:var(--mx);top:var(--my)}.stop span{font-size:13px}.stop i{font-size:12px;width:25px;border-width:2px}.stop[data-key=switch] span,.stop[data-key=interrupt] span{bottom:auto;top:calc(100% + 8px)}.keys{gap:12px;font-size:11px;padding:0 0 16px}.key i{width:14px}
+.counter{border-left:none;width:100%}.counter:before,.counter:after{display:none}.info,.counter{padding:18px}.info p{font-size:15px}.mono{font-size:11px}footer{padding:24px 0}footer div{gap:12px}
 }
-stations.forEach((button,i)=>button.addEventListener("click",()=>show(i)));
-next.addEventListener("click",()=>show((current+1)%data.length));
-</script>
-</body>
-</html>
+.story{padding:clamp(90px,10vw,154px) 0 0}
+.story h2,.start h2{font-size:clamp(43px,5.4vw,80px);letter-spacing:-.068em;line-height:1}
+.story>p,.start p{font-size:clamp(17px,1.5vw,21px);line-height:1.45;max-width:610px;margin:22px 0 43px;letter-spacing:-.025em}
+.workflow{display:grid;grid-template-columns:1fr 1.22fr;gap:6%;align-items:center}
+.choices{position:relative;display:grid;gap:11px}
+.choices:before{content:"";position:absolute;left:17px;top:30px;bottom:30px;width:5px;background:#cdc4ee}
+.choices button{display:flex;align-items:center;gap:20px;text-align:left;font-weight:700;font-size:clamp(18px,1.85vw,26px);letter-spacing:-.045em;padding:11px 0}
+.choices i{font:bold 14px monospace;width:39px;height:39px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;background:var(--paper);position:relative;flex:none}
+.choices button:hover,.choices [aria-pressed=true]{color:var(--grape)}
+.choices [aria-pressed=true] i{background:var(--grape);color:white;border-color:var(--grape)}
+.sample{padding:clamp(26px,3.5vw,55px);border-radius:20px;background:#e8e3ff;min-width:0}
+.sample h3{font-size:clamp(27px,2.6vw,41px);letter-spacing:-.045em;margin:23px 0 15px;line-height:1.08}
+.sample p{font-size:17px;line-height:1.55;max-width:49ch}
+.sample code{display:block;overflow-wrap:anywhere;margin:24px 0;font:bold 15px/1.6 monospace;color:#4a22bc}
+.sample a,.start a:not(.cta){font-weight:bold;text-decoration:underline;text-underline-offset:4px}
+.start{padding:clamp(90px,10vw,155px) 0;text-align:center}.start p{margin:22px auto 36px}.start .actions{justify-content:center}
+footer div{flex-wrap:wrap}footer>span{font-weight:bold}
+@media(max-width:850px){.workflow{display:block}.choices{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:24px}.choices:before{display:none}.choices button{font-size:15px;gap:9px;padding:6px 0}.choices i{width:27px;height:27px;font-size:12px;border-width:2px}.sample p{font-size:16px}.story>p{margin-bottom:24px}.start .actions{flex-wrap:wrap}.sample code{font-size:13px}.route{gap:7px}}
+@media(min-width:761px) and (max-width:950px){.bar{gap:8px}.controls{gap:5px}.controls b{display:none}.controls button{font-size:13px;padding:10px 8px}.counter .row{flex-wrap:wrap}}
+@media(max-width:370px){.controls button{padding:9px 3px;font-size:11px}.choices button{font-size:14px}.bar{padding:10px}footer div{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<header><a class="brand" href="#" aria-label="Tak home"><img src="assets/logo.svg" width="112" height="43" alt="Tak"></a>
+<nav><a href="https://github.com/Y4NN777/tak/blob/develop/docs/CLI.md">CLI guide</a><a href="https://github.com/Y4NN777/tak">GitHub ↗</a></nav></header>
+<main>
+<section class="hero">
+<h1>Many turns.<br><span>One mission.</span></h1>
+<div class="lead"><p>Tak turns your request into a plan you can check. Keep Claude Code and Codex on track, steer as you go and see what actually passed.</p>
+<div class="actions"><a class="cta" href="https://github.com/Y4NN777/tak/blob/develop/README.md#try-tak">Try Tak ↗</a><small>Linux preview<br>Open source</small></div></div>
+</section>
+<section class="panel" aria-label="Interactive token expiry simulation">
+<div class="bar">
+<div class="route"><span class="num">01</span>Token expiry<small>Simulation</small></div>
+<div class="controls">
+<button id="interrupt" aria-pressed="false"><b>Ⅱ</b>Interrupt</button>
+<button id="compact" aria-pressed="false"><b>⇥</b>Compact</button>
+<button id="switch" aria-pressed="false"><b>⇄</b><span>Switch to Codex</span></button>
+<button id="reset" aria-label="Reset simulation" title="Reset simulation">↺</button></div></div>
+<noscript>Claude Code preserved the API, but the expiry check still fails. Tak can prepare that result for review before you continue in Codex. Enable JavaScript to try the simulation.</noscript><div class="board"><div class="track" id="track">
+<svg viewBox="0 0 1120 232" class="map desktop" aria-hidden="true">
+<path class="rail detour" d="M411 150c49 0 42-94 103-94h85c62 0 56 94 106 94"/>
+<path class="rail tail dots" d="M852 150h159q37 0 37-37V82"/>
+<path class="rail" d="M67 78h146c47 0 46 72 99 72h110"/>
+<path class="rail bridge" d="M421 150h431"/>
+<path d="M147 72l6 6-6 6m522 60 6 6-6 6m67-12 6 6-6 6" stroke="white" fill="none" stroke-width="3"/>
+</svg>
+<svg viewBox="0 0 340 283" class="map mobile" aria-hidden="true">
+<path class="rail detour" d="M248 63q-46 0-46 41v5q0 33-38 33h-35q-38 0-38 39v23"/>
+<path class="rail tail dots" d="M116 204H48"/>
+<path class="rail" d="M42 63h226q26 0 26 26v23"/>
+<path class="rail bridge" d="M294 112v59q0 33-33 33H116"/>
+</svg>
+</div>
+<div class="keys"><span class="key"><i></i>Mission</span><span class="key"><i></i>Side question</span><span class="key"><i></i><span id="key">Handoff</span></span></div></div>
+<div class="ticket">
+<div class="info" aria-live="polite" aria-atomic="true"><div class="mono" id="label"></div><h2 id="title"></h2><p id="copy"></p></div>
+<div class="counter"><div class="row"><u>✓ API preserved</u><b>× Expiry failed</b></div>
+<button id="inspect" class="outline"><span>Inspect the test</span> <span>↗</span></button></div>
+</div></section>
+<section class="story" id="workflow" aria-labelledby="flow-title">
+<h2 id="flow-title">What happens<br>between prompts?</h2>
+<p>“Fix token expiry” is a start. Here’s how Tak helps you decide what counts as fixed, what can run on its own and when to step in.</p>
+<div class="workflow">
+<div class="choices" role="group" aria-label="Explore the mission">
+<button aria-pressed="true"><i>1</i>Define success</button>
+<button aria-pressed="false"><i>2</i>Review a prompt</button>
+<button aria-pressed="false"><i>3</i>Track open requests</button>
+<button aria-pressed="false"><i>4</i>Set limits</button>
+<button aria-pressed="false"><i>5</i>Recover a failed attempt</button>
+<button aria-pressed="false"><i>6</i>Check the result</button>
+</div>
+<article class="sample" aria-live="polite" aria-atomic="true">
+<small>Example / Token expiry</small>
+<h3>What must still work?</h3>
+<p>You confirm two conditions. Existing callers must keep working. A token must stop working the instant it expires. Tak keeps both checks with the request.</p>
+<code>tk mission inspect "$id"</code>
+<a href="https://github.com/Y4NN777/tak/blob/develop/docs/CLI.md#try-a-local-mission">Read the CLI guide ↗</a>
+</article></div></section>
+<section class="start"><h2>Try it on your machine.</h2>
+<p>Start with a local mission on Linux. You choose what to remember and what to share. The expiry exercise works without a model account.</p>
+<div class="actions"><a class="cta" href="https://github.com/Y4NN777/tak/blob/develop/docs/CLI.md#repeat-the-local-expiry-exercise">Run the example ↗</a>
+<a href="https://github.com/Y4NN777/tak/blob/develop/docs/CLI.md#connect-an-interactive-session">Connect an agent ↗</a></div></section>
+</main>
+<footer><span>Your intent. Unbroken.</span><div><a href="brand.html">Brand kit</a><a href="https://github.com/Y4NN777/tak/blob/develop/docs/CLI.md#conversation-memory">Memory controls ↗</a><a href="https://github.com/Y4NN777/tak/blob/develop/LICENSE">Apache-2.0</a></div></footer>
+<dialog id="detail" aria-labelledby="dTitle"><div class="row"><span class="mono">Local simulation</span><button class="close" aria-label="Close dialog">×</button></div><h2 id="dTitle"></h2><div id="content"></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const stops=[
+['goal','Goal',67,78,42,63,'1'],
+['claude','Claude Code',213,78,151,63,'2'],
+['correction','Correction',411,150,253,63,'3',true],
+['interrupt','Detour',556,56,146,142,'?'],
+['compact','Context',705,150,246,204,'4',true],
+['proof','Test failure',852,150,135,204,'!',true],
+['switch','Codex',1048,82,48,204,'5']
+];
+let flags={},active,saved;
+const scenes={
+goal:['Original request','“Fix token expiry. Keep the API.”','Two checks define success. Existing clients must still work, and expired tokens must be rejected. Try interrupting the session.'],
+claude:['First session','Claude Code proposes a fix.','The existing API passes its contract check. One comparison still allows a token through at the exact moment it expires.'],
+correction:['Your correction','“Reject it at equality, too.”','You mark this as steering. Tak keeps it linked to the original request so it survives the next context reset.'],
+interrupt:['Side question answered','“Which clock do we use?”','The answer is UTC. You mark that question answered. The expiry failure stays open, with your correction attached.'],
+compact:['Context compacted','A fresh context. The same goal.','From the local records you chose to keep, Tak rebuilds the goal, your equality correction and both test results. Review before sharing.'],
+proof:['Evidence · 1 of 2 passed','One millisecond makes the difference.','At the exact expiry time, the token is still accepted. Inspect the failing test or switch to Codex to see what carries over.'],
+switch:['Handoff prepared','New session. Same mission.','Tak prepares the goal, the correction and the failed test. Review the next prompt before sharing it. The side question stays behind.']
+};
+function select(id){
+ active=id;
+ if(['interrupt','compact','switch'].includes(id)){
+ flags[id]=true;
+ $(id).setAttribute('aria-pressed','true');
+ $('track').classList.add({interrupt:'paused',compact:'compacted',switch:'arrived'}[id]);
+ }
+ document.querySelectorAll('.stop').forEach(b=>{b.classList.toggle('on',b.dataset.key===id);b.setAttribute('aria-pressed',String(b.dataset.key===id))});
+ const data=scenes[id];
+ $('label').textContent=data[0];$('title').textContent=data[1];$('copy').textContent=data[2];
+ if(id==='switch')$('copy').textContent=(flags.interrupt?'UTC stays on its side thread. ':'')+(flags.compact?'The host context was reset. ':'')+'Review the rebuilt prompt before sharing it. The equality case is still open.';
+ $('inspect').firstElementChild.textContent=id==='switch'||id==='compact'?'Review prompt':'Inspect the test';
+}
+for(const [id,name,x,y,mx,my,num,down] of stops){
+ const b=document.createElement('button');b.className='stop'+(down?' down':'');b.dataset.key=id;b.style.cssText='--x:'+x/11.2+'%;--y:'+y/2.32+'%;--mx:'+mx/3.4+'%;--my:'+my/2.83+'%';
+ b.innerHTML='<i>'+num+'</i><span>'+name+'</span>';b.onclick=()=>select(id);$('track').append(b);
+}
+['interrupt','compact','switch'].forEach(id=>$(id).onclick=()=>select(id));
+$('reset').onclick=()=>{flags={};saved=null;$('track').className='track';document.querySelectorAll('.controls [aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'));select('goal')};
+document.querySelector('.close').onclick=()=>$('detail').close();
+$('inspect').onclick=()=>{
+ const prompt=active==='switch'||active==='compact';
+ $('dTitle').textContent=prompt?'Review the handoff':'The failing boundary';
+ $('content').innerHTML=prompt?'<p>Edit this draft locally. This simulation never contacts an agent.</p><textarea aria-label="Draft prompt">Resume the token expiry fix. Preserve the public API. Reject tokens when now equals expiresAt. The API contract passed. The equality test failed. Rerun both checks after the fix.</textarea><div class="row"><button class="outline" id="dismiss">Discard</button><button class="cta" id="accept">Keep draft</button></div>':'<pre>✓ contract.test.ts\n  API signature unchanged\n\n× boundary.test.ts\n  now       = 12:00:00 UTC\n  expiresAt = 12:00:00 UTC\n  expected    rejected\n  received    accepted</pre><p>The comparison uses <code>&gt;=</code>. Review whether it should be <code>&gt;</code>, then rerun both checks.</p><button class="outline" id="continue">See the correction →</button>';
+ if(prompt){
+ if(saved)document.querySelector('textarea').value=saved;
+ $('dismiss').onclick=()=>{saved=null;$('detail').close();$('title').textContent='Draft discarded.';$('copy').textContent='Your original request and test results remain available. Nothing was sent.'};
+ $('accept').onclick=()=>{const t=document.querySelector('textarea').value.trim();if(!t)return;saved=t;$('detail').close();$('title').textContent='Draft kept in this preview.';$('copy').textContent=t;$('copy').style.overflowWrap='anywhere'};
+ }else $('continue').onclick=()=>{$('detail').close();select('correction')};
+ $('detail').showModal();
+};
+select('goal');
+const samples=[
+ ['What must still work?', 'You confirm two conditions. Existing callers must keep working. A token must stop working the instant it expires. Tak keeps both checks with the request.', 'mission inspect "$id"', 'try-a-local-mission'],
+ ['“Keep the API” went missing.', 'Tak checks your draft against confirmed constraints and points to the original wording. Add it, edit it or decline it. The draft stays local until you choose to share it.', 'prompt draft "$id"', 'prompt-intelligence-and-realignment'],
+ ['The clock question is closed. The bug is open.', 'Follow a request from its prompt to the reply, your correction and the check that failed. Review earlier requests and see which decisions still need you.', 'prompt history "$generation"', 'requests-across-sessions'],
+ ['Two more turns. Five minutes.', 'On a supported Claude Code session, approve a finite allowance and a deadline for tool-free advice. Pause at any time. If a turn has no receipt, inspect it before retrying.', 'mission automatic "$id" "$stop" 2 2 300', 'continue-a-stopped-turn'],
+ ['Keep the contract. Drop the bad assumption.', 'The failed test challenges the idea that a token is valid at equality. Review the evidence and rebuild a handoff from a checkpoint. Tak keeps confirmed decisions without reverting your files.', 'mission recover "$id"', 'selective-recovery'],
+ ['Does the fix pass on this revision?', 'Run both approved checks again. Tak compares the results with the current files. A passing result from older code cannot close the mission.', 'mission evidence "$id"', 'verify-a-mission']
+];
+const steps=[...document.querySelectorAll('.choices button')];
+steps.forEach((button,index)=>button.onclick=()=>{
+ const [title,body,command,anchor]=samples[index];
+ steps.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+ const example=document.querySelector('.sample');
+ example.querySelector('h3').textContent=title;
+ example.querySelector('p').textContent=body;
+ example.querySelector('code').textContent='tk '+command;
+ example.querySelector('a').hash=anchor;
+});
+</script></body></html>
