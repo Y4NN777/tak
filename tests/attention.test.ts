@@ -24,6 +24,8 @@ it("shows one decision for three reports of the same blocker with links to every
     expect(attention.view("observer").every(r=>!r.help)).toBe(true);
     expect(attention.view("coach").some(r=>r.advice)).toBe(true);
     expect(attention.view("supervised").some(r=>r.advice)).toBe(false);
+    expect(attention.view("supervised")[0]).toMatchObject({reviewRequired:true,action:"correct"});
+    expect(attention.view("observer")[0]).not.toHaveProperty("reviewRequired");
     expect(f.m.read(f.id).grant).toBeUndefined();
     const host=f.local.interactive;
     const start={session:"compact",turn:null,kind:"SessionStart" as const};
@@ -62,6 +64,7 @@ it("puts uncertain effects ahead of decisions, delegation and information after 
       const delegated=rows.find(r=>r.section==="delegated")!;
       expect(delegated).toMatchObject({mission:linked.id,remainingTurns:2});
       expect(delegated.deadline).toBeGreaterThan(Date.now());
+      expect(other.attention.view("supervised").filter(r=>r.section!=="decision").every(r=>!("reviewRequired" in r))).toBe(true);
       expect(rows[1]!.action).toBe("review-goal");
       expect(m.read(linked.id).grant).toBeDefined();
       expect(c.history(linked.id)).toEqual([]);

@@ -10,7 +10,7 @@ type Mode=z.infer<typeof modeSchema>;
 type Section="decision"|"delegated"|"information";
 interface Item {
   id:string; section:Section; action:string; mission:string|null;
-  requests:string[]; sources:string[]; consequence:string; help?:string; advice?:boolean;
+  requests:string[]; sources:string[]; consequence:string; help?:string; reviewRequired?:boolean; advice?:boolean;
   deadline?:number; remainingTurns?:number; hostStop?:string;
 }
 
@@ -59,7 +59,9 @@ export class Attention {
         const sources=[...new Set([...(mission?[mission]:[]),...refs,...ids])];
         const [consequence,help]=guide[action]??["Review the current state.","Inspect the linked sources."];
         rows.push({id:digest([m.scope,section,action,sources]),section,action,mission,requests:ids,
-          sources,consequence:reason??consequence,...((mode==="companion"||mode==="coach") && section==="decision" && {help}),...extra});
+          sources,consequence:reason??consequence,
+          ...(mode==="supervised" && section==="decision" && {reviewRequired:true}),
+          ...(mode!=="observer" && section==="decision" && {help}),...extra});
       };
       const gaps=new Map<string,typeof requests>();
       for(const request of requests){
