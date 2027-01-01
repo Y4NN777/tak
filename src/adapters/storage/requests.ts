@@ -117,8 +117,10 @@ export class SqliteRequests {
         throw Error("PAUSE_AUTOMATION_FIRST");
       let related=null;
       if(ref && ["side","replace","steer"].includes(kind)){
-        related=this.source(ref);
-        if(ref===id || (kind==="replace" && this.paths.read(ref).current.terminal)) throw Error("INVALID_REFERENCE");
+        const target=this.source(ref);
+        const other=this.paths.read(ref);
+        if(ref===id || (kind==="replace" && other.current.terminal)) throw Error("INVALID_REFERENCE");
+        related={target,path:other.current.path,head:other.head,link:this.history(ref).at(-1)??null};
       }
       let agent=null;
       if(kind==="resume"){

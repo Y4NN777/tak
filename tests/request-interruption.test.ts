@@ -115,3 +115,27 @@ it.each(["claude","codex"] as const)("keeps %s gap signals through duplicate sub
     await expect(r.mark(main,main,"resume",key,yes)).rejects.toThrow();
   }finally{f.close();}
 });
+
+it("rejects replacement approval when the proposed successor has changed paths",async()=>{
+  const f=await setup();
+  try{
+    const {r,main,change}=f;
+    await expect(r.mark(main,main,"replace",change,async()=>{
+      await r.mark(change,change,"fork",change,yes);
+    })).rejects.toThrow("STALE_APPROVAL");
+    expect(r.show(main).open).toBe(true);
+  }finally{f.close();}
+});
+
+it("reports a missing receipt when detaching with an outstanding submission",async()=>{
+  const f=await setup();
+  try{
+    const h=f.local.interactive;
+    const session="pending";
+    h.handle("codex",{session,kind:"SessionStart",turn:null});
+    await h.attach(f.id,"codex",session,yes);
+    h.handle("codex",{session,kind:"UserPromptSubmit",turn:"pending"});
+    await h.detach(f.id,"codex",session,yes);
+    expect(f.r.show(f.main)).toMatchObject({status:"interrupted",events:[{origin:"missing-stop"}]});
+  }finally{f.close();}
+});

@@ -76,6 +76,7 @@ export class Interactive {
     return this.sessions.atomic(() => {
       const current = inspect();
       if (digest(current) !== digest(review)) throw Error("STALE_APPROVAL");
+      if(current.item.pending) this.signal(current.item,"missing-stop");
       current.item.binding = current.binding;
       invalidate(current.item);
       this.sessions.save(current.item);
@@ -89,6 +90,7 @@ export class Interactive {
     await approve("detach",item);
     return this.sessions.atomic(() => {
       if (digest(this.find(agent,session) ?? null) !== digest(item)) throw Error("STALE_APPROVAL");
+      if(item.pending) this.signal(item,"missing-stop");
       delete item.binding;
       invalidate(item);
       this.sessions.save(item);
