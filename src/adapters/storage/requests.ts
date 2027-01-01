@@ -141,4 +141,64 @@ export class SqliteRequests {
   list(){
     return this.k.missions.store.snapshot(()=>this.sources().map(({id})=>this.project(id)));
   }
+
+  private outgoing(id:string){
+    return this.db.prepare(`SELECT h.receipt,m.project,h.recipient,h.revision FROM request_handoffs h
+      JOIN missions m ON h.recipient=m.id WHERE h.request=? AND m.owner=?`).get(id,this.scope.owner)??null;
+  }
+
+  handoff(id:string,project:string,mission:string,approve:Review){
+    return this.reviewed("handoff",()=>{
+      const request=this.source(id);
+      const link=this.history(id).at(-1);
+      if(!link?.mission || this.target(link.mission).intent!==link.intent || project===this.scope.project)
+        throw Error("REVIEW_LINK");
+      // Read only destination identity and revocation flags. No foreign mandate is returned.
+      const target=this.db.prepare(`SELECT json_extract(m.state,'$.versions[#-1].revision') AS revision,
+        p.revision AS policy FROM missions m LEFT JOIN memory_limits p ON p.owner=m.owner AND p.project=m.project
+        WHERE m.owner=? AND m.project=? AND m.id=? AND json_extract(m.state,'$.proposal') IS NULL
+        AND NOT coalesce(json_extract(m.state,'$.cancelled'),0)
+        AND NOT EXISTS(SELECT 1 FROM json_each(p.denied) WHERE value='prompt')`)
+        .get(this.scope.owner,project,mission) as {revision:number|null;policy:string|null}|undefined;
+      if(!target?.revision) throw Error("HANDOFF_UNAVAILABLE");
+      return {from:this.scope.project,id,link,submitted:request.submitted,expires:request.expires,
+        project,mission,revision:target.revision,policy:target.policy,prior:this.outgoing(id),
+        access:"One local read-only reference. Replaces the prior handoff. No grants or delivery."};
+    },({revision,policy})=>{
+      const receipt=randomUUID();
+      this.db.prepare("INSERT OR REPLACE INTO request_handoffs VALUES(?,?,?,?,?)")
+        .run(id,mission,revision,policy,receipt);
+      return {receipt};
+    },approve);
+  }
+
+  withdraw(id:string,approve:Review){
+    return this.reviewed("withdraw",()=>{
+      this.source(id);
+      const prior=this.outgoing(id);
+      if(!prior) throw Error("HANDOFF_UNAVAILABLE");
+      return {id,prior};
+    },()=>{
+      this.db.prepare("DELETE FROM request_handoffs WHERE request=?").run(id);
+      return {withdrawn:true};
+    },approve);
+  }
+
+  incoming(){
+    const rows=this.db.prepare(`SELECT h.receipt,h.recipient AS mission,h.revision,g.expires,
+      e.content,r.begin_at,r.end_at FROM request_handoffs h
+      JOIN tracked_requests r ON h.request=r.id JOIN memory_entries e ON e.id=r.entry
+      JOIN memory_grants g ON g.generation=e.generation JOIN missions m ON m.id=h.recipient
+      LEFT JOIN memory_limits p ON p.owner=m.owner AND p.project=m.project
+      JOIN request_links l ON l.request=r.id AND l.revision=(SELECT max(revision) FROM request_links WHERE request=r.id)
+      JOIN missions s ON l.mission=s.id
+      WHERE m.owner=? AND m.project=? AND g.owner=m.owner AND g.expires>? AND h.policy IS p.revision
+      AND json_extract(m.state,'$.versions[#-1].revision')=h.revision
+      AND json_extract(s.state,'$.versions[#-1].revision')=l.intent
+      AND json_extract(m.state,'$.proposal') IS NULL AND json_extract(s.state,'$.proposal') IS NULL
+      AND NOT coalesce(json_extract(m.state,'$.cancelled'),0) AND NOT coalesce(json_extract(s.state,'$.cancelled'),0)
+      ORDER BY h.rowid`).all(this.scope.owner,this.scope.project,Date.now()) as
+        {receipt:string;mission:string;revision:number;expires:number;content:string;begin_at:number;end_at:number}[];
+    return rows.map(({content,begin_at,end_at,...item})=>({...item,submitted:content.slice(begin_at,end_at)}));
+  }
 }
