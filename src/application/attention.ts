@@ -59,7 +59,7 @@ export class Attention {
         const sources=[...new Set([...(mission?[mission]:[]),...refs,...ids])];
         const [consequence,help]=guide[action]??["Review the current state.","Inspect the linked sources."];
         rows.push({id:digest([m.scope,section,action,sources]),section,action,mission,requests:ids,
-          sources,consequence:reason??consequence,...(mode!=="observer" && section==="decision" && {help}),...extra});
+          sources,consequence:reason??consequence,...((mode==="companion"||mode==="coach") && section==="decision" && {help}),...extra});
       };
       const gaps=new Map<string,typeof requests>();
       for(const request of requests){
@@ -103,7 +103,14 @@ export class Attention {
         }
         const grant=state.grant;
         const window=grant?.deadline===undefined?{}:{deadline:grant.deadline};
-        const checks=s.criteria.filter(c=>c.action===s.next);
+        for(const pending of s.pendingChecks){
+          const retry=Date.now()>=pending.retryAt;
+          add(retry?"decision":"delegated",retry?"review-check":"check-pending",id,affected,
+            [pending.criterion,pending.receipt],retry?"No check result arrived. Inspect before retrying.":
+            "Waiting for a check result. Do not start another check.",{deadline:pending.retryAt});
+        }
+        const checks=s.criteria.filter(c=>c.action===s.next&&!s.pendingChecks.some(p=>p.criterion===c.id));
+        if(s.pendingChecks.length&&!checks.length) continue;
         const refs=checks.flatMap(c=>[c.id!,...c.evidence]);
         if(grant && s.automaticDispatch){
           add("delegated",s.next!,id,affected,[grant.initial,...refs],

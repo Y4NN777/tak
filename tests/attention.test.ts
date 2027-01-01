@@ -70,3 +70,18 @@ it("puts uncertain effects ahead of decisions, delegation and information after 
     }finally{other.close();}
   }finally{f.close();}
 });
+
+it("does not ask for a duplicate check while the first is running",async()=>{
+  const f=await fixture();
+  try{
+    const {Verification}=await import("../src/application/verification.js");
+    let action:string|undefined;
+    const v=new Verification(f.local.knowledge,async()=>{
+      action=f.local.attention.view()[0]?.action;
+      return {outcome:"fail",reason:"fixture"};
+    });
+    await v.check(f.id,f.b,yes);
+    expect(action).toBe("check-pending");
+    expect(f.local.attention.view()[0]!.action).toBe("correct");
+  }finally{f.close();}
+});
