@@ -13,6 +13,9 @@ Usage:
   tk doctor
   tk hosts
   tk hooks claude|codex
+  tk prompt history <generation>
+  tk prompt draft <mission> [accept|decline|edit|mute]
+  tk prompt prepare|edit|infer|queue|status <request>
   tk attention [observer|companion|coach|supervised]
   tk attention dismiss <advice-id>
   tk attention record <mission> native|tak|demo <start-ms> <end-ms> complete|partial
@@ -160,6 +163,15 @@ export async function runCli(args: string[]): Promise<number> {
         const { hook } = await import("./cli/hook.js");
         printJson(await hook(agent,process.stdin));
       }
+      return 0;
+    }
+    case "prompt": {
+      const {openLocal}=await import("./cli/local.js");
+      const {promptCommand}=await import("./cli/prompt.js");
+      const {approve}=await import("./cli/mission.js");
+      const local=openLocal();
+      try{printJson(await promptCommand(local,args.slice(1),approve));}
+      finally{local.close();}
       return 0;
     }
     case "attention": {
