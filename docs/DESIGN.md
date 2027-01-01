@@ -1,4 +1,4 @@
-# Tak — System design
+# Tak · System design
 
 Target design · Task companion
 

@@ -1,4 +1,4 @@
-# Tak — Product brief
+# Tak · Product brief
 
 Product direction · Task companion
 

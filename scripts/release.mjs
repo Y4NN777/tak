@@ -58,7 +58,7 @@ function pack(work,out,manifest,runtime) {
   const stage=join(work,host??"core");
   mkdirSync(stage);
   const files=new Map([["package.json",json(manifest)],["README.md",
-    host ? "# Tak — Your intent. Unbroken.\n\nLocal "+host+" adapter. Call settings() to print hook settings. See the matching core README for setup, privacy and support.\n"
+    host ? "# Tak · Your intent. Unbroken.\n\nLocal "+host+" adapter. Call settings() to print hook settings. See the matching core README for setup, privacy and support.\n"
       : readFileSync(join(work,"docs/GETTING_STARTED.md"),"utf8")]]);
   if(host) files.set("adapter.js",adapter(host));
   else files.set("THIRD_PARTY.txt",reviewRuntime(JSON.parse(readFileSync(join(work,"package-lock.json")))));

@@ -1,4 +1,4 @@
-# Tak — Software architecture
+# Tak · Software architecture
 
 Target architecture · Task companion
 

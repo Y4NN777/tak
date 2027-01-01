@@ -6,7 +6,7 @@ import { inspectClaudeCode, runClaudeLiveProbe } from "./hosts/claude-code.js";
 import { listHostReports } from "./hosts/index.js";
 import { closeIpcServer, startIpcServer, type IpcServerOptions } from "./ipc/server.js";
 
-const help = `Tak — Your intent. Unbroken.
+const help = `Tak · Your intent. Unbroken.
 
 Usage:
   tk init [manual|claude|codex] [--apply]

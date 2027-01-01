@@ -1,4 +1,4 @@
-# Tak — Build backlog
+# Tak · Build backlog
 
 This is the sole live work queue and source of story status. The acceptance criteria, stable story plan and closure requirements are in [docs/SPEC.md](docs/SPEC.md); observed verification evidence is in [PROGRESS.md](PROGRESS.md). Update this queue when blockers or story status change; do not maintain a duplicate roadmap or status list.
 
@@ -37,7 +37,7 @@ Keep the independent walkthrough open. Review release scope before selecting ano
 
 | ID | Work | Start blockers | Status |
 |---|---|---|---|
-| IL-01 | [Bootstrap and reference-host capability path](docs/SPEC.md#il-01--bootstrap-and-reference-host-capability-path) | — | Verified |
+| IL-01 | [Bootstrap and reference-host capability path](docs/SPEC.md#il-01--bootstrap-and-reference-host-capability-path) | None | Verified |
 | IL-02 | [Mission, intent and mandate](docs/SPEC.md#il-02--mission-intent-and-mandate) | IL-01 | Verified locally |
 | IL-03 | [Local control and access](docs/SPEC.md#il-03--local-control-and-access) | IL-01 IL-02 | Verified locally |
 | IL-04 | [Context and inference](docs/SPEC.md#il-04--context-and-inference) | IL-02 IL-03 | Verified |
@@ -64,7 +64,7 @@ See [REL-01](docs/SPEC.md#rel-01--ownership-and-licensing) for the approved dist
 | P1-B | [Develop Tak with Tak](docs/SPEC.md#p1-b--develop-tak-with-tak) | Critical | P1-A, P0-C | Verified on Linux |
 | P1-C | [Measure the outcome](docs/SPEC.md#p1-c--measure-the-outcome) | High | P1-B task selected | Measured on Linux |
 | P1-D | [Reuse mission context across long sessions](docs/SPEC.md#p1-d--reuse-mission-context-across-long-sessions) | High | P0-C, P1-C | Measured on Linux |
-| REL-01 | [Ownership and licensing](docs/SPEC.md#rel-01--ownership-and-licensing) | Critical | — | Verified |
+| REL-01 | [Ownership and licensing](docs/SPEC.md#rel-01--ownership-and-licensing) | Critical | None | Verified |
 | PKG-01 | [Shared release artifacts](docs/SPEC.md#pkg-01--shared-release-artifacts) | Critical | P1-A, REL-01, P1-B started | Verified on Linux |
 | PKG-02 | [First use](docs/SPEC.md#pkg-02--first-use) | Critical | PKG-01 | Verified on Linux |
 | PKG-03 | [Claude Code plugin](docs/SPEC.md#pkg-03--claude-code-plugin) | Critical | PKG-02, P0-C | Verified on Linux |
