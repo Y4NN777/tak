@@ -61,3 +61,16 @@ it("does not pass ambient secrets or execution controls into the separate host",
     else process.env.TAK_ISOLATED=previous;
   }
 });
+
+it("discards a result after another prompt in the bound session even without a steering label",async()=>{
+  const f=await scenario();
+  try{
+    const result=await infer(f.local.alignmentWindow,f.idRequest,{
+      agent:"codex",executable:"fixture",start:async()=>{
+        f.submit("changed");
+        return {response:"obsolete",session:"isolated",event:"id"};
+      }
+    },yes);
+    expect(result.gap).toBe("stale");
+  }finally{f.close();}
+});

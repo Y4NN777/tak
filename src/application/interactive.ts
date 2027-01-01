@@ -174,6 +174,7 @@ export class Interactive {
         ...(reuse && prior && {causeId:prior.id}),
         delivery:{mode:reuse?"reference":"full",reason,changed:changes.length,
           omitted:reuse && !shorter ? criteria.length-changes.length : 0} });
+      item.epoch=id;
       item.pending = { id,turn,snapshot:{id,approval,criteria} };
       this.sessions.save(item);
       return { hookSpecificOutput:{hookEventName:kind,additionalContext} };

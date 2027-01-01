@@ -52,3 +52,26 @@ it("drops stale delivery and leaves a copyable local handoff after detach",async
     await expect(a.queue(f.idRequest,yes)).rejects.toThrow();
   }finally{f.close();}
 });
+
+it("invalidates queued permission immediately after a newer steer and allows replacement",async()=>{
+  const f=await scenario();
+  try{
+    const a=f.local.alignmentWindow,id=f.idRequest;
+    await a.queue(id,yes);
+    await f.steer("Use graphemes");
+    expect(a.status(id).state).toBe("stale");
+    await a.queue(id,yes);
+    expect(JSON.stringify(f.submit("two"))).toContain("Use graphemes");
+  }finally{f.close();}
+});
+
+it("does not deliver a correction from a superseded path or a foreign thread",async()=>{
+  const f=await scenario();
+  try{
+    const id=f.idRequest,a=f.local.alignmentWindow;
+    const correction=await f.track("Alternative");
+    await f.r.mark(id,id,"steer",correction,yes);
+    await f.r.mark(correction,correction,"fork",correction,yes);
+    expect(()=>a.prepare(id)).toThrow("REVIEW_STEERING");
+  }finally{f.close();}
+});

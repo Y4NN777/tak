@@ -24,6 +24,7 @@ export class AlignmentWindow {
       const steer=events.slice().reverse().find(e=>e.kind==="steer");
       const correction=steer?.related?this.requests.show(steer.related):null;
       if(steer&&(!correction||correction.generation!==generation||!correction.open||
+        correction.path!==correction.id||correction.status==="queued"||
         correction.history.at(-1)?.mission&&correction.history.at(-1)?.mission!==mission))
         throw Error("REVIEW_STEERING");
       const {assumptions,...goal}=instruction.goal;
@@ -52,6 +53,11 @@ export class AlignmentWindow {
     }).pending;
   }
 
+  private valid(receipt:NonNullable<Session["alignment"]>){
+    try{return this.prepare(receipt.id).cursor===receipt.cursor;}
+    catch{return false;}
+  }
+
   async queue(id:string,approve:Review){
     const draft=this.prepare(id);
     if(draft.route==="manual") throw Error("MANUAL_ONLY");
@@ -60,7 +66,7 @@ export class AlignmentWindow {
       const current=this.prepare(id);
       const item=this.sessions.list().find(s=>s.generation===draft.generation);
       if(!item||current.cursor!==draft.cursor) throw Error("STALE_APPROVAL");
-      if(item.alignment?.state==="queued") throw Error("ALREADY_QUEUED");
+      if(item.alignment?.state==="queued"&&this.valid(item.alignment)) throw Error("ALREADY_QUEUED");
       item.alignment={id,cursor:draft.cursor,state:"queued"};
       this.sessions.save(item);
       return item.alignment;
@@ -94,6 +100,7 @@ export class AlignmentWindow {
     const request=this.requests.show(id);
     const receipt=this.sessions.list().find(s=>s.generation===request.generation)?.alignment;
     if(!receipt||receipt.id!==id) return this.prepare(id);
+    if(receipt.state==="queued"&&!this.valid(receipt)) return {...receipt,state:"stale"};
     if(receipt.state==="acknowledged"){
       const last=request.events.at(-1);
       if(last?.kind==="resume"&&last.id!==receipt.ackHead&&last.resume_at===request.generation)
