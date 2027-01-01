@@ -88,7 +88,7 @@ export class SqliteRequests {
   link(id:string,mission:string|null,approve:Review){
     return this.reviewed("link",()=>({
       project:this.scope.project,request:this.source(id),prior:this.history(id).at(-1)??null,
-      target:mission?this.target(mission):null,
+      target:mission?this.target(mission):null,withdraws:this.outgoing(id),
     }),({prior,target})=>{
       const revision=(prior?.revision??0)+1;
       this.db.prepare("INSERT INTO request_links VALUES(?,?,?,?,?)")
@@ -107,10 +107,15 @@ export class SqliteRequests {
   offer(id:string,entry:string|null,approve:Review){
     return this.reviewed("offer",()=>{
       const request=this.source(id);
-      const reply=entry?this.db.prepare(`SELECT id,source,content FROM memory_entries
-        WHERE generation=? AND id=? AND field='reply' AND content IS NOT NULL AND rowid>
-        (SELECT rowid FROM memory_entries WHERE id=?) AND (source='manual' OR turn IS ?)`)
-        .get(request.generation,entry,request.entry,request.turn):null;
+      // A missing native turn ID is not a match across the next submitted prompt.
+      const reply=entry?this.db.prepare(`SELECT r.id,r.source,r.content FROM memory_entries r
+        JOIN memory_entries p ON p.generation=r.generation AND p.rowid<r.rowid
+        WHERE p.id=? AND r.id=? AND r.field='reply' AND r.content IS NOT NULL
+        AND (r.source='manual' OR (p.source='hook' AND r.turn IS p.turn))
+        AND (r.turn IS NOT NULL OR NOT EXISTS (
+          SELECT 1 FROM memory_entries n WHERE n.generation=p.generation
+          AND n.field='prompt' AND n.rowid>p.rowid AND n.rowid<r.rowid))`)
+        .get(request.entry,entry):null;
       if(entry && !reply) throw Error("REPLY_UNAVAILABLE");
       return {request,prior:this.proposal(id),reply};
     },()=>{
@@ -120,26 +125,28 @@ export class SqliteRequests {
     },approve);
   }
 
-  private project(id:string){
-    const request=this.source(id);
+  private project(request:ReturnType<SqliteRequests['source']>,cache=new Map<string,ReturnType<typeof assess>>()){
+    const {id}=request;
     const history=this.history(id);
     const link=history.at(-1);
-    const base={...request,offer:this.proposal(id),history};
+    const base={...request,offer:this.proposal(id),history,handoff:this.outgoing(id)};
     const unresolved={...base,commitment:null,remaining:[],open:true};
     if(!link?.mission) return {...unresolved,status:"unassigned",next:"review"};
     const state=this.k.missions.inspect(link.mission);
     if(!state.active || state.active.revision!==link.intent || state.cancelled || state.proposal)
       return {...unresolved,status:"review-link",next:"review"};
-    const view=assess(this.k,link.mission);
+    const view=cache.get(link.mission)??assess(this.k,link.mission);
+    cache.set(link.mission,view);
     return {...base,commitment:state.active.goal,open:!view.completion,
       status:view.completion?"verified":view.enabled?"active":"blocked",next:view.next,
       remaining:view.criteria.filter(c=>c.status!=="satisfied"),completion:view.completion?.id??null};
   }
 
-  show(id:string){return this.k.missions.store.snapshot(()=>this.project(id));}
+  show(id:string){return this.k.missions.store.snapshot(()=>this.project(this.source(id)));}
 
   list(){
-    return this.k.missions.store.snapshot(()=>this.sources().map(({id})=>this.project(id)));
+    const cache=new Map<string,ReturnType<typeof assess>>();
+    return this.k.missions.store.snapshot(()=>this.sources().map(request=>this.project(request,cache)));
   }
 
   private outgoing(id:string){

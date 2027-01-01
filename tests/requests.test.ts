@@ -96,3 +96,22 @@ it("rejects concurrent link changes and never inherits verification from a chang
     expect(f.r.show(a!)).toMatchObject({open:true,status:"review-link",commitment:null});
   }finally{f.close();}
 });
+
+it("refuses an unnumbered offer from a later prompt even in the same session",async()=>{
+  const f=await fixture();
+  try{
+    const {memory,interactive,requests}=f.local;
+    interactive.handle("claude",{session:"same",kind:"SessionStart",turn:null});
+    const key=interactive.list()[0]!.generation;
+    await memory.start(key,"C",5,[],yes);
+    for(const topic of ["early","later"]){
+      memory.ingest(key,"prompt",topic,null);
+      memory.ingest(key,"reply","offer "+topic,null);
+    }
+    const items=memory.read(key).events;
+    const [id]=await requests.track(items[0]!.id,[],yes);
+    await expect(requests.offer(id!,items[3]!.id,yes)).rejects.toThrow("REPLY_UNAVAILABLE");
+    await requests.offer(id!,items[1]!.id,yes);
+    expect(requests.show(id!).offer?.content).toBe("offer early");
+  }finally{f.close();}
+});

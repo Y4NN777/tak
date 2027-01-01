@@ -65,3 +65,14 @@ it("invalidates a delayed handoff, a corrected link and destination policy chang
     expect(other.requests.incoming()).toEqual([]);
   }finally{p.close();}
 });
+
+it("rejects a stale link approval that would silently withdraw a new handoff",async()=>{
+  const p=await pair();
+  try{
+    await expect(p.r.link(p.id,null,async()=>{
+      await p.r.handoff(p.id,p.path,p.destination,yes);
+    })).rejects.toThrow("STALE_APPROVAL");
+    expect(p.other.requests.incoming()).toHaveLength(1);
+    expect(p.r.show(p.id)).toMatchObject({handoff:{recipient:p.destination}});
+  }finally{p.close();}
+});
