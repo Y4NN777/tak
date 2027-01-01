@@ -7,20 +7,30 @@
 
 **Many turns. One mission.**
 
-Tak helps you define what counts as done, steer Claude Code and Codex as you work, and check the result against your original request. [Try the interactive demo](https://y4nn777.github.io/tak/).
+Tak helps you steer Claude Code and Codex through long coding sessions. It keeps your corrections, decisions and open checks together so you can see what still needs work after an interruption or a context reset.
 
-Imagine you ask Claude Code to **fix token expiry and keep the public API intact**. Halfway through, you ask a side question. Tomorrow you open Codex.
+[Watch a mission unfold](https://y4nn777.github.io/tak/) · [Try Tak locally](#try-tak)
 
-Tak shows you which checks passed and which failed. The API is intact, but a token still works at the exact moment it expires. You know where to pick up.
+## One mission, two goals
 
-## Pick up the thread
+**Make expired tokens unusable without breaking existing clients.** Claude Code says the fix is done. You ask a side question, the conversation gets compacted and you resume in Codex. What should the next prompt say?
 
-- **Before a turn**, check your draft for a constraint you may have left out.
-- **During a run**, set limits on what the agent can do on its own.
-- **After an interruption**, review open requests and bring the relevant context into the next turn.
-- **When the agent says “done”**, inspect the checks behind each result.
+| Goal | Evidence from the first attempt |
+|---|---|
+| Keep the public API stable | The contract test passed. |
+| Reject tokens the instant they expire | A token still works when `now == expiresAt`. |
 
-You choose what Tak remembers locally. You can review a proposed prompt, change it or discard it. Asking an agent for a separate suggestion or sending context requires your approval.
+> Fix the equality case. Keep the public API unchanged. Run both checks again on the new code.
+
+The mission is the work you want to finish. Each goal is a result you can verify. One passing test leaves the mission open.
+
+## What you can do today
+
+- Review a draft for missing constraints and decide what to share.
+- Set limits on autonomous work and pause it when you need to.
+- Recover a failed attempt, review a continuation prompt and inspect the evidence.
+
+The Linux preview works with one active goal at a time. The animation illustrates the [planned workflow](docs/SPEC.md#tc-05a) for tracking multiple goals independently and resuming automatically after compaction.
 
 <a id="linux-installation-and-diagnostics"></a>
 
