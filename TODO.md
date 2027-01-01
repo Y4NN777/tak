@@ -16,9 +16,9 @@ The first slice follows one request through a side question and a host switch. P
 | TC-02 | [Requests across sessions](docs/SPEC.md#tc-02) | P0 | TC-01, IL-02 | Planned |
 | TC-03 | [Interruptions and branches](docs/SPEC.md#tc-03) | P0 | TC-02, IL-08, IL-09 | Planned |
 | TC-04 | [Attention and control](docs/SPEC.md#tc-04) | P0 | TC-03, P1-A | Planned |
-| TC-05 | [Prompt intelligence](docs/SPEC.md#tc-05) | P1 | TC-04, IL-05 | Planned |
+| TC-05 | [Prompt intelligence and background realignment](docs/SPEC.md#tc-05) | P1 | TC-04, IL-05 | Planned |
 | TC-06 | [Permanent and on-demand operation](docs/SPEC.md#tc-06) | P1 | TC-04 | Planned |
-| TC-07 | [Terminal workspace](docs/SPEC.md#tc-07) | P1 | TC-04 | Planned |
+| TC-07 | [Live terminal workspace](docs/SPEC.md#tc-07) | P1 | TC-04 | Planned |
 | TC-08 | [Readable first use](docs/SPEC.md#tc-08) | P1 | PKG-02, TC-02 | Planned |
 | TC-09 | [Scoped verification](docs/SPEC.md#tc-09) | P1 | IL-06, P1-A | Planned |
 | TC-10 | [Tak Context](docs/SPEC.md#tc-10) | P1 | TC-02, P1-D | Planned |

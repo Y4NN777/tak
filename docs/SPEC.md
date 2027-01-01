@@ -357,9 +357,13 @@ Return to one ordered view of decisions, delegated work and information. Three s
 
 ### TC-05
 
-**Prompt intelligence** · Requires TC-04, IL-05.
+**Prompt intelligence and background realignment** · Requires TC-04, IL-05.
 
 Before a turn suggest a missing condition with a reference. During execution flag a forgotten request. Afterwards let the user navigate prompt → response → correction → action → outcome, including unresolved and autonomous turns. Contrast a recurring correction with a counterexample. Explain supporting samples, coverage and uncertainty. Test edit, decline, mute and acceptance for this draft only. No silent rewrite, send, inferred causal claim or promotion to a reusable rule. With inference disabled retain factual history and deterministic reminders.
+
+**Background realignment.** Replay a mid-turn steer followed by compaction with two sessions open. Recompose the next prompt from [the isolated working window](DESIGN.md#keeping-a-working-context). Preserve the correction, original obligations and current evidence, exclude the other session and discarded assumptions. Test a rejected edit, authorized delivery at the next supported boundary and a manual fallback. Show prepared, delivered, acknowledged and resumed states separately. Drop a late answer after a newer steer. Assert no recursive dispatch.
+
+Qualify observation, isolated inference and delivery independently for Claude Code, Codex and any proposed ChatGPT connector. Demonstrate a live isolated operation before advertising reuse. On unsupported hosts, refusal, expiry or quota exhaustion, expose the gap and retain local reconstruction without switching providers.
 
 ### TC-06
 
@@ -369,9 +373,9 @@ Run the same mission on demand with full local opt-in and through a resident ser
 
 ### TC-07
 
-**Terminal workspace** · Requires TC-04.
+**Live terminal workspace** · Requires TC-04.
 
-Open directly on what needs attention. Use only the keyboard in a narrow, colorless terminal to find the interrupted request, compare branches, inspect current proof and preview a safe next step. Verify identical facts in list, graph and CLI. Cover missions, prompt history, decisions, context exclusions, evidence and settings. Show suggestions and repository previews when available. Disable absent features with reasons. Revoke access with a detail pane open and reject a stale approval. Complete the walkthrough without Proof, Tak Context or a network connection.
+Open directly on what needs attention. Follow two sessions live without manual refresh. Disconnect and reconnect during a steer, recover missing updates without duplicates and show staleness. Navigate from a result back to its submitted prompt, earlier versions, interruptions, advice and accepted or dismissed suggestions. Label uncertain associations. Use only the keyboard in a narrow, colorless terminal to find the interrupted request, compare branches, inspect current proof and preview a safe next step. Verify identical facts in list, graph and CLI. Cover missions, prompt history, decisions, context exclusions, evidence and settings. Show suggestions and repository previews when available. Disable absent features with reasons. Revoke access with a detail pane open and reject a stale approval. Complete the walkthrough without Proof, Tak Context or a network connection.
 
 ### TC-08
 

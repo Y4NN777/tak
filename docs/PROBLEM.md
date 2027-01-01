@@ -12,6 +12,8 @@ The scarce resource is the engineer's attention. A side question during a long r
 
 ## Context
 
+While work is running, the engineer needs a live view across connected sessions and a way to steer one without losing the others. Afterwards, the same view should explain how a prompt, correction or interruption related to the eventual result and suggest what to try next. A compacted agent can need a fresh instruction even when the human request has never changed.
+
 An agent can execute a series of actions toward a goal, but the user still needs to communicate what matters, clarify decisions, monitor progress, correct misunderstandings, and decide whether the result is acceptable. Native goal and continuation mechanisms can reduce repeated prompting. They do not, by themselves, establish that the goal faithfully represents the user's intent or that the result satisfies it.
 
 Tak starts with coding agents. Its proposed role is to augment human intent, maintain it across execution, adapt the context supplied to the agent, and use evidence to determine whether further work is needed. The prompt is an instruction derived from the current intent, not the unit of work that must persist.

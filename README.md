@@ -4,11 +4,11 @@
 
 **Your intent. Unbroken.**
 
-Tak works alongside Claude Code and Codex to keep your agents focused on what you actually asked for. State your goal once. Tak carries your constraints, confirmed decisions and next steps across sessions. When the agent says it’s done, Tak checks the evidence. If an attempt goes wrong, you can recover without silently discarding good work or undoing decisions you already confirmed.
+Tak is a task companion for engineers working with agents. Ask a side question halfway through a long run, come back tomorrow or switch agents. You should be able to see which requests are still open, what changed and what actually passed.
 
-**Linux preview.** You decide what to share, which checks to run and when to continue. Automatic delivery depends on the client and your approval.
+**Available in the Linux preview.** With Claude Code and Codex you can confirm a mission, deliver relevant context on supported turns, inspect evidence and recover selectively. Automatic delivery depends on the client and your approval.
 
-**Planned task companion.** [Follow the design](docs/DESIGN.md#worked-interruption) for branching conversations, prompt coaching and a terminal workspace. The preview tracks attached missions and receipts. It does not automatically archive conversations.
+**Where Tak is going.** [Follow a request through an interruption](docs/DESIGN.md#worked-interruption). The [companion plan](docs/SPEC.md#task-companion) connects a live terminal dashboard, searchable prompt history and coaching with an isolated context window that can help an agent get back on track after steering or compaction. Support for each host operation must be demonstrated separately.
 
 [Resume development](TODO.md#resume-here) · [Try a local mission](#try-a-local-mission) · [Verify a result](#verify-a-mission) · [Connect an agent](#connect-an-interactive-session)
 
