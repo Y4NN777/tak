@@ -12,3 +12,11 @@ it("ships scalable Tak artwork and raster images at their advertised sizes",()=>
     expect([png.readUInt32BE(16),png.readUInt32BE(20)]).toEqual([w,h]);
   }
 });
+
+it("uses the unboxed transparent mark as the favicon on both pages",()=>{
+  const svg=readFileSync("site/assets/favicon.svg","utf8");
+  expect(svg).not.toMatch(/<rect|background/i);
+  expect(svg).toBe(readFileSync("site/assets/mark.svg","utf8"));
+  for(const page of ["index","brand"])
+    expect(readFileSync("site/"+page+".html","utf8")).toContain('rel="icon" href="assets/favicon.svg?v=2"');
+});

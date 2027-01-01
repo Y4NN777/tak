@@ -26,7 +26,7 @@ it("publishes only the two Relay pages and brand artwork without invoking the Ne
 
 it("makes the mission, operator choices and evidence accessible from Relay",()=>{
   const page=readFileSync("site/index.html","utf8");
-  for(const name of ["interrupt","compact","switch","inspect","reset","workflow","detail"])
+  for(const name of ["track","workflow","mission-film"])
     expect(page).toContain('id="'+name+'"');
   for(const name of ["logo.svg","favicon.svg","share.png","apple-touch-icon.png"])
     expect(page).toContain("assets/"+name);
@@ -39,4 +39,15 @@ it("keeps public documentation links on the permanent trunk",()=>{
   const page=readFileSync("site/index.html","utf8");
   expect(page).toContain("Y4NN777/tak/blob/main/docs/CLI.md");
   expect(page).not.toContain("/develop/");
+});
+
+it("presents an automatic mission example with a static alternative and honest scope",()=>{
+  const page=readFileSync("site/index.html","utf8");
+  const film=page.split('id="mission-film"')[1]?.split("</section>")[0];
+  expect(film).toBeDefined();
+  expect(film).not.toMatch(/<button|<dialog/);
+  expect(page).toContain("prefers-reduced-motion");
+  expect(page).toContain("requestAnimationFrame");
+  expect(page).toContain("TODO.md#resume-here");
+  expect(page).toContain("Linux preview");
 });

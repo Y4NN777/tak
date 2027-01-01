@@ -877,3 +877,7 @@ The local documentation check initially found 45 stories against the revised exp
 The merge of 4ecd42e and 9daefbb resolved the README conflict with the approved Relay text and logo. The resulting tree matched 9daefbb. The previous source promotion records above are historical. Use the [trunk workflow](docs/MAINTENANCE.md#trunk-based-development) going forward.
 
 The new workflow and Pages link checks failed on the old branch targets. The rehearsal test failed on an exact trunk checkout because the script required an extra commit. Targeted Vitest suites passed after correction, including rejection of older, newer and dirty checkouts. No release approval or live host qualification is implied.
+
+## 2027-01-01 · Public mission walkthrough
+
+The previous favicon failed the transparent-mark check and the previous illustration required user input. After the changes, six site and brand tests passed. A browser check caught an incorrect final status index. After correction, Chromium followed all seven scenes and the loop at seven widths from 320 to 1440 px, checked both passing results, reduced motion, the six workflow examples and favicon alpha. This is a scripted illustration of the target workflow. It supplies no evidence of live host support.
