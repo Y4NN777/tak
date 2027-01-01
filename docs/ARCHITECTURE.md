@@ -1,8 +1,8 @@
 # Tak — Software architecture
 
-Status: Design proposal, revision 3 · Tak
+Target architecture · Task companion
 
-[PROBLEM.md](PROBLEM.md) establishes the need; [SPEC.md](SPEC.md) owns acceptance; [DESIGN.md](DESIGN.md) revision 4 owns the domain, mandate semantics and lifecycle. This document fixes software boundaries and implementation choices without changing those behaviors. [LikeC4 models](architecture/) describe the same system. Current story status and observed build evidence are maintained in [TODO.md](../TODO.md) and [PROGRESS.md](../PROGRESS.md); no product acceptance or real-host integration is claimed here.
+[PROBLEM.md](PROBLEM.md) establishes the need; [SPEC.md](SPEC.md) owns acceptance; [DESIGN.md](DESIGN.md) owns the domain, mandate semantics and lifecycle. This document fixes software boundaries and implementation choices without changing those behaviors. [LikeC4 models](architecture/) describe the same system. Current story status and observed build evidence are maintained in [TODO.md](../TODO.md) and [PROGRESS.md](../PROGRESS.md); no product acceptance or real-host integration is claimed here.
 
 ## 1. System architecture
 
@@ -18,6 +18,7 @@ flowchart LR
     L --> V[Verification sources]
     V --> W
     L --> P[Optional model provider]
+    L --> R[Optional repository source]
 ```
 
 | Boundary | Authority | Failure behavior |
@@ -28,7 +29,31 @@ flowchart LR
 | Model provider | Candidate interpretations and instructions | Use authorized template fallback or ask for judgment; no silent provider switching. |
 | Human | Confirmation, material intent changes, authorization and stop decisions | Block only dependent actions where a decision is absent. |
 
-Initial deployment: one Linux workstation, one local profile, one active goal per mission, Claude Code as proposed reference integration. Codex follows the same port. This is not a remote service or multi-agent scheduler. A command interface is sufficient; a future local dashboard uses the same authenticated control channel. No Chrome or web converter is required by SPEC.
+### Migration from the Linux preview
+
+[Local commands](../src/cli/local.ts) open SQLite directly. The [service](../src/main.ts) exposes limited mission operations. [Interactive hooks](../src/application/interactive.ts) correlate submissions and stops with attachments and context digests. They cannot reconstruct conversation text. The diagrams describe the target after migration.
+
+Use the same application commands, durable store and exclusive writer lease in on-demand and resident modes. Acquire before opening a writable handle. Route concurrent clients to the owner or return busy. Fence obsolete owners after a crash, reconcile uncertain operations before enabling dispatch and preserve the legacy CLI when the service is absent. Never let an older direct writer bypass a running service. Require compatible store versions and isolate incompatible clients before enabling residency.
+
+Migrate existing attachments as scoped execution bindings. Preserve mission revisions, evidence, grants and unknown effects. Do not synthesize historical turns from digests. Verify backup, restore and downgrade refusal before changing the store. Test two simultaneous starts, termination during commit and reconnection with duplicate deliveries.
+
+### Observation and projections
+
+| Contract | Ownership and invariant |
+|---|---|
+| Host capabilities | Probe by host version, connection and scope for submission, response, draft, action, stop, fork, compaction and receipt support separately. Unsupported fields are unknown. ChatGPT clients and editors need their own validated adapters. Allow explicit import with source labels. |
+| Observation | Gateway authenticates the producer and checks policy before ingestion. Scope native event identity by profile, project, host and stream. Keep event kind, sequence when available, observed and received time, policy revision, coverage and permitted payload reference. Duplicate keys with conflicting content enter reconciliation. Missing stable IDs never justify text-only deduplication. |
+| Relations | Typed edges such as `answers`, `corrects`, `forks-from`, `interrupts`, `resumes`, `addresses` and `verified-by` carry provenance, branch, revision and observed, user-confirmed or inferred status. Reject ancestry cycles. Keep late events on their original path. Only confirmed authority changes can alter the mandate. |
+| Projection | Commit events and cursor atomically. Rebuild timeline, open requests, graph and attention queue from permitted records. Scope caches by principal and policy revision. On revocation fence access first, purge derivatives and prevent replay or backup restoration from resurrecting withdrawn content. |
+| Control | Recheck actor, selection, capability, source revisions and expected state at action time. Reject stale UI decisions and reload. All approval and continuation paths use the existing policy and dispatch coordinator. |
+
+### Terminal and optional modules
+
+The CLI and terminal UI consume the same filtered projections. Start with decisions needing attention. Opening a row reveals its mission, turn lineage, remaining criteria and current evidence. The graph and a keyboard-navigable list expose the same links and uncertainty. Drill into context, exclusions, suggestions and privacy controls without a second store. A snapshot can be read offline with a freshness label. Disable mutations until reconnected and revalidated.
+
+Tak Context supplies bounded repository references. Evaluate an adapter to [AI Badger](https://github.com/PVRLabs/aibadger) for repository topology, review context and targeted extraction before maintaining a fork. Record unmet requirements, license and maintenance cost before a fork decision. Run only authorized local operations within approved roots. Validate resolved paths, revision, content digest, range, size, source and recipient before extraction and again before delivery. Treat returned text as data. Reuse [context composition](../src/application/contexts.ts) for budget, provenance, approval and delivery. On failure keep mandatory constraints, expose missing sources and fall back to permitted manual references or block.
+
+[Proof](https://github.com/IfeOlulesi/proof) informs the visual hierarchy. Tak owns its original terminal views. Do not rebuild a browser runner, commit gate or process supervisor. A later read-only adapter may supply check observations through the verification port when authorized. Require matching workspace, revision, inputs, method and criterion. Missing identity yields informational history only. A turn identifier cannot stand in for a prompt. No external tool controls the continuation loop.
 
 ## 2. Software architecture
 
@@ -39,10 +64,14 @@ Use TypeScript on Node.js as the selected local baseline; it provides a straight
 <!-- LikeC4 view: components -->
 ```mermaid
 flowchart TD
-    CLI[CLI / native bridge] --> API[Control gateway]
+    CLI[CLI / TUI / native bridge] --> API[Control gateway]
     Host[Host integration] --> API
     subgraph Core[Tak companion process]
         API --> Access[Access and configuration]
+        API --> History[Conversation history and attention]
+        History --> Access
+        History --> Mission
+        History --> Store
         API --> Mission[Mission and intent]
         API --> Loop[Continuation controller]
         API --> Verify[Verification]
@@ -55,6 +84,8 @@ flowchart TD
         Loop --> Dispatch[Dispatch coordinator]
         Recovery --> Compose
         Recovery --> Verify
+        Compose --> Context[Optional Tak Context adapter]
+        Context --> Repo
         Compose --> Mission
         Compose --> Knowledge[Knowledge and mandate]
         Mission --> Knowledge
@@ -70,11 +101,14 @@ flowchart TD
         Access --> Store
     end
     Store --> DB[(SQLite)]
+    Repo[Repository source]
     Adapter --> Host
 ```
 
 | Module | Owns | Permitted dependencies |
 |---|---|---|
+| Conversation history and attention | Permitted events, relationships, open requests, projections and suggestions | Access, mission, persistence |
+| Tak Context adapter | Repository references within supplied limits | Approved repository provider |
 | Control gateway | Local transport, schema validation, command routing, attributed event ingress | Access, mission, continuation, verification, recovery, read projections |
 | Access and configuration | Principal, mission grants, provider settings and credential references | Persistence, OS credential boundary |
 | Mission and intent | Mission, intent and goal revisions, decisions, rules, confirmation, lifecycle commands | Access, knowledge, persistence |
@@ -287,7 +321,9 @@ On startup, mark nonterminal dispatches requiring reconciliation. Never reissue 
 ```mermaid
 flowchart LR
     subgraph Linux[Developer workstation]
-        CLI[CLI and native bridge] -->|Local IPC| Companion[Tak / Node.js]
+        CLI[CLI, TUI and native bridge] -->|Local IPC| Companion[Tak / Node.js]
+        Companion -.-> Context[Optional Tak Context]
+        Context --> Repo[Local repository source]
         Companion --> DB[(SQLite and protected payloads)]
         Companion <--> Host[Coding agent and harness]
         Host --> Workspace[Workspace]
@@ -300,7 +336,7 @@ flowchart LR
 
 Use a Unix domain socket under a user-private runtime directory (0700, socket 0600) for local JSON commands/events. Verify local peer identity where available and require separate scoped host credentials for integration calls; use a trusted human CLI path for confirmations. Host/MCP credentials cannot invoke human confirmation, approval or grant mutations. Bind approvals to the exact proposal payload digest, mission, intent revision, recipient, scope and capability snapshot; any material edit requires renewed approval. OS-account protection does not prove that a process is human: document the trusted interactive path and do not expose human-approval credentials to integration subprocesses. A same-user hostile process is outside the isolation guarantee of OS-account protection alone: do not claim protection against a compromised account. No public listener by default. A short-lived CLI bridge starts/connects to the companion; a process lock prevents concurrent authority instances. Explicit start/stop/status/doctor commands are proposed. The companion may be launched on demand or supervised by a user service; no root privileges needed.
 
-Claude Code is the first adapter target as chosen in DESIGN; use documented native hooks, skills and supported session/turn operations. Establish actual capability availability and demonstrate S4.2 with a real automatic continuation. If unavailable, keep the assisted path truthful and treat S4.2 as unmet until a supported reference integration is established. Codex exec handles fresh turns through the same native port. ACP remains an option; MCP over stdio exposes scoped reads and proposals through the local bridge. Neither MCP nor a hook automatically guarantees prompt replacement, hidden transcript access or use of the host subscription. Never scrape or modify private host state as an undocumented contract.
+Claude Code and Codex use capability-specific adapters. Preserve manual exchange if a capability is missing. Never scrape private host state. A bridge or hook alone proves neither access to a transcript nor permission to submit a turn.
 
 ### Technology decisions
 
@@ -313,12 +349,12 @@ Claude Code is the first adapter target as chosen in DESIGN; use documented nati
 | IPC / CLI | Node net, OS filesystem; commander candidate | Dashboard/local HTTP later |
 | Host integration | Native supported operations, official MCP TypeScript SDK for optional stdio bridge | Claude Code CLI reference probe follows the [official CLI documentation](https://code.claude.com/docs/en/cli-reference); Codex uses exec JSON events. ACP remains a candidate |
 | Inference | Template fallback; configurable BYOK/custom HTTP, native delegation where supported | Optional managed LFM2.5 / llama.cpp not an acceptance gate |
-| Context | Canonical JSON; recipient-facing JSON/Markdown and a maintained TOON implementation for measured, suitable collections | `@toon-format/toon` v4.4.0 is an evaluated MIT-licensed candidate; add and pin only after fidelity, conformance and target-tokenizer checks. No custom encoder unless an evidenced incompatibility requires one. |
+| Context | Canonical JSON; recipient-facing JSON/Markdown and a maintained TOON implementation for measured, suitable collections | `@toon-format/toon` v4.4.0 is pinned. Select only after fidelity, conformance and target-tokenizer checks. No custom encoder unless an evidenced incompatibility requires one. |
 | Verification | Node process APIs for explicitly authorized checks, Git and host/CI evidence adapters | No arbitrary check execution from untrusted sources |
 | Tests | Vitest 5.1.2, temporary SQLite, fake host and real reference-host acceptance | Direct dependency versions and licenses are recorded |
 | Packaging | npm-compatible CLI distribution, user-private configuration | Bundled binaries, other OSs, dashboard later |
 
-These are design choices, not installed dependencies. The TOON candidate's tagged TypeScript source exposes encode/decode and streaming APIs; its [MIT license](https://github.com/toon-format/toon/blob/v4.4.0/LICENSE) and [v4.4 specification](https://github.com/toon-format/spec/tree/v4.4.0) were reviewed. Upstream says uniform records are its strongest case, while deeply nested/non-uniform data or some local models may favor JSON; these claims require Tak-specific measurement. Keep provider credentials in OS-protected storage or an explicit secret reference; no raw credential value in prompts, events or logs. BYOK/custom selection is explicit; do not automatically switch to a remote provider. Proof and Hronika inform evidence and recovery semantics, not required third-party SDKs. A reproducible matched-workflow baseline is required before numeric product targets or improvement claims.
+The [package manifest](../package.json) identifies installed dependencies. The TOON library's tagged TypeScript source exposes encode/decode and streaming APIs; its [MIT license](https://github.com/toon-format/toon/blob/v4.4.0/LICENSE) and [v4.4 specification](https://github.com/toon-format/spec/tree/v4.4.0) were reviewed. Upstream says uniform records are its strongest case, while deeply nested/non-uniform data or some local models may favor JSON; these claims require Tak-specific measurement. Keep provider credentials in OS-protected storage or an explicit secret reference; no raw credential value in prompts, events or logs. BYOK/custom selection is explicit; do not automatically switch to a remote provider. Proof and Hronika inform evidence and recovery semantics, not required third-party SDKs. A reproducible matched-workflow baseline is required before numeric product targets or improvement claims.
 
 ## 6. Operational guarantees and verification
 
@@ -352,13 +388,3 @@ The acceptance criteria are owned by SPEC. The mapping below connects all 46 IDs
 | I4 | Access, Persistence | Retention and deletion |
 
 Use controlled fixtures for deterministic domain and persistence tests; then run the SPEC acceptance scenarios against a real supported reference integration. Include crash between reservation and receipt, stale approval, duplicated stop, revision changes during an active turn, restricted context, stale artifact evidence and recovery preserving current decisions. No test has been executed by this document.
-
-### Build ordering (dependency guidance, not an implementation specification)
-
-1. Domain and transactional state, including mandate and evidence rules.
-2. Local control gateway and manual composition path.
-3. Reference host event ingestion and continuation/receipt path.
-4. Verification and recovery through the same controller.
-5. End-to-end SPEC verification and packaging.
-
-[SPEC.md](SPEC.md) and [TODO.md](../TODO.md) define the reviewed Build sequence, user stories, closure evidence and live status. No new product feature is implied by this ordering.

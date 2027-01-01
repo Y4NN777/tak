@@ -11,12 +11,15 @@ model {
   developer = person 'Developer'
   agent = system 'Coding agent and harness'
   workspace = system 'Workspace and tools'
+  repo = system 'Optional local repository source'
   provider = system 'Optional model provider'
   checks = system 'Verification sources and CI'
   layer = system 'Tak' {
-    cli = container 'CLI and native bridge'
+    cli = container 'CLI, TUI and native bridge'
     companion = container 'Tak companion' {
       technology 'TypeScript / Node.js'
+      history = component 'Conversation history and attention'
+      contextAdapter = component 'Optional Tak Context adapter'
       gateway = component 'Control gateway'
       access = component 'Access and configuration'
       mission = component 'Mission and intent'
@@ -34,6 +37,12 @@ model {
     }
     database = datastore 'SQLite and protected payloads'
   }
+  layer.companion.gateway -> layer.companion.history 'Routes authorized observations and queries'
+  layer.companion.history -> layer.companion.access 'Checks current visibility'
+  layer.companion.history -> layer.companion.mission 'Reads unresolved obligations'
+  layer.companion.history -> layer.companion.storage 'Records events and builds projections'
+  layer.companion.composition -> layer.companion.contextAdapter 'Requests scoped references'
+  layer.companion.contextAdapter -> repo 'Reads permitted slices'
   developer -> layer.cli 'Captures, confirms and controls'
   developer -> agent 'Works with coding agent'
   layer.cli -> layer.companion.gateway 'Local authenticated JSON'
@@ -79,7 +88,7 @@ model {
 views {
   view context {
     title 'System context'
-    include developer, layer, agent, workspace, provider, checks
+    include developer, layer, agent, workspace, provider, checks, repo
   }
   view containers of layer {
     title 'Containers and durable state'
