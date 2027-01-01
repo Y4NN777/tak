@@ -1,8 +1,8 @@
 # Tak
 
-**Your intent. Unbroken.**
+**Many turns. One mission.**
 
-Tak helps you pick up where you left off with Claude Code and Codex. It keeps track of what you asked for, what changed along the way, and what the agent can prove it finished.
+Tak helps you define what counts as done, steer Claude Code and Codex as you work, and check the result against your original request. [Try the interactive demo](https://y4nn777.github.io/tak/).
 
 Imagine you ask Claude Code to **fix token expiry and keep the public API intact**. Halfway through, you ask a side question. Tomorrow you open Codex.
 
@@ -11,6 +11,7 @@ Tak shows you which checks passed and which failed. The API is intact, but a tok
 ## Pick up the thread
 
 - **Before a turn**, check your draft for a constraint you may have left out.
+- **During a run**, set limits on what the agent can do on its own.
 - **After an interruption**, review open requests and bring the relevant context into the next turn.
 - **When the agent says “done”**, inspect the checks behind each result.
 
