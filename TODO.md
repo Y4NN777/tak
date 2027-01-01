@@ -4,7 +4,7 @@ This is the sole live work queue and source of story status. The acceptance crit
 
 ## Resume here
 
-Start with [TC-04](docs/SPEC.md#tc-04). Build the attention view from [TC-03 request events](PROGRESS.md#tc-03-interruptions-and-branches) and current evidence. Preserve independent work and surface decisions that block safe continuation.
+Start with [TC-05](docs/SPEC.md#tc-05). Build on [TC-04 attention and control](PROGRESS.md#tc-04-attention-and-control). Keep deterministic reminders available without inference and require review before changing a draft.
 
 ## Task companion
 
@@ -15,8 +15,8 @@ The first slice follows one request through a side question and a host switch. P
 | TC-01 | [Observation and consent](docs/SPEC.md#tc-01) | P0 | P0-C | Verified on Linux |
 | TC-02 | [Requests across sessions](docs/SPEC.md#tc-02) | P0 | TC-01, IL-02 | Verified on Linux |
 | TC-03 | [Interruptions and branches](docs/SPEC.md#tc-03) | P0 | TC-02, IL-08, IL-09 | Verified on Linux |
-| TC-04 | [Attention and control](docs/SPEC.md#tc-04) | P0 | TC-03, P1-A | Next |
-| TC-05 | [Prompt intelligence and background realignment](docs/SPEC.md#tc-05) | P1 | TC-04, IL-05 | Planned |
+| TC-04 | [Attention and control](docs/SPEC.md#tc-04) | P0 | TC-03, P1-A | Verified on Linux |
+| TC-05 | [Prompt intelligence and background realignment](docs/SPEC.md#tc-05) | P1 | TC-04, IL-05 | Next |
 | TC-06 | [Permanent and on-demand operation](docs/SPEC.md#tc-06) | P1 | TC-04 | Planned |
 | TC-07 | [Live terminal workspace](docs/SPEC.md#tc-07) | P1 | TC-04 | Planned |
 | TC-08 | [Readable first use](docs/SPEC.md#tc-08) | P1 | PKG-02, TC-02 | Planned |
