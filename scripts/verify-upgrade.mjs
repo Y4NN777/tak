@@ -1,4 +1,4 @@
-// Invoke only with trusted, installed schema-7 or schema-8 and candidate schema-9 package directories.
+// Invoke only with trusted, installed schema-7 through schema-9 and candidate schema-12 package directories.
 import assert from "node:assert/strict";
 import {writeFileSync, mkdtempSync, rmSync} from "node:fs";
 import {resolve, join} from "node:path";
@@ -68,17 +68,17 @@ try {
   db = new Database(join(home,"tak.sqlite"));
   const version = () => db.prepare("SELECT MAX(version) FROM schema_migrations").pluck().get();
   const initial=version();
-  assert([7,8].includes(initial));
+  assert([7,8,9].includes(initial));
   db.exec("CREATE TRIGGER fail_upgrade BEFORE INSERT ON schema_migrations BEGIN SELECT RAISE(ABORT,'fixture failure'); END");
   assert.throws(()=>next.openLocal(home,project),/fixture failure/);
   assert.equal(version(),initial);
-  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='memory_grants'").get(),undefined);
+  assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name='tracked_requests'").get(),undefined);
   local = old.openLocal(home,project);
   assert.deepEqual(state(),before);
   local.close();
   db.exec("DROP TRIGGER fail_upgrade");
   local = next.openLocal(home,project);
-  assert.equal(version(),9);
+  assert.equal(version(),12);
   assert.deepEqual(state(),before);
   assert.equal(local.control.status(active.id).state,"active");
   assert.equal(local.control.status(pending.id).next,"reconcile");
@@ -88,7 +88,7 @@ try {
   local = next.openLocal(home,project);
   assert.equal(local.knowledge.view(active.id).decisions.length,0);
   assert.deepEqual(snapshot(local,pending.id),before[1]);
-  console.log(initial+" -> rollback -> 9: active, interrupted, scoped deletion OK");
+  console.log(initial+" -> rollback -> 12: active, interrupted, scoped deletion OK");
 } finally {
   local?.close();
   db?.close();

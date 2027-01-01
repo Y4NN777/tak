@@ -1,3 +1,4 @@
+import { SqliteRequests } from "../adapters/storage/requests.js";
 import { SqliteMemory } from "../adapters/storage/memory.js";
 import { Interactive } from "../application/interactive.js";
 import { SqliteSessions } from "../adapters/storage/interactive.js";
@@ -44,6 +45,7 @@ export function openLocal(
     const sessions=new SqliteSessions(db,missions.scope);
     return {
       missions, knowledge, control,
+      requests:new SqliteRequests(db,knowledge),
       memory:new SqliteMemory(db,missions.scope,sessions),
       interactive: new Interactive(knowledge,sessions,new SqliteObservations(db)),
       verification: new Verification(knowledge, runVitest),
