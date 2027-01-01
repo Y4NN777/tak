@@ -66,3 +66,24 @@ it("bounds in-flight waits by the approved deadline",async()=>{
     expect(f.local.control.status(f.id).next).toBe("reconcile");
   }finally{f.close();}
 });
+
+it("fences the last pending send when another process withdraws during refresh",async()=>{
+  const f=await fixture();
+  const other=openLocal(f.home,f.dir);
+  try{
+    let calls=0,refreshes=0;
+    const c=new Controller(f.local.knowledge,f.local.observations,{
+      interruptible:true,refresh:async()=>{
+        if(++refreshes===4) other.control.transition(other.missions.inspect(f.id),"assisted");
+        return "fixture";
+      },
+      start:async()=>{calls++;return {status:"unknown"};},
+    });
+    const stop=await f.stop();
+    await c.authorize(f.id,stop,2,2,yes);
+    await expect(c.send(f.id,stop,yes)).rejects.toThrow();
+    expect(refreshes).toBe(4);
+    expect(calls).toBe(0);
+    expect(c.history(f.id)).toEqual([]);
+  }finally{other.close();f.close();}
+});
