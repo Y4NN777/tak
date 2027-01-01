@@ -13,6 +13,11 @@ Usage:
   tk doctor
   tk hosts
   tk hooks claude|codex
+  tk attention [observer|companion|coach|supervised]
+  tk attention dismiss <advice-id>
+  tk attention record <mission> native|tak|demo <start-ms> <end-ms> complete|partial
+  tk attention timing native|tak|demo <mission> [more...]
+  tk attention erase native|tak|demo
   tk request list|incoming
   tk request mark <request> <current-path> <action> [reference]
   tk request track <prompt-entry> [--split]
@@ -155,6 +160,15 @@ export async function runCli(args: string[]): Promise<number> {
         const { hook } = await import("./cli/hook.js");
         printJson(await hook(agent,process.stdin));
       }
+      return 0;
+    }
+    case "attention": {
+      const {openLocal}=await import("./cli/local.js");
+      const {attentionCommand}=await import("./cli/attention.js");
+      const {approve}=await import("./cli/mission.js");
+      const local=openLocal();
+      try{printJson(await attentionCommand(local,args.slice(1),approve));}
+      finally{local.close();}
       return 0;
     }
     case "request": {
