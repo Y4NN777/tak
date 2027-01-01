@@ -33,6 +33,14 @@ Record who asked, what was submitted, what the agent offered, what the user acce
 
 Distinguish a side question from steering the current attempt, queuing later work or replacing the goal. A host interruption suspends confidence in progress. A retry, regeneration or fork creates a distinct attempt or path with its own evidence. Compaction changes available context. Neither a new message nor a host stop proves resumption. Require a correlated observation or explicit confirmation of where work continued. Retain unknowns when the host cannot supply that link.
 
+### Keeping a working context
+
+Keep a separate, bounded working window for each authorized thread. It can outlive a host context reset. Rebuild it from the current mandate, branch, latest steering, open requests, trusted results, unresolved effects and permitted references. The dashboard can aggregate status across windows without combining their model inputs.
+
+When a user steers, preserve the exact instruction where authorized. Determine whether it changes the plan, the mandate or only the conversation. After compaction replace shortcuts that rely on lost context with self-contained guidance. For example, after a license question and a reset, prepare “Resume the prototype. Screen review is still open. Verify the interaction on the current build. The license question was answered.” Never invent that the work resumed.
+
+Use the connected host's intelligence in a separate authorized context where supported. Keep a proposed prompt distinct from the original, its delivery and its observed outcome. Show the difference, why each reference matters and what was omitted. In assisted mode the engineer can edit or reject it. Background delivery requires a valid scoped permission and a supported injection point. Otherwise offer a copyable handoff. No hook implies permission to run a model.
+
 ### Worked interruption
 
 1. The developer asks for an interactive prototype and a review of every screen. The agent offers a specification and begins work.
@@ -381,7 +389,7 @@ These choices describe the target. See [software boundaries](ARCHITECTURE.md) fo
 | Custom endpoint | User-authorized local or remote endpoint. | Explicit error or authorized deterministic fallback. |
 | Managed | Optional managed inference service receiving only minimized authorized context. | No automatic external transfer or provider switch. |
 
-LFM2.5 and llama.cpp are prior candidates, not a new mandatory deployment. DSPy/GEPA and related optimization techniques remain possible improvements, not dependencies or acceptance gates. A local dashboard may expose the same authorized inspection and control operations as the CLI; it does not own a second copy of the mandate. The initial SPEC does not require managed inference, a dashboard, Chrome, distributed synchronization or cross-mission learning.
+A host connection, read permission, an isolated inference operation and permission to deliver are four independent capabilities. The terminal dashboard shares CLI authority and follows the same retention limits.
 
 ## Verification
 

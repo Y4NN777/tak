@@ -47,6 +47,12 @@ Migrate existing attachments as scoped context-delivery bindings only. Preserve 
 | Projection | Commit events and cursor atomically. Rebuild timeline, open requests, graph and attention queue from permitted records. Scope caches by principal and policy revision. On revocation fence access first, purge derivatives and prevent replay or backup restoration from resurrecting withdrawn content. |
 | Control | Recheck actor, selection, capability, source revisions and expected state at action time. Reject stale UI decisions and reload. All approval and continuation paths use the existing policy and dispatch coordinator. |
 
+### Isolated reasoning and live updates
+
+The companion owns the working window. Key it by profile, project, conversation path, selected mission revision and policy revision. Each inference request consumes a bounded snapshot with a cursor. Use a dedicated, tool-free inference session or stateless operation through a supported host adapter. Exclude unrelated history, ambient credentials and host actions. Discard late results after a steer, branch change, revocation or compaction. Never feed companion-generated events back into the observation loop. Bound calls, tokens and elapsed time separately from execution grants.
+
+Publish committed changes to authorized local clients with ordered cursors. A slow or reconnected client reloads a fresh filtered snapshot on gaps. Clear revoked details immediately. Show the last update and stale state until caught up. The dashboard can inspect several sessions. Only the explicitly targeted one receives guidance.
+
 ### Terminal and optional modules
 
 The CLI and terminal UI consume the same filtered projections. Start with decisions needing attention. Opening a row reveals its mission, turn lineage, remaining criteria and current evidence. The graph and a keyboard-navigable list expose the same links and uncertainty. Drill into context, exclusions, suggestions and privacy controls without a second store. A snapshot can be read offline with a freshness label. Disable mutations until reconnected and revalidated.
