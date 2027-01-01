@@ -1,3 +1,5 @@
+import type {LocalAttention} from "../adapters/storage/attention.js";
+import type {Review} from "../adapters/storage/requests.js";
 import {z} from "zod";
 import type {Control} from "./control.js";
 import {digest} from "./missions.js";
@@ -32,7 +34,18 @@ const guide:Record<string,[string,string]>={
 };
 
 export class Attention {
-  constructor(private control:Control,private requests:Pick<SqliteRequests,"list">,private list:()=>string[]){}
+  constructor(private control:Control,private requests:Pick<SqliteRequests,"list">,private list:()=>string[],
+    private storage:Pick<LocalAttention,"muted"|"mute">){}
+
+  async dismiss(id:string,approve:Review){
+    const current=()=>{
+      const tip=this.view("coach").find(r=>r.advice&&r.id===id);
+      if(!tip) throw Error("STALE_ADVICE");
+      return tip;
+    };
+    await approve("dismiss",current());
+    this.storage.mute(id,current);
+  }
 
   view(mode:Mode="companion"){
     modeSchema.parse(mode);
@@ -92,7 +105,7 @@ export class Attention {
             {advice:true,help:"In your next prompt cite the failing check and specify what must stay unchanged."});
       }
       const rank=(r:Item)=>r.action==="reconcile"?0:r.section==="decision"?1:r.section==="delegated"?2:3;
-      return rows.sort((a,b)=>rank(a)-rank(b)||(a.deadline??Infinity)-(b.deadline??Infinity));
+      return rows.filter(r=>!r.advice||!this.storage.muted(r.id)).sort((a,b)=>rank(a)-rank(b)||(a.deadline??Infinity)-(b.deadline??Infinity));
     });
   }
 }

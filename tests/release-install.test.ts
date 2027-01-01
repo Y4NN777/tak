@@ -30,7 +30,7 @@ it("builds three inspected packages from HEAD outside the project",()=>{
     const readme=execFileSync("tar",["-xOzf",join(output,release.packages[0].file),"package/README.md"],{encoding:"utf8"});
     expect(readme).toEqual(guide);
     const report=JSON.parse(execFileSync(process.execPath,["scripts/verify-release.mjs",output],{encoding:"utf8",timeout:65000}));
-    expect(report).toEqual({revision:release.revision,schema:13,hosts:["claude","codex"],firstUse:["claude","codex"],reviewedHooks:["claude","codex"],
+    expect(report).toEqual({revision:release.revision,schema:14,hosts:["claude","codex"],firstUse:["claude","codex"],reviewedHooks:["claude","codex"],
       runtime:{platform:"linux",arch:process.arch,node:process.version,sqlite:expect.stringMatching(/^3\./),
         binding:"linux-"+process.arch+".node",cleanProfile:true,missingBindingBlocked:true}});
     for (const entry of release.packages) {

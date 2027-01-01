@@ -1,3 +1,4 @@
+import {LocalAttention} from "../adapters/storage/attention.js";
 import {Attention} from "../application/attention.js";
 import { RequestEvents } from "../adapters/storage/request-events.js";
 import { SqliteRequests } from "../adapters/storage/requests.js";
@@ -50,9 +51,10 @@ export function openLocal(
     const list=() => db.prepare("SELECT id FROM missions WHERE owner=? AND project=? ORDER BY rowid")
         .pluck().all(owner, project) as string[];
     const requests=new SqliteRequests(db,knowledge,events,interactive);
+    const timing=new LocalAttention(db,control,list);
     return {
       missions, knowledge, control,
-      requests,attention:new Attention(control,requests,list),
+      requests,timing,attention:new Attention(control,requests,list,timing),
       memory:new SqliteMemory(db,missions.scope,sessions),
       interactive,
       verification: new Verification(knowledge, runVitest),
