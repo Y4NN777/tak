@@ -1,3 +1,4 @@
+import {AlignmentWindow} from "../application/window.js";
 import {Drafts} from "../application/drafts.js";
 import {Prompts} from "../application/prompts.js";
 import {LocalAttention} from "../adapters/storage/attention.js";
@@ -53,13 +54,15 @@ export function openLocal(
     const list=() => db.prepare("SELECT id FROM missions WHERE owner=? AND project=? ORDER BY rowid")
         .pluck().all(owner, project) as string[];
     const requests=new SqliteRequests(db,knowledge,events,interactive);
+    const alignmentWindow=new AlignmentWindow(control,requests,sessions,interactive);
+    interactive.window=alignmentWindow;
     const timing=new LocalAttention(db,control,list);
     const memory=new SqliteMemory(db,missions.scope,sessions);
     return {
       missions, knowledge, control,
       requests,timing,attention:new Attention(control,requests,list,timing),
       drafts:new Drafts(control,timing),memory,prompts:new Prompts(memory,requests,control),
-      interactive,
+      interactive,alignmentWindow,
       verification: new Verification(knowledge, runVitest),
       contexts, observations,
       alignment: (mission: string, id: string) => alignment(knowledge, observations, mission, id),

@@ -1,3 +1,4 @@
+import type {AlignmentWindow} from "./window.js";
 import { randomUUID } from "node:crypto";
 import type { Agent } from "../ports/native.js";
 import type { Session, Sessions } from "../ports/interactive.js";
@@ -16,6 +17,7 @@ function invalidate(item:Session) {
 }
 
 export class Interactive {
+  window?:Pick<AlignmentWindow,"boundary"|"acknowledge">;
   constructor(private k:Knowledge,private sessions:Sessions,private log:ObservationLog,
     private gap:(mission:string,revision:number,reason:"compact"|"missing-stop")=>void) {}
 
@@ -77,6 +79,7 @@ export class Interactive {
       const current = inspect();
       if (digest(current) !== digest(review)) throw Error("STALE_APPROVAL");
       if(current.item.pending) this.signal(current.item,"missing-stop");
+      delete current.item.alignment;
       current.item.binding = current.binding;
       invalidate(current.item);
       this.sessions.save(current.item);
@@ -92,6 +95,7 @@ export class Interactive {
       if (digest(this.find(agent,session) ?? null) !== digest(item)) throw Error("STALE_APPROVAL");
       if(item.pending) this.signal(item,"missing-stop");
       delete item.binding;
+      delete item.alignment;
       invalidate(item);
       this.sessions.save(item);
       return { detached:true };
@@ -117,6 +121,7 @@ export class Interactive {
       if (!item.binding) return {};
       if (kind === "SessionStart") {
         this.signal(item,"compact");
+        item.epoch=randomUUID();
         delete item.binding.referenceReady;
         invalidate(item);
         this.sessions.save(item);
@@ -132,6 +137,7 @@ export class Interactive {
         if (!item.pending || item.pending.turn !== turn) return {};
         if (turn===null && item.ambiguousStops) return {};
         const causeId = item.pending.id;
+        this.window?.acknowledge(item,causeId);
         this.log.insert({ ...base,kind:"interactive-stop",id:randomUUID(),eventId:"stop:"+causeId,
           causeId,payloadRef:digest([session,turn,causeId]) });
         if (item.pending.snapshot) item.acknowledged = item.pending.snapshot;
@@ -161,8 +167,9 @@ export class Interactive {
       const valid = prior && prior.approval===approval && prior.criteria.length===criteria.length;
       const reason = turn===null && item.ambiguousStops ? "ambiguous-stop" : item.pending ? "missing-stop" : !valid ? "refresh" :
         Buffer.byteLength(reference)>=Buffer.byteLength(plan.additionalContext) ? "full-shorter" : shorter ? "status-shorter" : "matched-stop";
-      const reuse = reason==="matched-stop" || reason==="status-shorter";
-      const additionalContext = reuse ? reference : plan.additionalContext;
+      const aligned=this.window?.boundary(item,id);
+      const reuse = !aligned && (reason==="matched-stop" || reason==="status-shorter");
+      const additionalContext = aligned ?? (reuse ? reference : plan.additionalContext);
       this.log.insert({ ...base,kind:"interactive-prompt",id,eventId,payloadRef:digest(additionalContext),
         ...(reuse && prior && {causeId:prior.id}),
         delivery:{mode:reuse?"reference":"full",reason,changed:changes.length,
