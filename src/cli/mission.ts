@@ -78,8 +78,8 @@ export async function missionCommand(args: string[]) {
     if (operation === "continue" && [3, 4].includes(args.length)) {
       return await turns.send(id, z.uuid().parse(expected), approve, detail);
     }
-    if (operation === "automatic" && args.length === 5) {
-      return await turns.authorize(id, z.uuid().parse(expected), Number(detail), Number(args[4]), approve);
+    if (operation === "automatic" && (args.length === 5 || args.length === 6)) {
+      return await turns.authorize(id, z.uuid().parse(expected), Number(detail), Number(args[4]), approve, args.length===6?Number(args[5]):undefined);
     }
     if (operation === "react" && args.length === 2) {
       const event = await local.observations.append(id, JSON.parse(await input()));

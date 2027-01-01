@@ -6,7 +6,7 @@
 
 Tak is a task companion for engineers working with agents. Ask a side question halfway through a long run, come back tomorrow or switch agents. You should be able to see which requests are still open, what changed and what actually passed.
 
-**Available in the Linux preview.** You can [follow a conversation locally](#conversation-memory) before creating a mission and [track several requests](#requests-across-sessions) through a change of agent. [Record an interruption](#interruptions-and-request-paths) and check what still needs evidence. With Claude Code and Codex you can confirm a mission, deliver relevant context on supported turns, inspect evidence and recover selectively. Automatic delivery depends on the client and your approval.
+**Available in the Linux preview.** You can [follow a conversation locally](#conversation-memory) before creating a mission and [track several requests](#requests-across-sessions) through a change of agent. [Record an interruption](#interruptions-and-request-paths) and [review pending decisions](#attention-and-control). With Claude Code and Codex you can confirm a mission, deliver relevant context on supported turns, inspect evidence and recover selectively. Automatic delivery depends on the client and your approval.
 
 **Where Tak is going.** [Follow a request through an interruption](docs/DESIGN.md#worked-interruption). The [companion plan](docs/SPEC.md#task-companion) connects a live terminal dashboard, searchable prompt history and coaching with an isolated context window that can help an agent get back on track after steering or compaction. Support for each host operation must be demonstrated separately.
 
@@ -316,6 +316,31 @@ To record two alternatives, fork from the root, then issue `fork ROOT` on the ne
 
 An attached session can report compaction or leave a prompt without a matching stop. A subsequent submission, detachment or session end can expose that gap. A stop alone never confirms resumption. Silence alone cannot identify a lost event. If an operation has unknown effects, inspect it and use [mission reconciliation](#continue-a-stopped-turn) before proceeding. Pause active automation before changing the work it controls. Request annotations never replay an action, stop a process or grant permission.
 
+## Attention and control
+
+Run `tk attention` on return to a project. Decisions come first, followed by delegated work and information. Use `mission status` and `request show` on the listed IDs. Three requests blocked by the same failed check share one decision. After compaction each affected request still needs its own resumption. An unresolved operation comes first even on a paused mission. Inspect its effects before reconciliation.
+
+| View | What you get |
+| --- | --- |
+| `tk attention observer` | Facts and safety stops on demand, without prompting or starting work. |
+| `tk attention companion` | The default view adds next-step help. |
+| `tk attention coach` | Optional hints tied to failed or conflicting checks. Confirm `tk attention dismiss ADVICE_ID` to hide that hint locally for the current evidence. |
+| `tk attention supervised` | Escalate decisions for operator review while keeping independent work visible. Use `tk mission assisted ID HEAD` to revoke automatic continuation. |
+
+Views never change grants. Closing the terminal grants nothing. [Automatic continuation](#continue-a-stopped-turn) needs separate, finite approval. Pause a mission with `tk mission pause ID HEAD`. A stop request alone cannot prove cancellation.
+
+### Voluntary attention timing
+
+For one local operator, record only explicitly measured active intervals in Unix milliseconds. Exclude idle waiting. Include approvals, recovery and effort on failed or abandoned missions. Use `complete` only for full coverage and `partial` for known gaps. Each write requires terminal review. There is no automatic timer.
+
+```sh
+tk attention record "$id" tak "$start_ms" "$end_ms" complete
+tk attention timing tak "$id" "$other_id"
+tk attention erase tak
+```
+
+Use `native` for unaided work and `demo` for synthetic trials. Supply the entire fixed cohort on each report. Time is counted once across overlaps and ambiguous attribution is flagged. Missing, partial or obsolete coverage, synthetic trials and zero currently verified missions yield a null time per verified mission. Samples stay in the local project until erased by cohort. Timing does not measure model usage or establish a productivity gain.
+
 ## Start a native turn
 
 Run `tk mission native "$id" claude` or `tk mission native "$id" codex review` for an active mission with a correction or evidence gap. Use `mission assisted` first if a prior automatic grant exists. Choose a trusted executable with `TAK_CLAUDE_BIN` or `TAK_CODEX_BIN` (defaults are `claude` and `codex` on PATH). Inspect the recipient and outgoing context before typing `native`. Host accounts, fees and local policies apply. Use a trusted temporary directory outside the project.
@@ -429,10 +454,10 @@ export TAK_CLAUDE_BIN=/path/to/trusted/claude
 tk mission continue "$id" "$stop" steps
 ```
 
-For bounded automatic mode, approve an additional turn allowance and a repetition limit, each from 1 to 100. The following example grants two turns and stops after two equivalent attempts. Feed the approved event to `react`. It can submit one continuation per eligible event without another prompt. There is no background listener.
+For bounded automatic mode, approve an additional turn allowance and a repetition limit, each from 1 to 100. Optionally append a window of 1 to 86400 seconds. Its absolute deadline starts at preview and survives restart. Expiry prevents further sends under that grant and bounds the wait for a receipt. Inspect unresolved effects before retrying. The example grants two turns within five minutes and stops after two equivalent attempts. Feed the approved event to `react`. It can submit one continuation per eligible event without another prompt. There is no background listener.
 
 ```sh
-tk mission automatic "$id" "$stop" 2 2
+tk mission automatic "$id" "$stop" 2 2 300
 tk mission react "$id" < stop.json
 tk mission status "$id"
 tk mission attempts "$id"
@@ -441,7 +466,7 @@ tk mission attempts "$id"
 For the next event, map the finished receipt's `event`, `session` and `response` to `uuid`, `session_id` and `result` using the originating intent revision. Only the approved stop and matching successors can consume that grant. Update relevant evidence before requesting further work. Take care with stdout as it contains the response. The local attempt history stores identifiers and digests without copying the prompt or response text.
 
 - The ceiling counts Tak's automatic dispatches, including uncertain attempts. Confirmed host cancellation retires the grant. Inspected failures count towards the repetition limit, which also applies to manual fallback. A fresh explicit grant is needed to extend it. Tak applies a 90-second transport deadline. It cannot enforce provider cost or total host work limits.
-- Inspect `continuation.reason` and `hostStop` in status. A repeated unresolved action on the same criterion, inputs and failure category calls for investigation. A changed mandate requires fresh review. `tk mission assisted ID HEAD` removes the automatic grant.
+- Inspect `continuation.reason` and `hostStop` in status. A repeated unresolved action on the same criterion, inputs and failure category calls for investigation. A changed mandate requires fresh review. `tk mission assisted ID HEAD` removes the automatic grant and requests a stop for an outstanding attempt.
 - Pause, disable and cancel prevent new sends and revoke the grant. The Claude Code adapter cannot confirm immediate interruption. A lost turn receipt stays unknown and blocks context delivery, new checks, dispatch and completion pending reconciliation. Never infer success from the host stopping.
 
 ## Check a public contract

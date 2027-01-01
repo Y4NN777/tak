@@ -28,6 +28,7 @@ export interface Attempt {
 }
 
 export interface Grant {
+  deadline?: number;
   initial: string;
   authorization: string;
   session: string;
@@ -43,6 +44,7 @@ export function usage(attempts: Attempt[] = [], grant?: Grant, signature?: strin
   const equivalent = attempts.filter(a => a.signature === signature && (a.status === "finished" || a.status === "failed")).length;
   const repeat = grant?.repeat ?? 2;
   const reason = attempts.some(a => a.status === "unknown") ? "unresolved-turn" :
+    grant?.deadline!==undefined && Date.now()>=grant.deadline ? "deadline-expired" :
     grant && used >= grant.limit ? "budget-exhausted" : equivalent >= repeat ? "repetition-limit" : null;
   return { used, limit: grant?.limit ?? null, repeat, equivalent, reason };
 }

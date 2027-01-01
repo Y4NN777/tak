@@ -76,7 +76,7 @@ export class Controller {
     });
   }
 
-  private async awaitReceipt(id: string, operation: string, result: Promise<TurnResult>, abort: AbortController) {
+  private async awaitReceipt(id: string, operation: string, result: Promise<TurnResult>, abort: AbortController, expires?:number) {
     const poll = this.host.interruptible ? setInterval(() => {
       try {
         if (this.history(id).find(a => a.operation === operation)?.stopRequested) abort.abort();
@@ -88,7 +88,7 @@ export class Controller {
         timer = setTimeout(() => {
           abort.abort();
           resolve({ status: "unknown" });
-        }, 95_000);
+        }, Math.max(0,Math.min(95_000,(expires??Infinity)-Date.now())));
       });
       return await Promise.race([result, deadline]);
     } catch { return { status: "unknown" } as const; }
@@ -105,16 +105,19 @@ export class Controller {
   }
 
   async authorize(id: string, cause: string, limit: number, repeat: number,
-    approve: (action: string, details: unknown) => Promise<void>) {
+    approve: (action: string, details: unknown) => Promise<void>, seconds?:number) {
+    if(seconds!==undefined && (!Number.isSafeInteger(seconds) || seconds<1 || seconds>86400)) throw Error("INVALID_DEADLINE");
     if (![limit, repeat].every(n => Number.isSafeInteger(n) && n > 0 && n <= 100)) throw Error("INVALID_LIMIT");
     const recipient = await this.host.refresh();
     if (!recipient) throw Error("MANUAL_ONLY");
+    const window=seconds===undefined?{}:{deadline:Date.now()+1000*seconds};
     const proposal = () => {
+      if(window.deadline!==undefined && Date.now()>=window.deadline) throw Error("DEADLINE_EXPIRED");
       const plan = propose(this.k, this.log, id, cause);
       const m = this.k.missions.read(id);
       this.guard(m, cause);
       const { used } = usage(m.attempts);
-      return { ...this.review(plan, recipient), used, additional: limit, ceiling: used + limit, repeat };
+      return { ...this.review(plan, recipient), ...window, used, additional: limit, ceiling: used + limit, repeat };
     };
     const review = proposal();
     const authorization = digest(review);
@@ -123,7 +126,7 @@ export class Controller {
     const { plan } = review;
     return this.k.missions.change({ id, head: plan.head }, randomUUID(), ["automatic", authorization], m => {
       if (digest(proposal()) !== authorization) throw Error("STALE_APPROVAL");
-      m.grant = { initial: cause, authorization, recipient, head: m.head + 1, mandate: plan.mandate,
+      m.grant = { ...window, initial: cause, authorization, recipient, head: m.head + 1, mandate: plan.mandate,
         session: plan.session, limit: review.ceiling, repeat };
     });
   }
@@ -149,9 +152,14 @@ export class Controller {
     const state = this.k.missions.read(id);
     this.guard(state, cause);
     const grant = state.grant;
+    const checkDeadline=()=>{
+      if(grant?.deadline!==undefined && Date.now()>=grant.deadline) throw Error("DEADLINE_EXPIRED");
+    };
+    checkDeadline();
     const plan = propose(this.k, this.log, id, cause, style);
     const recipient = await this.host.refresh();
     const manual = () => {
+      checkDeadline();
       const state = this.k.missions.read(id);
       this.guard(state, cause);
       const current = propose(this.k, this.log, id, cause, style);
@@ -170,6 +178,7 @@ export class Controller {
     const validate = (starting?: string) => {
       const current = propose(this.k, this.log, id, cause, style, starting);
       if (this.review(current, recipient).approval !== approval) throw Error("STALE_APPROVAL");
+      checkDeadline();
       return current;
     };
     this.write(id, operation, m => {
@@ -200,7 +209,7 @@ export class Controller {
       } catch { result = Promise.resolve({ status: "unknown" }); }
     });
     if (denied) throw denied;
-    const receipt = await this.awaitReceipt(id, operation, result!, abort);
+    const receipt = await this.awaitReceipt(id, operation, result!, abort,grant?.deadline);
     if (receipt.status === "unknown" || (receipt.status === "cancelled" && !this.host.interruptible) || receipt.session !== plan.session ||
         (receipt.status === "finished" && !receipt.event)) return { operation, status: "unknown" as const };
     let recorded = false;
