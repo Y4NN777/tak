@@ -8,7 +8,7 @@ Tak is a task companion for engineers working with agents. Ask a side question h
 
 **Available in the Linux preview.** You can [follow a conversation locally](#conversation-memory) before creating a mission and [track several requests](#requests-across-sessions) through a change of agent. [Record an interruption](#interruptions-and-request-paths) and [review pending decisions](#attention-and-control). With Claude Code and Codex you can confirm a mission, deliver relevant context on supported turns, inspect evidence and recover selectively. Automatic delivery depends on the client and your approval.
 
-**Where Tak is going.** [Follow a request through an interruption](docs/DESIGN.md#worked-interruption). The [companion plan](docs/SPEC.md#task-companion) connects a live terminal dashboard, searchable prompt history and coaching with an isolated context window that can help an agent get back on track after steering or compaction. Support for each host operation must be demonstrated separately.
+[Review your prompts and realign the next turn](#prompt-intelligence-and-realignment) after steering or compaction. Local reminders work offline. Asking the attached client for an isolated suggestion requires separate approval. The [companion plan](docs/SPEC.md#task-companion) covers the resident service and terminal dashboard.
 
 [Resume development](TODO.md#resume-here) · [Try a local mission](#try-a-local-mission) · [Verify a result](#verify-a-mission) · [Connect an agent](#connect-an-interactive-session)
 
@@ -315,6 +315,25 @@ tk request mark "$prototype" "$path" resume manual
 To record two alternatives, fork from the root, then issue `fork ROOT` on the new path. The second child becomes current. The previous sibling cannot accept further steering. Each new path starts interrupted, without the prior offer, handoff or active mission link. Link a distinct confirmed mission before using mission evidence on the new branch. Earlier links and events remain inspectable within source retention.
 
 An attached session can report compaction or leave a prompt without a matching stop. A subsequent submission, detachment or session end can expose that gap. A stop alone never confirms resumption. Silence alone cannot identify a lost event. If an operation has unknown effects, inspect it and use [mission reconciliation](#continue-a-stopped-turn) before proceeding. Pause active automation before changing the work it controls. Request annotations never replay an action, stop a process or grant permission.
+
+## Prompt intelligence and realignment
+
+Suppose you asked for a form and a keyboard review, then added a focus-ring requirement during implementation. After a context reset you want the next turn to keep all three obligations.
+
+1. Use [conversation memory](#conversation-memory) and [track the original request](#requests-across-sessions). Link it to a confirmed mission. Track the correction in the same generation. Mark it with `tk request mark "$request" "$path" steer "$correction"`. This records guidance for the plan. Revise the mandate separately if the requirements changed.
+2. Run `tk prompt history "$generation"` to inspect earlier open requests, retained events, replies, steering and mission evidence. Replies use reviewed offers or matching native turn IDs. Follow the request IDs in `patterns` to compare repeated exact corrections with different corrections and their outcomes. Missing observations stay unknown. Actions are linked by mission revision, so the sequence cannot establish why an agent changed course.
+3. Run `tk prompt draft "$mission"` and enter a non-sensitive draft locally. Tak points to the first unmuted constraint absent verbatim. Repeat with `accept`, `edit`, `decline` or `mute` after the mission ID. Review the exact output. Only mute persists, scoped to that constraint and revision. No draft is sent or installed as a rule.
+4. After steering or compaction, run `tk prompt prepare "$request"`. Review the current goal, rules, request path, latest steering and evidence. Other threads, assumptions and older steering are excluded. Copy the prompt manually or use `tk prompt edit "$request"` for a reviewed manual addition. Neither action changes the host session.
+
+For background delivery, [attach the matching session](#connect-an-interactive-session), then run `tk prompt queue "$request"`. Confirm once. At the next supported prompt hook Tak reconstructs and checks the reviewed window before supplying additional context. It never substitutes the submitted message. A different turn, changed evidence, steering, compaction or lost authority can invalidate the snapshot. Review again if stale. Use `tk prompt withdraw "$request"` to cancel pending delivery while keeping ordinary session attachment.
+
+Check `tk prompt status "$request"` in the same session. Prepared means a local preview is available. Queued means authorized for one boundary. Delivered means the hook committed its output, with no guarantee the client applied it. Acknowledged means a matching stop was observed. Only mark `resume` with the generation after verifying actual resumption. These session receipts expire and do not establish task completion.
+
+### Optional isolated suggestion
+
+`tk prompt infer "$request"` separately previews one tool-free request to the attached Claude Code or Codex client. It may use quota and create provider history. It runs in a fresh directory with a separate conversation and a restricted environment. It is independent of continuation grants. Treat its output as an untrusted suggestion for manual review. It cannot queue itself. The reviewed queue uses the deterministic window.
+
+Tak limits hook windows to 6,000 UTF-8 bytes, manual windows to 16,384 bytes and accepted suggestions to 4,096 bytes. One isolated call waits up to 45 seconds or remaining consent, whichever is shorter. These limits do not cap provider billing. With no supported route, refusal or an unavailable provider, use the permitted local preview. Tak never substitutes a provider. Renew expired consent and supply missing context explicitly. No ChatGPT connector is qualified.
 
 ## Attention and control
 
