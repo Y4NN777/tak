@@ -5,6 +5,7 @@ import type { Agent } from "../ports/native.js";
 import { openLocal } from "./local.js";
 
 export async function hook(agent:Agent,input:Readable,home?:string,project=realpathSync(process.cwd())) {
+  if(process.env.TAK_ISOLATED==="1") return {};
   const received=Date.now();
   const timer = setTimeout(() => input.destroy(Error("TIMEOUT")),3000);
   try {
