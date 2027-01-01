@@ -24,3 +24,15 @@ export function nativeHost(agent: Agent, executable: string, run: CommandRunner 
     },
   };
 }
+
+// Keep account discovery with the selected CLI. Do not inherit project keys,
+// integration variables or the execution session's Tak store.
+export function isolatedHost(agent:Agent,executable:string,run:CommandRunner=runCommand):NativeHost{
+  return nativeHost(agent,executable,(bin,args,options)=>{
+    const env:NodeJS.ProcessEnv={TAK_HOME:join(options.cwd,"state"),TAK_ISOLATED:"1"};
+    for(const key of ["HOME","PATH","LANG","USER",agent==="claude"?"CLAUDE_CONFIG_DIR":"CODEX_HOME"]){
+      if(process.env[key]) env[key]=process.env[key];
+    }
+    return run(bin,args,{...options,env,timeoutMs:45000,maxOutputBytes:262144});
+  });
+}

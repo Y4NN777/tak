@@ -44,6 +44,14 @@ export class AlignmentWindow {
     });
   }
 
+  launch<T>(id:string,cursor:string,start:()=>Promise<T>){
+    // Serialize the final check and spawn only. Never await a host inside SQLite.
+    return this.sessions.atomic(()=>{
+      if(this.prepare(id).cursor!==cursor) throw Error("STALE_APPROVAL");
+      return {pending:start()};
+    }).pending;
+  }
+
   async queue(id:string,approve:Review){
     const draft=this.prepare(id);
     if(draft.route==="manual") throw Error("MANUAL_ONLY");
