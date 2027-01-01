@@ -4,11 +4,11 @@ import type { SqliteMemory } from "../adapters/storage/memory.js";
 import { openLocal } from "./local.js";
 import { approve } from "./mission.js";
 
-async function line(){
+export async function line(question="Enter one non-sensitive line for local use: "){
   if(!process.stdin.isTTY || !process.stderr.isTTY) throw Error("INTERACTIVE_INPUT_REQUIRED");
   const terminal=createInterface({input:process.stdin,output:process.stderr});
   try{
-    const text=await terminal.question("Enter one non-sensitive line for local use: ");
+    const text=await terminal.question(question);
     if(!text.trim() || Buffer.byteLength(text)>8192) throw Error("INVALID_INPUT");
     return text;
   }finally{terminal.close();}

@@ -13,6 +13,12 @@ Usage:
   tk doctor
   tk hosts
   tk hooks claude|codex
+  tk request list|incoming
+  tk request track <prompt-entry> [--split]
+  tk request show|unlink|unoffer|withdraw <request>
+  tk request link <request> <mission>
+  tk request offer <request> <reply-entry>
+  tk request handoff <request> <project-path> <destination-mission>
   tk memory list
   tk memory start <generation|manual> B|C|D <minutes> [fields...]
   tk memory show|search|revoke <generation>
@@ -148,6 +154,15 @@ export async function runCli(args: string[]): Promise<number> {
         const { hook } = await import("./cli/hook.js");
         printJson(await hook(agent,process.stdin));
       }
+      return 0;
+    }
+    case "request": {
+      const {openLocal}=await import("./cli/local.js");
+      const {requestCommand}=await import("./cli/request.js");
+      const {approve}=await import("./cli/mission.js");
+      const local=openLocal();
+      try{printJson(await requestCommand(local.requests,args.slice(1),approve));}
+      finally{local.close();}
       return 0;
     }
     case "memory": {
