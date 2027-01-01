@@ -479,7 +479,7 @@ The owner approved the roadmap for implementation and requested integration into
 
 ## P1-A · Verified repair loop
 
-[Code 9f19671](https://github.com/Y4NN777/tak/commit/9f19671) on Linux x64, Node 24.21.0. See [the approved scope](docs/SPEC.md#p1-a--verified-repair-loop) and [operator instructions](README.md#run-a-bounded-repair).
+[Code 9f19671](https://github.com/Y4NN777/tak/commit/9f19671) on Linux x64, Node 24.21.0. See [the approved scope](docs/SPEC.md#p1-a--verified-repair-loop) and [operator instructions](docs/CLI.md#run-a-bounded-repair).
 
 ### Controlled checks and adversarial review
 
@@ -546,7 +546,7 @@ Times include local preparation (including Tak store startup, confirmation, capt
 
 ### Observations on 2026-12-29
 
-[All 16 measurements](benchmarks/results/p1c.jsonl) and [offline replay](README.md#reproduce-the-packaging-comparison). Totals below cover two tasks per row. Claude Code 2.1.358 via aclaude reported claude-sonnet-5-6. Codex CLI 0.177.4 was explicitly configured for gpt-6.3-astra. All 16 payloads retained mandatory content and all 16 answers passed the revision, privacy, exact selection and npm checks. No failures, abandoned or incomplete runs.
+[All 16 measurements](benchmarks/results/p1c.jsonl) and [offline replay](docs/MAINTENANCE.md#reproduce-the-packaging-comparison). Totals below cover two tasks per row. Claude Code 2.1.358 via aclaude reported claude-sonnet-5-6. Codex CLI 0.177.4 was explicitly configured for gpt-6.3-astra. All 16 payloads retained mandatory content and all 16 answers passed the revision, privacy, exact selection and npm checks. No failures, abandoned or incomplete runs.
 
 | Host | Brief | Input | Output | Tokens | Prep s | Host s | Total s | USD |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -732,7 +732,7 @@ Red tests reproduced acceptance of unknown or renamed migrations, attempted writ
 
 ## 2026-12-29 · PKG-07 compatibility matrix
 
-See [Compatibility](README.md#compatibility) for the tested surfaces and filesystem assumptions. The initial installation check inherited the developer environment and reported no runtime evidence. Added a clean home, empty npm cache and PATH restricted to node and tk. The harness invokes npm and util-linux script by path. No native compilation or lifecycle scripts. This is a constrained profile on a developer machine, not a fresh OS installation.
+See [Compatibility](docs/CLI.md#compatibility) for the tested surfaces and filesystem assumptions. The initial installation check inherited the developer environment and reported no runtime evidence. Added a clean home, empty npm cache and PATH restricted to node and tk. The harness invokes npm and util-linux script by path. No native compilation or lifecycle scripts. This is a constrained profile on a developer machine, not a fresh OS installation.
 
 Ran the installed archive checks on the same 8a0cffa candidate with Node 22.20.0 and 24.21.0. Verified the loaded linux-x64.node path inside the installation and queried SQLite directly. The first negative assertion failed because the gate never exercised a missing binding. With the prebuild hidden in a disposable installation, fresh doctor and manual setup processes now fail closed, preserving database bytes. Restoring the binding recovers the original mission. Tak verified setup, release-install and plugin tests on 9508598.
 
@@ -782,7 +782,7 @@ Fetched main 20ac235 and develop c636a85. The symmetric difference was 6 / 278 c
 
 Replacement rehearsed from 044ab22 with local merge 3a9028f3f35baca9acf2fccdffea2d8d8e55a76e. No remote on the clone. The annotated tag resolved to that merge. The draft digest was e302dd54d8eee08db79f0856cf29535d848bba68fd14a2d85614e36e857e0d25. Kit SHA-256 b499bce318ef4ed325fb129b8b0bfde5f6ba9d9ba51eb31d174cf13456ef0d22, scoped core 85c8989d23c8bcd9027675e8dda1da9ffe30648b6c80fdd8babdc3c119107eeb. Tak reopened both development checks as verified after the code change.
 
-- Repeat procedure in [README](README.md#rehearse-a-release). Replayed the [IL-10 fixture suites](#acceptance-evidence) in npm run quality, 296 tests across 62 files. Compiled LikeC4 and 12 Mermaid diagrams. Fresh installation, reviewed hook commands, checksums and refusal after withdrawal passed. The independent live Claude Code 2.1.358 probe verified a reply and a distinct same-session resume. The scoped expiry fixture preserved the contract and failed at equality before and after retiring the bad assumption.
+- Repeat procedure in [maintenance guide](docs/MAINTENANCE.md#rehearse-a-release). Replayed the [IL-10 fixture suites](#acceptance-evidence) in npm run quality, 296 tests across 62 files. Compiled LikeC4 and 12 Mermaid diagrams. Fresh installation, reviewed hook commands, checksums and refusal after withdrawal passed. The independent live Claude Code 2.1.358 probe verified a reply and a distinct same-session resume. The scoped expiry fixture preserved the contract and failed at equality before and after retiring the bad assumption.
 - Reinstalled the same core on Linux x64 Node 22.20.0 and 24.21.0, SQLite 3.54.1. Both clean-profile checks covered the missing native binding and reviewed hooks. Repeated schema 7 rollback and migration to 8, active and interrupted missions, scoped deletion and both orders of local plugin removal. The other plugin, unrelated settings and store checksum survived.
 - P1-A on the installed replacement with Claude Code 2.1.358 via aclaude and Codex CLI 0.180.0. Each began with four failing booking boundaries and a passing preservation check. Forced exit after the first effect, verified replay refusal and reconciled. Both stopped at the two-turn limit, then finished the fourth fix on a separate authorization. Reopened both as verified with four finished attempts each. All four target files matched the expected edits.
 
@@ -842,7 +842,7 @@ The report identified raw JSON and repeated confirmations, a Vitest-only runner,
 
 ## TC-04 attention and control
 
-2027-01-01 · Linux x64, Node 24.21.0. See [attention commands](README.md#attention-and-control) and [TC-04](docs/SPEC.md#tc-04). The views are explicit local snapshots. Coaching here is a deterministic hint tied to a check. Prompt analysis and continuous operation remain separate stories.
+2027-01-01 · Linux x64, Node 24.21.0. See [attention commands](docs/CLI.md#attention-and-control) and [TC-04](docs/SPEC.md#tc-04). The views are explicit local snapshots. Coaching here is a deterministic hint tied to a check. Prompt analysis and continuous operation remain separate stories.
 
 - **Development with Tak.** The scoped mission used four Vitest checks covering control, attention, timing and the existing repair loop. The first deadline, withdrawal and in-flight timeout assertions failed before implementation. Missing views, dismissal, timing and command handling each failed focused tests. Supervised decisions initially lacked an explicit review marker.
 - **Adversarial review.** A single compaction produced three resumption rows. The regression now preserves all three request and event IDs on one decision. A running recheck previously suggested correction from a prior failure. It now exposes the pending receipt and retry boundary. A concurrent withdrawal at the final capability refresh produced no launch or attempt. Tests also cover denial, expiry after restart, overlap, missing coverage, project isolation and independent authorized work.
@@ -852,7 +852,7 @@ The report identified raw JSON and repeated confirmations, a Vitest-only runner,
 
 ## TC-05 prompt intelligence and realignment
 
-2027-01-01 · Linux x64, Node 24.21.0. [TC-05](docs/SPEC.md#tc-05) passed within the [CLI boundaries](README.md#prompt-intelligence-and-realignment). The development mission verified four scoped Vitest checks at 79fcaae. Assessment fingerprint `4b18bd3e70d6a17205bc2d61cd5093b9a215b84ca18c1e2f95df85b99247b058` covers source, migrations, tests and package manifests. See the pull request for final package and CI results.
+2027-01-01 · Linux x64, Node 24.21.0. [TC-05](docs/SPEC.md#tc-05) passed within the [CLI boundaries](docs/CLI.md#prompt-intelligence-and-realignment). The development mission verified four scoped Vitest checks at 79fcaae. Assessment fingerprint `4b18bd3e70d6a17205bc2d61cd5093b9a215b84ca18c1e2f95df85b99247b058` covers source, migrations, tests and package manifests. See the pull request for final package and CI results.
 
 - **Local coaching.** Missing history, draft suggestions, window, inference and CLI handling failed focused tests before implementation. The initial reminders did not distinguish an earlier open request. Tests in `tests/prompt-*.test.ts` cover a repeated correction with a contrasting example, unresolved delegated work, draft-only acceptance, edits, refusal, mute, revocation and offline reminders. Matching is literal. A mission association cannot prove causality.
 - **Adversarial replay.** Tests in `tests/realignment.test.ts` and `tests/isolated.test.ts` exercise steering during a pending turn followed by simulated compact hooks with two sessions, isolated inference, stale grants, duplicate delivery, denial, forgotten corrections, unsupported routing and quota failure. Reproduced three defects. A new unlabelled turn allowed late suggestions, a forked correction remained eligible and stale pending authority prevented fresh approval. Fixed at a71f752. The withdrawal test failed before ae52d8e. Additional tests verify revocation before launch and before return, and rejection of a manual edit.

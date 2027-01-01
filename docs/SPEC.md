@@ -502,7 +502,7 @@ Provide channel-specific prerequisites, installation, first verified mission, cr
 
 #### REL-04 · Release automation
 
-Review differences in both directions between `develop` and `main`. Rehearse a separate promotion PR, tag, changelog, clean builds, package inspection, checksums and GitHub Release draft. Run the [IL-10 gate](#il-10--release-verification-and-packaging) and applicable extensions on the exact candidate. Verify a failed check prevents publication and rehearse withdrawal or a corrective release. Use the [rehearsal procedure](../README.md#rehearse-a-release) and [candidate checklist](../scripts/gate.mjs) to bind results to the reviewed bytes. A missing result blocks distribution. Publish only the reviewed artifacts.
+Review differences in both directions between `develop` and `main`. Rehearse a separate promotion PR, tag, changelog, clean builds, package inspection, checksums and GitHub Release draft. Run the [IL-10 gate](#il-10--release-verification-and-packaging) and applicable extensions on the exact candidate. Verify a failed check prevents publication and rehearse withdrawal or a corrective release. Use the [rehearsal procedure](MAINTENANCE.md#rehearse-a-release) and [candidate checklist](../scripts/gate.mjs) to bind results to the reviewed bytes. A missing result blocks distribution. Publish only the reviewed artifacts.
 
 #### REL-05 · npm
 
