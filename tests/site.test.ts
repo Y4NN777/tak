@@ -34,3 +34,9 @@ it("makes the mission, operator choices and evidence accessible from Relay",()=>
   expect(page).toContain("Simulation");
   expect(page).not.toMatch(/<script[^>]+src=|fetch\(|localStorage/);
 });
+
+it("keeps public documentation links on the permanent trunk",()=>{
+  const page=readFileSync("site/index.html","utf8");
+  expect(page).toContain("Y4NN777/tak/blob/main/docs/CLI.md");
+  expect(page).not.toContain("/develop/");
+});
