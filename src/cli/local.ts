@@ -1,3 +1,4 @@
+import {Prompts} from "../application/prompts.js";
 import {LocalAttention} from "../adapters/storage/attention.js";
 import {Attention} from "../application/attention.js";
 import { RequestEvents } from "../adapters/storage/request-events.js";
@@ -52,10 +53,11 @@ export function openLocal(
         .pluck().all(owner, project) as string[];
     const requests=new SqliteRequests(db,knowledge,events,interactive);
     const timing=new LocalAttention(db,control,list);
+    const memory=new SqliteMemory(db,missions.scope,sessions);
     return {
       missions, knowledge, control,
       requests,timing,attention:new Attention(control,requests,list,timing),
-      memory:new SqliteMemory(db,missions.scope,sessions),
+      memory,prompts:new Prompts(memory,requests,control),
       interactive,
       verification: new Verification(knowledge, runVitest),
       contexts, observations,
