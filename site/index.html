@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tak · Many turns. One mission.</title>
-<meta name="description" content="Keep your goal, corrections and checks together across Claude Code and Codex. Try an interactive mission with Tak, an open-source task companion for Linux.">
+<meta name="description" content="Tak keeps your coding mission on track across prompts, context resets and agent changes. See what passed and what still needs work.">
 <meta name="theme-color" content="#f7f5eb">
 <link rel="canonical" href="https://y4nn777.github.io/tak/">
 <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
@@ -36,53 +36,52 @@ small,.mono,.num{font:600 12px/1.4 'Courier New',monospace;text-transform:upperc
 .route{font-weight:bold;gap:13px;font-size:17px;letter-spacing:-.03em}
 .num{color:white;background:var(--grape);padding:6px 9px;border-radius:5px;font-size:14px}
 .route small{padding-left:14px;color:#67636b}
-.controls{display:flex;gap:9px}
-.controls button,.outline{border:1.4px solid var(--ink);border-radius:7px;background:#fffef8;padding:11px 15px;font-weight:bold;font-size:14px;box-shadow:0 2px var(--ink);transition:.15s}
-.controls button:hover,.outline:hover{background:#eee9ff;transform:translateY(-1px)}
-.controls button[aria-pressed=true]{background:var(--orange);color:#201301}
-.controls button#switch[aria-pressed=true]{background:var(--grape);color:white}
-.controls button:active,.outline:active{transform:translateY(2px);box-shadow:none}
-.controls b{margin-right:7px}
-.controls #reset{box-shadow:none;border:none;background:none;font-size:22px;padding:0 6px}
 .board{position:relative;background:radial-gradient(#d9d6d0 .8px,transparent .85px) 50% 50%/16px 16px}
 .track{position:relative;aspect-ratio:1120/232}
 .map{width:100%;height:100%;display:block}
 .rail{fill:none;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;stroke:var(--grape)}
-.dots{stroke:#c0bfb9;stroke-width:13;stroke-dasharray:2 22}
-.detour{stroke:var(--orange);stroke-dasharray:3 22;stroke-width:12}
-.arrived .tail{stroke:var(--green);stroke-width:16;stroke-dasharray:none}
-.paused .detour{stroke-dasharray:none}
-.compacted .bridge{stroke-dasharray:2 23;stroke-width:13}
+.base{stroke:#ddd8ee}
+.detour{stroke:var(--orange)}
+.finish{stroke:var(--green)}
+.trace{stroke-dasharray:1;stroke-dashoffset:1}
+.trace.drawn{stroke-dashoffset:0;transition:stroke-dashoffset 1.15s ease-in-out}
 .stop{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);padding:0;text-align:center;z-index:1}
 .stop i{display:grid;place-items:center;width:clamp(27px,2.55vw,40px);aspect-ratio:1;border:3px solid;border-radius:50%;background:#fffef7;font:bold 14px Arial;transition:.15s}
 .stop span{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:bold;letter-spacing:-.035em;font-size:clamp(13px,1.35vw,19px);background:#fffef7;padding:1px 3px}
 .stop.down span{top:calc(100% + 10px);bottom:auto}
-.stop:hover i,.stop.on i{box-shadow:0 0 0 4px #fffef7,0 0 0 6px var(--ink)}
+.stop.on i{box-shadow:0 0 0 4px #fffef7,0 0 0 6px var(--ink)}
+@keyframes signal{from{outline:2px solid #551ff388;outline-offset:5px}to{outline:2px solid transparent;outline-offset:12px}}
+@media(prefers-reduced-motion:no-preference){.stop.on i{animation:signal 1.7s ease-out infinite}}
 .stop.on i{background:var(--ink);color:white;border-color:var(--ink)}
-.stop[data-key=interrupt] i{background:var(--orange);color:var(--ink)}
-.stop[data-key=proof] i{border-radius:5px;background:#ffe060}
-.stop[data-key=proof] span{color:#994115}
+.stop[data-key="3"] i{background:var(--orange);color:var(--ink)}
 .keys{justify-content:center;gap:26px;padding:9px 16px 21px;font:12px Arial;color:#524e5c}
-.key{gap:7px}.key i{width:22px;height:5px;border-radius:3px;background:var(--grape)}.key:nth-child(2) i{background:var(--orange)}.key:last-child i{background:none;border-top:4px dotted #989491;border-radius:0}
-.arrived .key:last-child i{background:var(--green);border:0}
-.ticket{background:#e8e3ff;align-items:stretch}
-.info{padding:23px 30px;flex:1}.info .mono{color:#4822b6}
+.key{gap:7px}.key i{width:22px;height:5px;border-radius:3px;background:var(--grape)}.key:nth-child(2) i{background:var(--orange)}.key:last-child i{background:var(--green)}
+.ticket{background:#e8e3ff;align-items:center;transition:background .4s}
+.done .ticket{background:#d0f4df}
+.info{padding:24px 30px;flex:1;display:grid}
+.scene{grid-area:1/1;visibility:hidden;opacity:0;align-self:center}
+.scene.on{visibility:visible;opacity:1;transition:opacity .45s}
+.info .mono{color:#4822b6}
 h2{font-size:clamp(24px,2.25vw,35px);letter-spacing:-.05em;line-height:1.08;margin:9px 0}
 .info p{font-size:16px;line-height:1.4;max-width:660px}
-.counter{width:32%;padding:18px 29px;display:grid;align-content:center;gap:15px;position:relative}
-.counter .row{gap:8px;font-weight:bold;font-size:14px;letter-spacing:-.02em}.row u{color:var(--green);text-decoration:none}.row b{color:#a83811}
-#inspect{width:100%;color:white;background:var(--grape);font-size:15px;padding:13px 15px;display:flex;justify-content:space-between;gap:5px}
-#inspect:hover{background:#4212c9}
+.counter{width:30%;padding:18px 29px;display:grid;gap:12px;font-size:15px;font-weight:bold}
+.counter div{display:flex;justify-content:space-between;gap:6px}
+.counter b{color:#524e5c}
+.counter .pass{color:#00604c}.counter .fail{color:#9f300b}
+.progress{height:4px;background:var(--grape);transform-origin:left;transform:scaleX(0)}
+.summary{padding:25px;line-height:1.5}
+.film-ready .summary{position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden}
+.scope{max-width:830px;line-height:1.55;font-size:16px;color:#494550;margin:26px auto 0;text-align:center}
+.scope a{font-weight:bold;text-decoration:underline;text-underline-offset:3px}
 .mobile{display:none}
 footer{gap:16px;flex-wrap:wrap;padding:32px 0;font-size:13px}footer div{display:flex;gap:23px}footer a{font-weight:bold}
-dialog{width:min(475px,92vw);border:2px solid var(--ink);padding:26px;border-radius:13px;box-shadow:5px 6px var(--ink);background:var(--paper);color:inherit}dialog::backdrop{background:#201a3780}dialog p{line-height:1.5;margin:14px 0}pre,textarea{width:100%;border:1px solid #b0acb5;background:#fffef7;padding:16px;border-radius:6px;font:15px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere}textarea{height:160px;resize:vertical}.close{font-size:25px}
-@media(max-width:960px){.route small{font-size:10px;padding:0}.controls button{padding:10px}.counter{width:36%}.hero{grid-template-columns:1.4fr 1fr}.actions{gap:10px}.actions small{font-size:10px}.lead p{font-size:17px}.cta{font-size:15px;padding:12px 15px}.bar{padding:15px}.track{margin:16px 0}.counter,.info{padding:22px}}
+@media(max-width:960px){.route small{font-size:10px;padding:0}.counter{width:36%}.hero{grid-template-columns:1.4fr 1fr}.actions{gap:10px}.actions small{font-size:10px}.lead p{font-size:17px}.cta{font-size:15px;padding:12px 15px}.bar{padding:15px}.track{margin:16px 0}.counter,.info{padding:22px}}
 @media(max-width:760px){
 header{height:74px}.brand img{width:92px;height:auto}nav{gap:18px;font-size:13px}nav a:last-child{padding:8px 10px}.brand{font-size:30px;gap:6px}
 .hero{display:block;padding:39px 0 45px}h1{font-size:clamp(44px,12.9vw,77px)}.lead{max-width:520px;margin:19px 0 0;justify-self:start}.lead p{font-size:17px}.actions{margin-top:16px;gap:16px}
-.bar,.ticket{display:block}.bar{padding:13px}.route{font-size:15px;gap:9px}.route small{display:block;margin-left:auto;font-size:10px;padding-left:8px}.controls{margin-top:13px;justify-content:space-between;gap:5px}.controls button{font-size:12px;padding:10px 6px;flex:1;white-space:nowrap}.controls #reset{font-size:19px;flex:0;padding:1px}.controls b{display:none}
-.desktop{display:none}.mobile{display:block}.track{width:min(100%,430px);margin:auto;aspect-ratio:340/283}.stop{left:var(--mx);top:var(--my)}.stop span{font-size:13px}.stop i{font-size:12px;width:25px;border-width:2px}.stop[data-key=switch] span,.stop[data-key=interrupt] span{bottom:auto;top:calc(100% + 8px)}.keys{gap:12px;font-size:11px;padding:0 0 16px}.key i{width:14px}
-.counter{border-left:none;width:100%}.counter:before,.counter:after{display:none}.info,.counter{padding:18px}.info p{font-size:15px}.mono{font-size:11px}footer{padding:24px 0}footer div{gap:12px}
+.bar,.ticket{display:block}.bar{padding:13px}.route{font-size:15px;gap:9px}.route small{display:block;margin-left:auto;font-size:10px;padding-left:8px}
+.desktop{display:none}.mobile{display:block}.track{width:min(100%,430px);margin:auto;aspect-ratio:340/283}.stop{left:var(--mx);top:var(--my)}.stop span{font-size:13px}.stop i{font-size:12px;width:25px;border-width:2px}.stop[data-key="3"] span{bottom:calc(100% + 4px)}.stop[data-key="2"] span{top:auto;bottom:calc(100% + 8px)}.keys{gap:12px;font-size:11px;padding:0 0 16px}.key i{width:14px}
+.counter{width:100%}.info,.counter{padding:18px}.info p{font-size:15px}.mono{font-size:11px}footer{padding:24px 0}footer div{gap:12px}
 }
 .story{padding:clamp(90px,10vw,154px) 0 0}
 .story h2,.start h2{font-size:clamp(43px,5.4vw,80px);letter-spacing:-.068em;line-height:1}
@@ -102,8 +101,8 @@ header{height:74px}.brand img{width:92px;height:auto}nav{gap:18px;font-size:13px
 .start{padding:clamp(90px,10vw,155px) 0;text-align:center}.start p{margin:22px auto 36px}.start .actions{justify-content:center}
 footer div{flex-wrap:wrap}footer>span{font-weight:bold}
 @media(max-width:850px){.workflow{display:block}.choices{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:24px}.choices:before{display:none}.choices button{font-size:15px;gap:9px;padding:6px 0}.choices i{width:27px;height:27px;font-size:12px;border-width:2px}.sample p{font-size:16px}.story>p{margin-bottom:24px}.start .actions{flex-wrap:wrap}.sample code{font-size:13px}.route{gap:7px}}
-@media(min-width:761px) and (max-width:950px){.bar{gap:8px}.controls{gap:5px}.controls b{display:none}.controls button{font-size:13px;padding:10px 8px}.counter .row{flex-wrap:wrap}}
-@media(max-width:370px){.controls button{padding:9px 3px;font-size:11px}.choices button{font-size:14px}.bar{padding:10px}footer div{font-size:12px}}
+@media(min-width:761px) and (max-width:950px){.bar{gap:8px}}
+@media(max-width:370px){.choices button{font-size:14px}.bar{padding:10px}footer div{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
@@ -112,41 +111,40 @@ footer div{flex-wrap:wrap}footer>span{font-weight:bold}
 <main>
 <section class="hero">
 <h1>Many turns.<br><span>One mission.</span></h1>
-<div class="lead"><p>Tak turns your request into a plan you can check. Keep Claude Code and Codex on track, steer as you go and see what actually passed.</p>
+<div class="lead"><p>Two hours in, your agent compresses the conversation. Did it keep your last correction? Tak helps Claude Code and Codex pick up the right goal and check the result.</p>
 <div class="actions"><a class="cta" href="https://github.com/Y4NN777/tak/blob/main/README.md#try-tak">Try Tak ↗</a><small>Linux preview<br>Open source</small></div></div>
 </section>
-<section class="panel" aria-label="Interactive token expiry simulation">
-<div class="bar">
-<div class="route"><span class="num">01</span>Token expiry<small>Simulation</small></div>
-<div class="controls">
-<button id="interrupt" aria-pressed="false"><b>Ⅱ</b>Interrupt</button>
-<button id="compact" aria-pressed="false"><b>⇥</b>Compact</button>
-<button id="switch" aria-pressed="false"><b>⇄</b><span>Switch to Codex</span></button>
-<button id="reset" aria-label="Reset simulation" title="Reset simulation">↺</button></div></div>
-<noscript>Claude Code preserved the API, but the expiry check still fails. Tak can prepare that result for review before you continue in Codex. Enable JavaScript to try the simulation.</noscript><div class="board"><div class="track" id="track">
-<svg viewBox="0 0 1120 232" class="map desktop" aria-hidden="true">
-<path class="rail detour" d="M411 150c49 0 42-94 103-94h85c62 0 56 94 106 94"/>
-<path class="rail tail dots" d="M852 150h159q37 0 37-37V82"/>
-<path class="rail" d="M67 78h146c47 0 46 72 99 72h110"/>
-<path class="rail bridge" d="M421 150h431"/>
-<path d="M147 72l6 6-6 6m522 60 6 6-6 6m67-12 6 6-6 6" stroke="white" fill="none" stroke-width="3"/>
+<section class="panel" id="mission-film" aria-label="Illustrated mission from correction to verification">
+<div class="bar" aria-hidden="true">
+<div class="route"><span class="num" id="num">01 / 07</span>Token expiry<small>Simulation</small></div>
+<small class="desktop">One mission · Two goals</small></div>
+<div class="summary">Keep the API stable and reject expired tokens. Claude Code preserves the API but misses the exact expiry time. After a side question and a context reset, Tak brings the correction and failed check back into focus. Codex fixes the boundary. Both checks pass on the new code.</div>
+<div class="board" aria-hidden="true" hidden><div class="track" id="track">
+<svg viewBox="0 0 1120 232" class="map desktop">
+<path class="rail" d="M67 78H213"/>
+<path class="rail" d="M213 78c47 0 46 72 99 72H411"/>
+<path class="rail detour" d="M411 150c49 0 42-94 103-94H556"/>
+<path class="rail detour" d="M556 56h43c62 0 56 94 106 94"/>
+<path class="rail" d="M705 150H852"/>
+<path class="rail finish" d="M852 150h159q37 0 37-37V82"/>
 </svg>
-<svg viewBox="0 0 340 283" class="map mobile" aria-hidden="true">
-<path class="rail detour" d="M248 63q-46 0-46 41v5q0 33-38 33h-35q-38 0-38 39v23"/>
-<path class="rail tail dots" d="M116 204H48"/>
-<path class="rail" d="M42 63h226q26 0 26 26v23"/>
-<path class="rail bridge" d="M294 112v59q0 33-33 33H116"/>
-</svg>
-</div>
-<div class="keys"><span class="key"><i></i>Mission</span><span class="key"><i></i>Side question</span><span class="key"><i></i><span id="key">Handoff</span></span></div></div>
-<div class="ticket">
-<div class="info" aria-live="polite" aria-atomic="true"><div class="mono" id="label"></div><h2 id="title"></h2><p id="copy"></p></div>
-<div class="counter"><div class="row"><u>✓ API preserved</u><b>× Expiry failed</b></div>
-<button id="inspect" class="outline"><span>Inspect the test</span> <span>↗</span></button></div>
-</div></section>
+<svg viewBox="0 0 340 283" class="map mobile">
+<path class="rail" d="M42 63H151"/>
+<path class="rail" d="M151 63H253"/>
+<path class="rail detour" d="M253 63h5q36 0 36 28t-36 28H146"/>
+<path class="rail detour" d="M146 119H97q-33 0-33 21t33 21H246q28 0 28 22t-28 21H224"/>
+<path class="rail" d="M224 204H135"/>
+<path class="rail finish" d="M135 204H48"/>
+</svg></div>
+<div class="keys"><span class="key"><i></i>Mission</span><span class="key"><i></i>Side question</span><span class="key"><i></i>Verified</span></div>
+<div class="progress"></div>
+<div class="ticket"><div class="info"></div><div class="counter">
+<div>API compatibility <b id="api"></b></div><div>Token expiry <b id="expiry"></b></div>
+</div></div></div></section>
+<p class="scope"><strong>Linux preview</strong> · Review the next prompt with Tak today. Tracking multiple goals independently and resuming automatically after compaction are <a href="https://github.com/Y4NN777/tak/blob/main/TODO.md#resume-here">on the roadmap</a>.</p>
 <section class="story" id="workflow" aria-labelledby="flow-title">
-<h2 id="flow-title">What happens<br>between prompts?</h2>
-<p>“Fix token expiry” is a start. Here’s how Tak helps you decide what counts as fixed, what can run on its own and when to step in.</p>
+<h2 id="flow-title">One mission.<br>Two goals.</h2>
+<p>Keep existing clients working. Reject a token the instant it expires. Each goal needs its own proof. The mission stays open until both checks pass.</p>
 <div class="workflow">
 <div class="choices" role="group" aria-label="Explore the mission">
 <button aria-pressed="true"><i>1</i>Define success</button>
@@ -169,60 +167,76 @@ footer div{flex-wrap:wrap}footer>span{font-weight:bold}
 <a href="https://github.com/Y4NN777/tak/blob/main/docs/CLI.md#connect-an-interactive-session">Connect an agent ↗</a></div></section>
 </main>
 <footer><span>Your intent. Unbroken.</span><div><a href="brand.html">Brand kit</a><a href="https://github.com/Y4NN777/tak/blob/main/docs/CLI.md#conversation-memory">Memory controls ↗</a><a href="https://github.com/Y4NN777/tak/blob/main/LICENSE">Apache-2.0</a></div></footer>
-<dialog id="detail" aria-labelledby="dTitle"><div class="row"><span class="mono">Local simulation</span><button class="close" aria-label="Close dialog">×</button></div><h2 id="dTitle"></h2><div id="content"></div></dialog>
 <script>
 const $=id=>document.getElementById(id);
-const stops=[
-['goal','Goal',67,78,42,63,'1'],
-['claude','Claude Code',213,78,151,63,'2'],
-['correction','Correction',411,150,253,63,'3',true],
-['interrupt','Detour',556,56,146,142,'?'],
-['compact','Context',705,150,246,204,'4',true],
-['proof','Test failure',852,150,135,204,'!',true],
-['switch','Codex',1048,82,48,204,'5']
+const film=$('mission-film');
+const scenes=[
+ ['Mission',67,78,42,63,'Mission agreed','“Fix expiry. Keep the API.”','Two goals, two checks. Reject expired tokens and keep existing clients working.','Pending','Pending'],
+ ['Claude Code',213,78,151,63,'First attempt','One check passes. One fails.','Claude Code keeps the API intact. A token still works at the exact instant it expires.','Passed','Failed'],
+ ['Correction',411,150,253,63,'Steering','“Reject it at equality, too.”','Tak links your correction to the failed check. The API constraint still applies.','Passed','Failed'],
+ ['Detour',556,56,146,119,'Side question','“Which clock do we use?”','UTC. That answers the question. The expiry bug is still open.','Passed','Failed'],
+ ['Context',705,150,224,204,'Context compacted','The conversation shrinks.','Before the reset, Tak saves the active goal. Afterward it restores your correction and both test results.','Passed','Failed'],
+ ['Codex',852,150,135,204,'Approved handoff','“Fix the boundary. Keep the API.”','Codex resumes with the failed case and changes the comparison. Both checks need fresh results.','Recheck','Recheck'],
+ ['Verified',1048,82,48,204,'Mission verified','Both goals pass on the new code.','The token is rejected exactly on time. Existing clients still work. Both checks now support closing the mission.','Passed','Passed']
 ];
-let flags={},active,saved;
-const scenes={
-goal:['Original request','“Fix token expiry. Keep the API.”','Two checks define success. Existing clients must still work, and expired tokens must be rejected. Try interrupting the session.'],
-claude:['First session','Claude Code proposes a fix.','The existing API passes its contract check. One comparison still allows a token through at the exact moment it expires.'],
-correction:['Your correction','“Reject it at equality, too.”','You mark this as steering. Tak keeps it linked to the original request so it survives the next context reset.'],
-interrupt:['Side question answered','“Which clock do we use?”','The answer is UTC. You mark that question answered. The expiry failure stays open, with your correction attached.'],
-compact:['Context compacted','A fresh context. The same goal.','From the local records you chose to keep, Tak rebuilds the goal, your equality correction and both test results. Review before sharing.'],
-proof:['Evidence · 1 of 2 passed','One millisecond makes the difference.','At the exact expiry time, the token is still accepted. Inspect the failing test or switch to Codex to see what carries over.'],
-switch:['Handoff prepared','New session. Same mission.','Tak prepares the goal, the correction and the failed test. Review the next prompt before sharing it. The side question stays behind.']
-};
-function select(id){
- active=id;
- if(['interrupt','compact','switch'].includes(id)){
- flags[id]=true;
- $(id).setAttribute('aria-pressed','true');
- $('track').classList.add({interrupt:'paused',compact:'compacted',switch:'arrived'}[id]);
- }
- document.querySelectorAll('.stop').forEach(b=>{b.classList.toggle('on',b.dataset.key===id);b.setAttribute('aria-pressed',String(b.dataset.key===id))});
- const data=scenes[id];
- $('label').textContent=data[0];$('title').textContent=data[1];$('copy').textContent=data[2];
- if(id==='switch')$('copy').textContent=(flags.interrupt?'UTC stays on its side thread. ':'')+(flags.compact?'The host context was reset. ':'')+'Review the rebuilt prompt before sharing it. The equality case is still open.';
- $('inspect').firstElementChild.textContent=id==='switch'||id==='compact'?'Review prompt':'Inspect the test';
+const traces=[...film.querySelectorAll('svg')].map(svg=>[...svg.children].map(path=>{
+ const trace=path.cloneNode();
+ path.setAttribute('class','rail base');
+ trace.setAttribute('pathLength','1');
+ trace.classList.add('trace');
+ svg.append(trace);
+ return trace;
+}));
+const stops=scenes.map(([name,x,y,mx,my,stage,title,body],i)=>{
+ const stop=document.createElement('div');
+ stop.dataset.key=i;
+ stop.className='stop'+([2,4,5].includes(i)?' down':'');
+ stop.style.cssText='--x:'+x/11.2+'%;--y:'+y/2.32+'%;--mx:'+mx/3.4+'%;--my:'+my/2.83+'%';
+ stop.innerHTML='<i>'+(i===3?'?':i===6?'✓':i+1)+'</i><span>'+name+'</span>';
+ $('track').append(stop);
+ const scene=document.createElement('div');
+ scene.className='scene';
+ scene.innerHTML='<div class="mono">'+stage+'</div><h2>'+title+'</h2><p>'+body+'</p>';
+ film.querySelector('.info').append(scene);
+ return {stop,scene};
+});
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const progress=film.querySelector('.progress');
+const duration=5100;
+let elapsed=0,last,frame,index=-1,visible=false;
+function render(i){
+ index=i;
+ $('num').textContent='0'+(i+1)+' / 07';
+ film.classList.toggle('done',i===6);
+ stops.forEach(({stop,scene},n)=>{stop.classList.toggle('on',n===i);scene.classList.toggle('on',n===i)});
+ traces.forEach(paths=>paths.forEach((p,n)=>p.classList.toggle('drawn',n<i)));
+ ['api','expiry'].forEach((id,n)=>{
+  const value=scenes[i].slice(-2)[n];
+  $(id).textContent=value;
+  $(id).className=value==='Passed'?'pass':value==='Failed'?'fail':'';
+ });
 }
-for(const [id,name,x,y,mx,my,num,down] of stops){
- const b=document.createElement('button');b.className='stop'+(down?' down':'');b.dataset.key=id;b.style.cssText='--x:'+x/11.2+'%;--y:'+y/2.32+'%;--mx:'+mx/3.4+'%;--my:'+my/2.83+'%';
- b.innerHTML='<i>'+num+'</i><span>'+name+'</span>';b.onclick=()=>select(id);$('track').append(b);
+function play(now){
+ if(last!==undefined)elapsed=(elapsed+now-last)%(duration*scenes.length);
+ last=now;
+ const next=Math.floor(elapsed/duration);
+ if(next!==index)render(next);
+ progress.style.transform='scaleX('+elapsed/(duration*scenes.length)+')';
+ frame=requestAnimationFrame(play);
 }
-['interrupt','compact','switch'].forEach(id=>$(id).onclick=()=>select(id));
-$('reset').onclick=()=>{flags={};saved=null;$('track').className='track';document.querySelectorAll('.controls [aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'));select('goal')};
-document.querySelector('.close').onclick=()=>$('detail').close();
-$('inspect').onclick=()=>{
- const prompt=active==='switch'||active==='compact';
- $('dTitle').textContent=prompt?'Review the handoff':'The failing boundary';
- $('content').innerHTML=prompt?'<p>Edit this draft locally. This simulation never contacts an agent.</p><textarea aria-label="Draft prompt">Resume the token expiry fix. Preserve the public API. Reject tokens when now equals expiresAt. The API contract passed. The equality test failed. Rerun both checks after the fix.</textarea><div class="row"><button class="outline" id="dismiss">Discard</button><button class="cta" id="accept">Keep draft</button></div>':'<pre>✓ contract.test.ts\n  API signature unchanged\n\n× boundary.test.ts\n  now       = 12:00:00 UTC\n  expiresAt = 12:00:00 UTC\n  expected    rejected\n  received    accepted</pre><p>The comparison uses <code>&gt;=</code>. Review whether it should be <code>&gt;</code>, then rerun both checks.</p><button class="outline" id="continue">See the correction →</button>';
- if(prompt){
- if(saved)document.querySelector('textarea').value=saved;
- $('dismiss').onclick=()=>{saved=null;$('detail').close();$('title').textContent='Draft discarded.';$('copy').textContent='Your original request and test results remain available. Nothing was sent.'};
- $('accept').onclick=()=>{const t=document.querySelector('textarea').value.trim();if(!t)return;saved=t;$('detail').close();$('title').textContent='Draft kept in this preview.';$('copy').textContent=t;$('copy').style.overflowWrap='anywhere'};
- }else $('continue').onclick=()=>{$('detail').close();select('correction')};
- $('detail').showModal();
-};
-select('goal');
+function sync(){
+ cancelAnimationFrame(frame);
+ last=undefined;
+ film.classList.toggle('film-ready',!motion.matches);
+ film.querySelector('.board').hidden=motion.matches;
+ film.querySelector('.bar').style.display=motion.matches?'none':'';
+ if(visible&&!document.hidden&&!motion.matches)frame=requestAnimationFrame(play);
+}
+render(0);
+sync();
+motion.addEventListener('change',sync);
+document.addEventListener('visibilitychange',sync);
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(film);
 const samples=[
  ['What must still work?', 'You confirm two conditions. Existing callers must keep working. A token must stop working the instant it expires. Tak keeps both checks with the request.', 'mission inspect "$id"', 'try-a-local-mission'],
  ['“Keep the API” went missing.', 'Tak checks your draft against confirmed constraints and points to the original wording. Add it, edit it or decline it. The draft stays local until you choose to share it.', 'prompt draft "$id"', 'prompt-intelligence-and-realignment'],
