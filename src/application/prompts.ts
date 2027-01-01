@@ -10,6 +10,7 @@ export class Prompts {
     return m.store.snapshot(()=>{
       const {events,coverage,full}=this.memory.read(generation);
       const local=this.requests.list().filter(r=>r.generation===generation);
+      const statuses=new Map<string,ReturnType<Control["status"]>>();
       const threads=local.map(r=>{
         const link=r.history.at(-1);
         const mission=link?.mission;
@@ -20,10 +21,13 @@ export class Prompts {
         const actions=mission?(m.read(mission).attempts??[]).filter(a=>a.revision===link.intent)
           .map(a=>({operation:a.operation,cause:a.cause,status:a.status,delegated:!!a.grant,
             target:a.target,responseDigest:a.responseDigest,checks:a.repair?.checks??[]})):[];
-        const status=mission?this.control.status(mission):null;
+        if(mission&&!statuses.has(mission)) statuses.set(mission,this.control.status(mission));
+        const status=mission?statuses.get(mission):null;
         const evidence=status&&status.revision===link?.intent?
           status.criteria.map(c=>({criterion:c.id,status:c.status,receipts:c.evidence})):[];
-        return {id:r.id,entry:r.entry,prompt:r.submitted,response:r.offer,corrections,mission,
+        const matched=r.turn&&r.source==="hook"?events.find(e=>e.source==="hook"&&e.turn===r.turn&&
+          (e.field==="reply"||e.field==="summary")&&e.content):null;
+        return {id:r.id,entry:r.entry,prompt:r.submitted,response:r.offer??matched??null,corrections,mission,
           actions,evidence,outcome:r.status,open:r.open,next:r.next,path:r.path};
       });
       const samples=threads.filter(t=>t.corrections.some(c=>c.text));
@@ -31,9 +35,13 @@ export class Prompts {
       const patterns=[...texts].flatMap(text=>{
         const examples=samples.filter(t=>t.corrections.some(c=>c.text===text)).map(t=>t.id);
         const contrast=samples.filter(t=>!examples.includes(t.id)).map(t=>t.id);
-        return examples.length<2?[]:[{text,examples,contrast,sample:samples.length}];
+        const outcomes=samples.map(t=>({request:t.id,outcome:t.outcome,actions:t.actions.map(a=>a.status)}));
+        return examples.length<2?[]:[{text,examples,contrast,sample:samples.length,outcomes,
+          suggestion:"Review this repeated correction before your next draft. Compare the linked outcomes first."}];
       });
-      const reminders=threads.filter(t=>t.open).map(({id,outcome,next})=>({id,outcome,next}));
+      const latest=events.filter(e=>e.field==="prompt"&&e.content).at(-1)?.id;
+      const reminders=threads.filter(t=>t.open).map(({id,entry,outcome,next})=>({id,outcome,next,
+        reason:outcome==="queued"?"explicitly-queued":entry!==latest?"earlier-open-request":"current-request"}));
       return {generation,events,coverage,full,threads,patterns,reminders,
         uncertainty:"Only retained, explicitly linked requests. Exact repeated steering across requests. Contrast shows other corrections. Mission actions and evidence do not prove causation or a reply."};
     });

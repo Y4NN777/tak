@@ -32,3 +32,18 @@ it("contrasts repeated steering with an observed alternative and keeps uncertain
     expect(()=>prompts.history(g)).toThrow();
   }finally{f.close();}
 });
+
+it("flags an earlier unanswered request when the user moves on, without inventing a response",async()=>{
+  const f=await fixture();
+  try{
+    const {memory,requests,prompts}=f.local;
+    const {generation:g}=await memory.start("manual","B",5,[],yes);
+    await memory.add(g,"prompt",async()=>"Review every screen");
+    const [id]=await requests.track(memory.read(g).events[0]!.id,[],yes);
+    await memory.add(g,"prompt",async()=>"Which license?");
+    expect(prompts.history(g).reminders[0]).toMatchObject({id,reason:"earlier-open-request"});
+    expect(prompts.history(g).threads[0]!.response).toBeNull();
+    await requests.mark(id!,id!,"answer",null,yes);
+    expect(prompts.history(g).reminders).toEqual([]);
+  }finally{f.close();}
+});
