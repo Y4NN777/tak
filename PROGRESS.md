@@ -881,3 +881,12 @@ The new workflow and Pages link checks failed on the old branch targets. The reh
 ## 2027-01-01 · Public mission walkthrough
 
 The previous favicon failed the transparent-mark check and the previous illustration required user input. After the changes, six site and brand tests passed. A browser check caught an incorrect final status index. After correction, Chromium followed all seven scenes and the loop at seven widths from 320 to 1440 px, checked both passing results, reduced motion, the six workflow examples and favicon alpha. This is a scripted illustration of the target workflow. It supplies no evidence of live host support.
+
+## 2027-01-01 · Session observer and prompt loss
+
+The owner approved TC-13 and TC-14 and allowed local session logs to be read. This change adds the plan and the [session observer](benchmarks/observer/README.md). No runtime change in `src/`.
+
+- **Prompt loss, reproduced at 2369e29.** With the built `SqliteMemory` on an in-memory database, two different prompts ingested with the same turn identifier left only the first. The second call returned `undefined`. The unique key on generation, source, turn and field ignores it. NOT RUN: whether Claude Code or Codex calls the prompt hook for a steer, and with which identifier. The Codex documentation does not say.
+- **Counts from two long Codex sessions of the owner.** 226 received messages, 73 of them during a turn that already had a prompt, with the same turn identifier in the log. None was a literal repeat, so the current repeated-correction match would not have fired. The memory filter would empty 27 of 151 final replies, 26 of them over 8 KiB. No message content is kept here.
+- **Compaction without Tak.** Five automatic continuations on Codex CLI 0.180.0 started their first action 4 to 6 seconds after the reset, without a new prompt. Retention of obligations was not measured.
+- **Observer.** 31 Python tests pass and run through `tests/observer.test.ts`. A replay of seven real sessions gave the same token totals before and after the review fixes. One independent review found defects that were then fixed. The fixes had no second independent review. Claude Code logs are not supported yet.

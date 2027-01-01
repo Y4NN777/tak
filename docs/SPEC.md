@@ -1,6 +1,6 @@
 # Tak · Product and implementation specification
 
-Revision 7 · Approved mission and compaction scope · Feature scope frozen
+Revision 8 · Session log reading and prompt history added by owner decision · Feature scope frozen
 
 The [46 baseline checks](#acceptance-criteria) underpin IL-01–IL-10. P0 and P1 extend that workflow. The [task companion](#task-companion) builds on those contracts. The [distribution plan](#from-repair-to-plugin-publication) governs shipping. [TODO.md](../TODO.md) owns priority and status. [PROGRESS.md](../PROGRESS.md) records observations.
 
@@ -329,7 +329,7 @@ Extend P0-B and S5–S8 to one reviewed set of existing sources. Bind every targ
 
 Use the [design](DESIGN.md#working-alongside-the-engineer) for semantics and [architecture](ARCHITECTURE.md#observation-and-projections) for trust boundaries. For each story retain a [verification record](#verification-record-format) with actual versions, denied paths, missing observations and remaining user effort. Distinguish fixtures, manual fallback and live host coverage. A simulated turn cannot qualify a host. The initial end-to-end slice ends at TC-04 with one recoverable interrupted mission in the CLI.
 
-These stories extend the baseline without changing the 46 checks. The current release gate cannot attest to TC coverage. Before shipping any extension, identify included stories and review their evidence on the exact candidate alongside REL-04. The scope is frozen through TC-12 and the existing distribution plan. Complete the listed work, fix defects and qualify it. Do not add features, integrations or exploratory backlog items. Only an explicit owner decision can reopen scope. Proof integration remains outside this plan.
+These stories extend the baseline without changing the 46 checks. The current release gate cannot attest to TC coverage. Before shipping any extension, identify included stories and review their evidence on the exact candidate alongside REL-04. On 2027-01-01 the owner reopened it once to add TC-13 and TC-14 and to allow reading local session logs. The scope is frozen again through TC-14 and the existing distribution plan. Complete the listed work, fix defects and qualify it. Do not add features, integrations or exploratory backlog items. Only an explicit owner decision can reopen scope. Proof integration remains outside this plan.
 
 ### TC-01
 
@@ -371,6 +371,8 @@ Qualify observation, isolated inference and delivery independently for Claude Co
 
 1. Implement [mission progress](DESIGN.md#mission-progress) first. Migrate a single-goal mission, restart twice and preserve identifiers, history, decisions and evidence without duplicates. Add independent and dependent goals. Verify one, suspend another, switch focus explicitly and reject a cycle. Prove a local correction leaves unrelated proof intact and a shared correction reopens every affected result. Reject premature mission completion and test explicit withdrawal separately.
 2. Instrument [native boundaries](ARCHITECTURE.md#native-compaction-boundaries) for Claude Code and Codex without injecting a prompt. Record version, trigger, session, goal, ordering and missing signals. Replay duplicated, missing and out-of-order events across two sessions. A reset must neither switch goals nor certify progress.
+3. Keep every prompt of a turn. Send a steer during a running turn on each host and record which hook fires and with which turn identifier. Two different prompts with one turn identifier must both survive, a repeated delivery must appear once, and forgetting one must not erase the other. If the host sends no event, show the gap.
+4. Record bounded tool outcomes from supported hooks: tool, status, touched path and tool call identifier. A zero exit status with an error in the output stays unverified. Identify the first action after a reset.
 
 ### TC-05B
 
@@ -435,6 +437,24 @@ Exercise core alone, each host independently, optional Context and a guided full
 **Attention study** · Requires TC-11, P1-C, P1-D.
 
 Count verified missions separately from individual goals. Reuse the TC-05D measurements. Compare native, on-demand and resident workflows on matched interactive and long autonomous tasks with interruptions, revision changes and host switches. Predeclare tasks, quality criteria, order balancing and budgets. Apply [attention accounting](DESIGN.md#attention-accounting). Two overlapping intervals of 5 and 4 minutes with 2 shared count as 7 minutes for one person. Include abandoned work, Tak interruptions, necessary decisions, false completions, recovery, rework, latency and available costs. Publish sample sizes and uncertainty. With zero successes, missing coverage or poorer safety or quality, report limitations and withhold efficiency claims. Repeat with independent humans before generalizing.
+
+### TC-13
+
+**Local session logs** · Requires TC-01, TC-05A.
+
+Read Claude Code and Codex session logs on the same machine, read only, for projects the developer connected and within the [memory choice](DESIGN.md#memory-and-consent) in force. Recover intermediate agent messages, steers, questions and past sessions that hooks do not expose. Follow a live log and import a finished one. Keep the log line as the source of each entry and merge it with the matching hook event without duplicates.
+
+Interrupt the reader in the middle of a line, restart it, truncate the log and change one record to an unknown format. Lose nothing silently, report the gap and keep hooks working. Filter secrets before storage. Never store hidden reasoning, write to the log or send its content elsewhere. Revocation removes everything derived from it. Use the [session observer](../benchmarks/observer/README.md) as the reference and compare both outputs on the same synthetic logs.
+
+### TC-14
+
+**Prompt history and recurring corrections** · Requires TC-13.
+
+Show each prompt with its steering, replies, actions and outcome, including prompts sent during a turn. Record the author as human, agent or unknown, with unknown by default. A prefix is a hint. Only prompts confirmed as human can feed suggestions.
+
+Group corrections that say the same thing in different words, using the isolated inference boundary on request. Cite every source message and include a counterexample. The result is a candidate. Only the developer can confirm it. With inference disabled keep the literal match. Keep the beginning and the end of an oversized reply, marked as shortened. Show when a session reaches its entry limit.
+
+Use a case where an agent writes to another agent, a dictated correction repeated in new words and a near match with a different meaning. Reject a rule learned from the agent and a merge of the near match.
 
 ## From repair to plugin publication
 

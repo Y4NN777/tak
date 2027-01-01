@@ -6,7 +6,9 @@ This is the sole live work queue and source of story status. The acceptance crit
 
 Start with [TC-05A](docs/SPEC.md#tc-05a), first the existing single-goal data and mission progress, then host events. [TC-05 evidence](PROGRESS.md#tc-05-prompt-intelligence-and-realignment) covers reviewed guidance at a supported prompt boundary. It does not qualify proactive preparation or automatic mid-turn restoration.
 
-Follow the [frozen scope](docs/SPEC.md#task-companion). No new feature intake.
+Inside TC-05A, settle [prompts sent during a turn](docs/SPEC.md#tc-05a) early. The store currently drops the second one ([evidence](PROGRESS.md#2027-01-01--session-observer-and-prompt-loss)).
+
+Follow the [frozen scope](docs/SPEC.md#task-companion), which includes TC-13 and TC-14 since 2027-01-01. No new feature intake.
 
 ## Task companion
 
@@ -30,6 +32,8 @@ Finish TC-05A through TC-05D in order. Remaining P1 work can overlap once its pr
 | TC-10 | [Tak Context](docs/SPEC.md#tc-10) | P1 | TC-05D, P1-D | Planned |
 | TC-11 | [Modular installation](docs/SPEC.md#tc-11) | P2 | TC-05, TC-06, TC-07, TC-08, TC-09, TC-10, PKG-06 | Planned |
 | TC-12 | [Attention study](docs/SPEC.md#tc-12) | P2 | TC-11, P1-C, P1-D | Planned |
+| TC-13 | [Local session logs](docs/SPEC.md#tc-13) | P1 | TC-01, TC-05A | Planned |
+| TC-14 | [Prompt history and recurring corrections](docs/SPEC.md#tc-14) | P1 | TC-13 | Planned |
 
 ## Release work in parallel
 
