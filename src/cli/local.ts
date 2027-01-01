@@ -1,3 +1,4 @@
+import {Attention} from "../application/attention.js";
 import { RequestEvents } from "../adapters/storage/request-events.js";
 import { SqliteRequests } from "../adapters/storage/requests.js";
 import { SqliteMemory } from "../adapters/storage/memory.js";
@@ -46,16 +47,18 @@ export function openLocal(
     const sessions=new SqliteSessions(db,missions.scope);
     const events=new RequestEvents(db);
     const interactive=new Interactive(knowledge,sessions,new SqliteObservations(db),events.gap.bind(events));
+    const list=() => db.prepare("SELECT id FROM missions WHERE owner=? AND project=? ORDER BY rowid")
+        .pluck().all(owner, project) as string[];
+    const requests=new SqliteRequests(db,knowledge,events,interactive);
     return {
       missions, knowledge, control,
-      requests:new SqliteRequests(db,knowledge,events,interactive),
+      requests,attention:new Attention(control,requests,list),
       memory:new SqliteMemory(db,missions.scope,sessions),
       interactive,
       verification: new Verification(knowledge, runVitest),
       contexts, observations,
       alignment: (mission: string, id: string) => alignment(knowledge, observations, mission, id),
-      list: () => db.prepare("SELECT id FROM missions WHERE owner=? AND project=? ORDER BY rowid")
-        .pluck().all(owner, project) as string[],
+      list,
       close: () => db.close(),
     };
   } catch (error) {
