@@ -1,4 +1,9 @@
-# Tak
+<a href="https://y4nn777.github.io/tak/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://y4nn777.github.io/tak/assets/logo-dark.svg">
+    <img src="https://y4nn777.github.io/tak/assets/logo.svg" width="175" alt="Tak">
+  </picture>
+</a>
 
 **Many turns. One mission.**
 
