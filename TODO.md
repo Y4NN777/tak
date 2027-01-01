@@ -4,11 +4,13 @@ This is the sole live work queue and source of story status. The acceptance crit
 
 ## Resume here
 
-Start with [TC-06](docs/SPEC.md#tc-06). Preserve the [TC-05 review and delivery boundaries](PROGRESS.md#tc-05-prompt-intelligence-and-realignment) when moving between on-demand and resident operation.
+Start with [TC-05A](docs/SPEC.md#tc-05a), first the existing single-goal data and mission progress, then host events. [TC-05 evidence](PROGRESS.md#tc-05-prompt-intelligence-and-realignment) covers reviewed guidance at a supported prompt boundary. It does not qualify proactive preparation or automatic mid-turn restoration.
+
+Follow the [frozen scope](docs/SPEC.md#task-companion). No new feature intake.
 
 ## Task companion
 
-The first slice follows one request through a side question and a host switch. P1 work can overlap once its prerequisites hold. P2 qualifies the combined experience. Dependencies below mirror the SPEC.
+Finish TC-05A through TC-05D in order. Remaining P1 work can overlap once its prerequisites hold. P2 qualifies the combined experience. Dependencies below mirror the SPEC.
 
 | ID | Work | Priority | Start blockers | Status |
 |---|---|---|---|---|
@@ -17,11 +19,15 @@ The first slice follows one request through a side question and a host switch. P
 | TC-03 | [Interruptions and branches](docs/SPEC.md#tc-03) | P0 | TC-02, IL-08, IL-09 | Verified on Linux |
 | TC-04 | [Attention and control](docs/SPEC.md#tc-04) | P0 | TC-03, P1-A | Verified on Linux |
 | TC-05 | [Prompt intelligence and background realignment](docs/SPEC.md#tc-05) | P1 | TC-04, IL-05 | Verified on Linux |
-| TC-06 | [Permanent and on-demand operation](docs/SPEC.md#tc-06) | P1 | TC-04 | Next |
-| TC-07 | [Live terminal workspace](docs/SPEC.md#tc-07) | P1 | TC-04 | Planned |
-| TC-08 | [Readable first use](docs/SPEC.md#tc-08) | P1 | PKG-02, TC-02 | Planned |
-| TC-09 | [Scoped verification](docs/SPEC.md#tc-09) | P1 | IL-06, P1-A | Planned |
-| TC-10 | [Tak Context](docs/SPEC.md#tc-10) | P1 | TC-02, P1-D | Planned |
+| TC-05A | [Mission tracking and native compaction events](docs/SPEC.md#tc-05a) | P0 | TC-05 | Next |
+| TC-05B | [Continuous mission and goal context](docs/SPEC.md#tc-05b) | P0 | TC-05A | Planned |
+| TC-05C | [Authorized continuation after compaction](docs/SPEC.md#tc-05c) | P0 | TC-05B | Planned |
+| TC-05D | [Compaction fidelity and cost](docs/SPEC.md#tc-05d) | P0 | TC-05C | Planned |
+| TC-06 | [Permanent and on-demand operation](docs/SPEC.md#tc-06) | P1 | TC-05D | Planned |
+| TC-07 | [Live terminal workspace](docs/SPEC.md#tc-07) | P1 | TC-06 | Planned |
+| TC-08 | [Readable first use](docs/SPEC.md#tc-08) | P1 | PKG-02, TC-05D | Planned |
+| TC-09 | [Scoped verification](docs/SPEC.md#tc-09) | P1 | IL-06, P1-A, TC-05D | Planned |
+| TC-10 | [Tak Context](docs/SPEC.md#tc-10) | P1 | TC-05D, P1-D | Planned |
 | TC-11 | [Modular installation](docs/SPEC.md#tc-11) | P2 | TC-05, TC-06, TC-07, TC-08, TC-09, TC-10, PKG-06 | Planned |
 | TC-12 | [Attention study](docs/SPEC.md#tc-12) | P2 | TC-11, P1-C, P1-D | Planned |
 

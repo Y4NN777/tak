@@ -6,6 +6,8 @@ Product direction · Task companion
 
 Tak is a task companion for developers working with agents. It helps you see what you asked for, what changed, what still needs you and which results you can trust. It follows work across prompts, interruptions and handoffs. **No important request should silently disappear.** When observation fails, show the gap.
 
+A developer asks for a fix and a compatibility check in one mission. The fix passes. A side question interrupts the check and the agent compacts its conversation. When work resumes, the engineer needs to know which result is proven and which goal is still open. The [mission and goal model](DESIGN.md#mission-progress) keeps that distinction across sessions.
+
 The scarce resource is the engineer's attention. A side question during a long run should cost one question, not a reconstruction of the entire task. A developer returning tomorrow should be able to find the interrupted request, inspect the last trustworthy result and decide what to resume.
 
 

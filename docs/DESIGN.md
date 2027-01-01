@@ -35,6 +35,8 @@ Distinguish a side question from steering the current attempt, queuing later wor
 
 ### Keeping a working context
 
+Compose two layers within the same budget. The mission layer holds current shared constraints, confirmed decisions, relevant dependencies and outstanding obligations. The selected goal adds the expected result, latest correction, current checks, unknown effects and next permitted action. Include other goals only when needed to preserve an obligation or explain a dependency. Preserve mandatory exceptions before shortening optional detail. If the required content cannot fit, withhold automatic guidance and explain the gap.
+
 Keep a separate, bounded working window for each authorized thread. It can outlive a host context reset. Rebuild it from the current mandate, branch, latest steering, open requests, trusted results, unresolved effects and permitted references. The dashboard can aggregate status across windows without combining their model inputs.
 
 When a user steers, preserve the exact instruction where authorized. Determine whether it changes the plan, the mandate or only the conversation. After compaction replace shortcuts that rely on lost context with self-contained guidance. For example, after a license question and a reset, prepare “Resume the prototype. Screen review is still open. Verify the interaction on the current build. The license question was answered.” Never invent that the work resumed.
@@ -104,7 +106,14 @@ The adapter reports capability availability per connection/session, not just per
 
 Three state families are maintained separately. An intent revision is the authorized reference. A context revision records what the layer prepared and, when observable, what it supplied. Execution state records observations of work and external effects; it is not an invented snapshot of the host.
 
-A mission is the durable work boundary, not a second execution engine. An intent expresses the human need; a goal specifies a result within that mission. The mandate is a resolved view of active intent, applicable goals, confirmed decisions, rules, exceptions and criteria. It is not a mutable prompt or a separate source of authority. The initial workflow supports one active goal per mission; the model permits multiple goals and sessions without requiring a scheduler or multi-agent orchestration. The existing per-intent lifecycle below applies to the active goal execution; mission status is derived from its goals. Every continuation identifies its mission, goal and intent revision. An intent version references goal revisions in the same mission; one selected active goal and its controlling intent are bound atomically. Switching the active goal requires an authorized transition and no unresolved dispatch. This initial restriction does not remove the richer domain model.
+### Mission progress
+
+Use the [SPEC vocabulary](SPEC.md#goal). A mission owns shared decisions, obligations and links to one or more goals. Each goal has a stable identity, versioned result, criteria, dependencies and evidence. Requests can concern several goals. A prompt, a session or a host's native goal command never creates or closes a mission implicitly.
+
+- Track several goals at once. Select one execution focus per mission in this workflow. A focus change binds the mission, goal revision and controlling intent atomically after authorization and reconciliation of outstanding dispatches. Never schedule another goal just because it is ready.
+- Scope steering to the mission or named goals. Ask when scope is ambiguous. Reassess only affected criteria and dependents, including completed ones. Reject cycles and cross-mission dependencies. A suspended goal blocks its dependents while independent work retains its state.
+- Derive progress from current evidence. An individually verified goal cannot close pending work. Require all applicable goals and shared obligations to be satisfied, with no unresolved effects, for verified success. A cancellation or an explicitly dropped requirement retains its disposition and never counts as a pass. Distinguish closed with exclusions from fully verified.
+- A native host goal can execute a selected Tak goal under the existing mandate. Its completion signal is an observation. The lifecycle below governs that attempt. A mandate is a resolved view, never an independent authority.
 
 ```mermaid
 erDiagram
@@ -140,7 +149,7 @@ erDiagram
 
 | Entity | Identity and minimum information | Invariant |
 |---|---|---|
-| Mission | Stable ID, owner/profile, project boundary, goal and session links. | No cross-mission access by similarity; one active goal in initial workflow. |
+| Mission | Stable ID, owner/profile, project boundary, goal and session links. | No cross-mission access by similarity; one execution focus across tracked goals. |
 | Intent | Stable ID, mission, owner, original request reference, active version. | Original request is distinct from interpretations; deletion policy applies. |
 | Intent version | Intent ID, increasing revision, parent, actor, goal revisions, decision references, authority and confirmation. | Only authorized confirmation activates material changes. |
 | Goal | Stable ID, mission, optional parent goal, active revision, execution state. | Goal hierarchy is acyclic; no hidden goal expansion. |
