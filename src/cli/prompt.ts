@@ -20,6 +20,7 @@ export async function promptCommand(local:ReturnType<typeof openLocal>,args:stri
     if(op==="history") return local.prompts.history(id);
     if(op==="prepare") return window.prepare(id);
     if(op==="status") return window.status(id);
+    if(op==="withdraw") return window.withdraw(id,approve);
     if(op==="queue") return window.queue(id,approve);
     if(op==="edit"){
       const draft=window.prepare(id);

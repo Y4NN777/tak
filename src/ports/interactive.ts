@@ -13,7 +13,7 @@ export interface Session {
   expires: number;
   binding?: { referenceReady?:boolean; mission:string; approval:string; revision:number; ruleSet:string };
   epoch?:string;
-  alignment?:{id:string;cursor:string;state:"queued"|"delivered"|"acknowledged"|"stale";promptId?:string;ackHead?:string|null};
+  alignment?:{id:string;operation:string;cursor:string;state:"queued"|"withdrawn"|"delivered"|"acknowledged"|"stale";promptId?:string;ackHead?:string|null};
   ambiguousStops?: boolean;
   acknowledged?: Checkpoint;
   pending?: { id:string; turn:string | null; snapshot?:Checkpoint };

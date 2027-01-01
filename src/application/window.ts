@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import type {SqliteRequests,Review} from "../adapters/storage/requests.js";
 import type {Session,Sessions} from "../ports/interactive.js";
 import type {Interactive} from "./interactive.js";
@@ -67,9 +68,26 @@ export class AlignmentWindow {
       const item=this.sessions.list().find(s=>s.generation===draft.generation);
       if(!item||current.cursor!==draft.cursor) throw Error("STALE_APPROVAL");
       if(item.alignment?.state==="queued"&&this.valid(item.alignment)) throw Error("ALREADY_QUEUED");
-      item.alignment={id,cursor:draft.cursor,state:"queued"};
+      item.alignment={id,operation:randomUUID(),cursor:draft.cursor,state:"queued"};
       this.sessions.save(item);
       return item.alignment;
+    });
+  }
+
+  async withdraw(id:string,approve:Review){
+    const pending=()=>{
+      const item=this.sessions.list().find(s=>s.alignment?.id===id);
+      if(!item?.alignment||item.alignment.state!=="queued") throw Error("NOT_QUEUED");
+      return {item,receipt:item.alignment};
+    };
+    const {receipt}=pending();
+    await approve("withdraw",receipt);
+    return this.sessions.atomic(()=>{
+      const current=pending();
+      if(current.receipt.operation!==receipt.operation) throw Error("STALE_APPROVAL");
+      current.receipt.state="withdrawn";
+      this.sessions.save(current.item);
+      return current.receipt;
     });
   }
 

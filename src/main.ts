@@ -15,7 +15,7 @@ Usage:
   tk hooks claude|codex
   tk prompt history <generation>
   tk prompt draft <mission> [accept|decline|edit|mute]
-  tk prompt prepare|edit|infer|queue|status <request>
+  tk prompt prepare|edit|infer|queue|withdraw|status <request>
   tk attention [observer|companion|coach|supervised]
   tk attention dismiss <advice-id>
   tk attention record <mission> native|tak|demo <start-ms> <end-ms> complete|partial

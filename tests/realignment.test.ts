@@ -75,3 +75,27 @@ it("does not deliver a correction from a superseded path or a foreign thread",as
     expect(()=>a.prepare(id)).toThrow("REVIEW_STEERING");
   }finally{f.close();}
 });
+
+it("withdraws a queued realignment without revoking ordinary attachment or replaying it",async()=>{
+  const f=await scenario();
+  try{
+    const a=f.local.alignmentWindow,id=f.idRequest;
+    await a.queue(id,yes);
+    await a.withdraw(id,yes);
+    expect(a.status(id).state).toBe("withdrawn");
+    const turn=JSON.stringify(f.submit("two"));
+    expect(turn).toContain("Keep API");
+    expect(turn).not.toContain("Include unicode");
+  }finally{f.close();}
+});
+
+it("cannot resurrect a forgotten correction on the next hook",async()=>{
+  const f=await scenario();
+  try{
+    const a=f.local.alignmentWindow,id=f.idRequest;
+    await a.queue(id,yes);
+    await f.local.memory.forget(f.g,f.local.memory.read(f.g).events.at(-1)!.id,yes);
+    expect(JSON.stringify(f.submit("two"))).not.toContain("Include unicode");
+    expect(a.status(id).state).toBe("stale");
+  }finally{f.close();}
+});
