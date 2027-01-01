@@ -865,3 +865,9 @@ The report identified raw JSON and repeated confirmations, a Vitest-only runner,
 The token expiry simulation now covers prompt review, steering, limits, recovery and evidence alongside session handoff. The brand kit includes reusable SVGs and PNGs. No changes to product requirements, runtime or release gates.
 
 The new artwork test initially failed on a missing SVG. The page test failed on the missing interrupt control in the previous page. The TypeScript build and all three site and brand tests passed after implementation. Local Playwright exercised interruption, compaction, transfer, editing, reset, six workflow examples and the kit at 320, 390, 640, 762, 850, 1024 and 1440 px. The simulation makes no model calls.
+
+## 2027-01-01 · Mission and compaction plan
+
+The owner approved the [scope freeze](docs/SPEC.md#task-companion). The Linux preview at 5de1069 still has a singular goal in src/domain/intent.ts. On a compact session start, src/application/interactive.ts invalidates prior context and returns without immediate injection. TC-05 remains qualified only within its recorded boundaries.
+
+The local documentation check initially found 45 stories against the revised expectation of 49. After synchronizing the plan, relative links and anchors resolved, all 49 story IDs were unique, the 16 companion dependency lists matched in order and all 46 baseline checks matched 5de1069 verbatim. No runtime change or live host qualification.

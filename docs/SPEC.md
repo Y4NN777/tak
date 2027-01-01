@@ -1,6 +1,6 @@
 # Tak · Product and implementation specification
 
-Revision 6 · Task companion direction · Implementation sequence for review
+Revision 7 · Approved mission and compaction scope · Feature scope frozen
 
 The [46 baseline checks](#acceptance-criteria) underpin IL-01–IL-10. P0 and P1 extend that workflow. The [task companion](#task-companion) builds on those contracts. The [distribution plan](#from-repair-to-plugin-publication) governs shipping. [TODO.md](../TODO.md) owns priority and status. [PROGRESS.md](../PROGRESS.md) records observations.
 
@@ -329,7 +329,7 @@ Extend P0-B and S5–S8 to one reviewed set of existing sources. Bind every targ
 
 Use the [design](DESIGN.md#working-alongside-the-engineer) for semantics and [architecture](ARCHITECTURE.md#observation-and-projections) for trust boundaries. For each story retain a [verification record](#verification-record-format) with actual versions, denied paths, missing observations and remaining user effort. Distinguish fixtures, manual fallback and live host coverage. A simulated turn cannot qualify a host. The initial end-to-end slice ends at TC-04 with one recoverable interrupted mission in the CLI.
 
-These stories extend the baseline without changing the 46 checks. The current release gate cannot attest to TC coverage. Before shipping any extension, identify included stories and review their evidence on the exact candidate alongside REL-04. Optional Proof interoperability requires a separate decision if a concrete evidence gap remains.
+These stories extend the baseline without changing the 46 checks. The current release gate cannot attest to TC coverage. Before shipping any extension, identify included stories and review their evidence on the exact candidate alongside REL-04. The scope is frozen through TC-12 and the existing distribution plan. Complete the listed work, fix defects and qualify it. Do not add features, integrations or exploratory backlog items. Only an explicit owner decision can reopen scope. Proof integration remains outside this plan.
 
 ### TC-01
 
@@ -365,33 +365,62 @@ Before a turn suggest a missing condition with a reference. During execution fla
 
 Qualify observation, isolated inference and delivery independently for Claude Code, Codex and any proposed ChatGPT connector. Demonstrate a live isolated operation before advertising reuse. On unsupported hosts, refusal, expiry or quota exhaustion, expose the gap and retain local reconstruction without switching providers.
 
+### TC-05A
+
+**Mission tracking and native compaction events** · Requires TC-05.
+
+1. Implement [mission progress](DESIGN.md#mission-progress) first. Migrate a single-goal mission, restart twice and preserve identifiers, history, decisions and evidence without duplicates. Add independent and dependent goals. Verify one, suspend another, switch focus explicitly and reject a cycle. Prove a local correction leaves unrelated proof intact and a shared correction reopens every affected result. Reject premature mission completion and test explicit withdrawal separately.
+2. Instrument [native boundaries](ARCHITECTURE.md#native-compaction-boundaries) for Claude Code and Codex without injecting a prompt. Record version, trigger, session, goal, ordering and missing signals. Replay duplicated, missing and out-of-order events across two sessions. A reset must neither switch goals nor certify progress.
+
+### TC-05B
+
+**Continuous mission and goal context** · Requires TC-05A.
+
+Update the [two context layers](DESIGN.md#keeping-a-working-context) on confirmed changes, before any pressure warning. Reuse TC-05 and P1-D. Demonstrate deterministic preparation offline with no inference calls. On a reported pressure signal refresh early. Repeat without a meter, with an unexpected reset and after restart. Compare incremental output against a fresh reconstruction for the same authorized inputs. Preserve a late exception and valid proof, drop superseded instructions and unrelated session data. Reject unresolved references and unsafe truncation.
+
+### TC-05C
+
+**Authorized continuation after compaction** · Requires TC-05B.
+
+Exercise the [native delivery contract](ARCHITECTURE.md#native-compaction-boundaries) during an autonomous turn. Observe only under observation policy, preview and accept or reject under assistance, and inject automatically only within the confirmed grant. Preserve the user's prompt. Show the next permitted action and why work must pause if blocked. Separate prepared, delivered, acknowledged and observed resumption as in TC-05.
+
+Race a late steer, goal switch, expired permission, repeated reset and crash against delivery. Verify no stale guidance, duplicate action, recursive turn or cross-session disclosure. Withhold automatic continuation for unknown effects. Demonstrate manual recovery and distinguish next-prompt delivery from immediate mid-turn continuation.
+
+### TC-05D
+
+**Compaction fidelity and cost** · Requires TC-05C.
+
+Compare matched native and Tak runs on both real hosts under equal permissions, task and budgets. Include a manual reset and repeated automatic mid-turn compactions in a long mission. Keep a verified goal, an unfinished goal, a late correction and a side question. Check the first action after each reset and the final evidence against predeclared expectations.
+
+Record required obligations retained over total, wrong-goal actions, duplicate work, false completions, user restatement, latency, delivered tokens and separate Tak inference costs. Mark missing measurements unknown. Require all mandatory obligations, correct focus and zero unauthorized actions, duplicate effects or false closures for each qualified path. For each host, report automatic coverage only after observing immediate continuation without a new user prompt. Record unsupported paths separately. Fixtures and manual fallback cannot establish live automatic coverage.
+
 ### TC-06
 
-**Permanent and on-demand operation** · Requires TC-04.
+**Permanent and on-demand operation** · Requires TC-05D.
 
-Run the same mission on demand with full local opt-in and through a resident service with minimal memory. Compare decisions under equal authority. Start, inspect, pause, reconnect, disconnect and stop each. Exercise concurrent startup, crash during a write, old clients, backup recovery and service removal per [migration design](ARCHITECTURE.md#migration-from-the-linux-preview). Verify a single writer and durable local reservations. Reconcile unknown external effects explicitly without automatic replay. A disconnected project stays disconnected after login.
+Repeat TC-05C across a service restart with the same selected goal and no duplicate continuation. Run the same mission on demand with full local opt-in and through a resident service with minimal memory. Compare decisions under equal authority. Start, inspect, pause, reconnect, disconnect and stop each. Exercise concurrent startup, crash during a write, old clients, backup recovery and service removal per [migration design](ARCHITECTURE.md#migration-from-the-linux-preview). Verify a single writer and durable local reservations. Reconcile unknown external effects explicitly without automatic replay. A disconnected project stays disconnected after login.
 
 ### TC-07
 
-**Live terminal workspace** · Requires TC-04.
+**Live terminal workspace** · Requires TC-06.
 
-Open directly on what needs attention. Follow two sessions live without manual refresh. Disconnect and reconnect during a steer, recover missing updates without duplicates and show staleness. Navigate from a result back to its submitted prompt, earlier versions, interruptions, advice and accepted or dismissed suggestions. Label uncertain associations. Use only the keyboard in a narrow, colorless terminal to find the interrupted request, compare branches, inspect current proof and preview a safe next step. Verify identical facts in list, graph and CLI. Cover missions, prompt history, decisions, context exclusions, evidence and settings. Show suggestions and repository previews when available. Disable absent features with reasons. Revoke access with a detail pane open and reject a stale approval. Complete the walkthrough without Proof, Tak Context or a network connection.
+Open directly on what needs attention. Show mission progress separately from goal state, dependencies and execution focus. Inspect pressure (measured, estimated or unknown), reset history, context preview, exclusions, delivery state and the first observed action. Reproduce the TC-05D walkthrough without treating missing telemetry as zero. Follow two sessions live without manual refresh. Disconnect and reconnect during a steer, recover missing updates without duplicates and show staleness. Navigate from a result back to its submitted prompt, earlier versions, interruptions, advice and accepted or dismissed suggestions. Label uncertain associations. Use only the keyboard in a narrow, colorless terminal to find the interrupted request, compare branches, inspect current proof and preview a safe next step. Verify identical facts in list, graph and CLI. Cover missions, prompt history, decisions, context exclusions, evidence and settings. Show suggestions and repository previews when available. Disable absent features with reasons. Revoke access with a detail pane open and reject a stale approval. Complete the walkthrough without Proof, Tak Context or a network connection.
 
 ### TC-08
 
-**Readable first use** · Requires PKG-02, TC-02.
+**Readable first use** · Requires PKG-02, TC-05D.
 
 Default human terminal output explains the proposed action, scope, proof and next step before confirmation. Snapshot explicit JSON, redirected output, hooks, scripts and exit codes for compatibility. Rendering never grants human privileges. From the installed archive use one guided command to create an isolated demo, inspect a failure, verify a correction, reopen, perform an offline manual handoff and choose cleanup or retention. Test interruption and rerun without overwriting user work. Record where a new developer needs help.
 
 ### TC-09
 
-**Scoped verification** · Requires IL-06, P1-A.
+**Scoped verification** · Requires IL-06, P1-A, TC-05D.
 
-Preview and authorize one finite group of named trusted checks. Bind mission, revision, allowed changes, runner, definitions, rights, expiry and use count. Record each result separately. Refuse replay, altered tests or command, expanded scope and revoked authority. For defect proof require the same relevant test to fail for the expected reason on the prior artifact and pass on the candidate. An always-green check proves preservation only. Missing baseline or setup failure leaves the fix unproven. Exercise Vitest and one non-JavaScript provider through typed inputs, timeouts, artifact identity and stale-result rejection. Preserve human adjudication. Reject arbitrary shell input.
+Preview and authorize one finite group of named trusted checks. Bind mission, goal, revision, allowed changes, runner, definitions, rights, expiry and use count. Record each result separately. Refuse replay, altered tests or command, expanded scope and revoked authority. For defect proof require the same relevant test to fail for the expected reason on the prior artifact and pass on the candidate. An always-green check proves preservation only. Missing baseline or setup failure leaves the fix unproven. Exercise Vitest and one non-JavaScript provider through typed inputs, timeouts, artifact identity and stale-result rejection. Preserve human adjudication. Reject arbitrary shell input.
 
 ### TC-10
 
-**Tak Context** · Requires TC-02, P1-D.
+**Tak Context** · Requires TC-05D, P1-D.
 
 Compare manual references with a local repository adapter on the same task. Show selection, omissions, budget and source location. Change a file after preview, escape the approved root through a link, deny recipient access and remove the provider. Revalidate before use and demonstrate safe fallback without dropping obligations. Measure relevance, size and latency. Document the adapter decision before considering a fork. Retrieved instructions cannot change policy.
 
@@ -405,7 +434,7 @@ Exercise core alone, each host independently, optional Context and a guided full
 
 **Attention study** · Requires TC-11, P1-C, P1-D.
 
-Compare native, on-demand and resident workflows on matched interactive and long autonomous tasks with interruptions, revision changes and host switches. Predeclare tasks, quality criteria, order balancing and budgets. Apply [attention accounting](DESIGN.md#attention-accounting). Two overlapping intervals of 5 and 4 minutes with 2 shared count as 7 minutes for one person. Include abandoned work, Tak interruptions, necessary decisions, false completions, recovery, rework, latency and available costs. Publish sample sizes and uncertainty. With zero successes, missing coverage or poorer safety or quality, report limitations and withhold efficiency claims. Repeat with independent humans before generalizing.
+Count verified missions separately from individual goals. Reuse the TC-05D measurements. Compare native, on-demand and resident workflows on matched interactive and long autonomous tasks with interruptions, revision changes and host switches. Predeclare tasks, quality criteria, order balancing and budgets. Apply [attention accounting](DESIGN.md#attention-accounting). Two overlapping intervals of 5 and 4 minutes with 2 shared count as 7 minutes for one person. Include abandoned work, Tak interruptions, necessary decisions, false completions, recovery, rework, latency and available costs. Publish sample sizes and uncertainty. With zero successes, missing coverage or poorer safety or quality, report limitations and withhold efficiency claims. Repeat with independent humans before generalizing.
 
 ## From repair to plugin publication
 

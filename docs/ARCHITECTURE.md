@@ -51,6 +51,14 @@ Migrate existing attachments as scoped context-delivery bindings only. Preserve 
 
 The companion owns the working window. Key it by profile, project, conversation path, mission and intent revision, selected goal and revision, host session, context generation and policy revision. Each inference request consumes a bounded snapshot with a cursor. Use a dedicated, tool-free inference session or stateless operation through a supported host adapter. Exclude unrelated history, ambient credentials and host actions. Discard late results after a steer, branch change, revocation or compaction. Never feed companion-generated events back into the observation loop. Bound calls, tokens and elapsed time separately from execution grants.
 
+### Native compaction boundaries
+
+Keep host-specific event parsing in adapters. Qualify automatic and manual triggers separately for each host version. Map PreCompact to preparation, PostCompact to an observation and SessionStart with source compact to a potential context delivery point. Verify actual ordering and context support per connection. A percentage is optional telemetry. A missing pressure signal must never prevent preparation.
+
+Maintain the [working window](DESIGN.md#keeping-a-working-context) incrementally from authorized changes. At the last available boundary before reset, persist a bounded checkpoint with its source cursor. After a confirmed reset rotate the context generation once per reset and invalidate old recipient references. Reconcile changes since that cursor against the current mandate and artifact identities. If no checkpoint survived, rebuild from trusted state or expose the gap. Never depend on the host summary to restore authority.
+
+Reserve one delivery per session, reset generation, mission and selected goal. Recheck policy, target, latest corrections, budget and unresolved effects immediately before sending. Deduplicate overlapping callbacks. If reset identity or ordering is ambiguous, withhold automatic delivery. After a crash with uncertain delivery, require reconciliation before retry. Context injection cannot start another turn or renew execution rights. Fall back to a reviewed prompt at the next supported boundary or manual copy when immediate delivery is unavailable.
+
 Publish committed changes to authorized local clients with ordered cursors. A slow or reconnected client reloads a fresh filtered snapshot on gaps. Clear revoked details immediately. Show the last update and stale state until caught up. The dashboard can inspect several sessions. Only the explicitly targeted one receives guidance.
 
 ### Terminal and optional modules
