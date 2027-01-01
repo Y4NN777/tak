@@ -50,8 +50,11 @@ export class SqliteMemory {
 
   async start(key:string,mode:string,minutes:number,requested:string[],approve:Review){
     if(!Number.isInteger(minutes)||minutes<1||minutes>480) throw Error("INVALID_DURATION");
+    const manual=key==="manual";
+    if(manual) key=randomUUID();
+    const offline={agent:"manual",session:key,expires:Date.now()+minutes*60000};
     const preview=()=>{
-      const session=this.active(key);
+      const session=manual?offline:this.active(key);
       if(!session || this.grant(key)) throw Error("SESSION_UNAVAILABLE");
       const limits=this.limit();
       const fields=plan(mode,requested,limits.denied);
@@ -69,7 +72,7 @@ export class SqliteMemory {
       const expires=Math.min(Date.now()+minutes*60000,review.sessionDeadline);
       this.db.prepare(`INSERT INTO memory_grants(generation,owner,project,agent,session,mode,fields,expires,revision)
         VALUES (?,?,?,?,?,?,?,?,?)`).run(key,this.scope.owner,this.scope.project,review.agent,review.session,
-          mode,JSON.stringify(review.fields),expires,randomUUID());
+          mode,JSON.stringify(review.fields),expires,Date.now()+"."+randomUUID());
       return {...review,expires};
     }).immediate();
   }
@@ -103,12 +106,24 @@ export class SqliteMemory {
   revoke(key:string,approve:Review){return this.erase(key,null,approve);}
   forget(key:string,id:string,approve:Review){return this.erase(key,id,approve);}
 
-  ingest(key:string,field:InputField,value:unknown,turn:string|null,manualRevision?:string){
+  async add(key:string,field:InputField,read:()=>Promise<string>){
+    const grant=this.grant(key);
+    if(!grant) throw Error("NO_CONSENT");
+    const text=await read();
+    const coverage=this.ingest(key,field,text,null,grant.revision);
+    if(!coverage) throw Error("STALE_OR_FULL");
+    return {coverage};
+  }
+
+  ingest(key:string,field:InputField,value:unknown,turn:string|null,manualRevision?:string,received=Date.now(),restricted=false){
     return this.db.transaction(()=>{
       this.expire();
       const grant=this.grant(key);
-      if(!grant || !this.active(key) || (manualRevision!==undefined && manualRevision!==grant.revision)) return;
-      const entry=projectEvent(JSON.parse(grant.fields),field,value);
+      if(!grant || received<Number(grant.revision.split(".")[0])) return;
+      if(grant.agent!=="manual" && !this.active(key)) return;
+      if(manualRevision!==undefined && manualRevision!==grant.revision) return;
+      const entry=projectEvent(JSON.parse(grant.fields),field,restricted?undefined:value);
+      if(restricted && entry.coverage!=="denied") entry.coverage="filtered";
       const count=this.db.prepare("SELECT count(*) FROM memory_entries WHERE generation=?").pluck().get(key);
       if(Number(count)>=128) return;
       const result=this.db.prepare(`INSERT INTO memory_entries(generation,id,received,source,turn,field,coverage,content)
@@ -128,7 +143,14 @@ export class SqliteMemory {
       const rows=grant?this.db.prepare(`SELECT id,received,source,turn,field,coverage,content FROM memory_entries
         WHERE generation=? ORDER BY rowid`).all(key) as Saved[]:[];
       const events=rows.filter(e=>e.coverage!=="forgotten" && (!query||e.content?.toLowerCase().includes(query.toLowerCase())));
-      return {generation:key,agent:grant?.agent??session!.agent,mode:grant?.mode??"A",active:!!session,
+      const coverage:Record<string,string>={draft:"denied"};
+      for(const field of ["prompt","reply","summary","action","result"] as const){
+        coverage[field]=!fields.includes(field)?"denied":
+          rows.some(e=>e.field===field && e.source==="hook" && e.coverage==="observed")?"observed":
+          field==="action" || field==="result" || grant?.agent==="manual"?"unavailable":"unobserved";
+      }
+      return {generation:key,agent:grant?.agent??session!.agent,mode:grant?.mode??"A",
+        active:!!session || grant?.agent==="manual",coverage,
         expires:grant?.expires,fields,full:rows.length>=128,events};
     }).immediate();
   }

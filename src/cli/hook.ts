@@ -5,6 +5,7 @@ import type { Agent } from "../ports/native.js";
 import { openLocal } from "./local.js";
 
 export async function hook(agent:Agent,input:Readable,home?:string,project=realpathSync(process.cwd())) {
+  const received=Date.now();
   const timer = setTimeout(() => input.destroy(Error("TIMEOUT")),3000);
   try {
     input.setEncoding("utf8");
@@ -13,9 +14,21 @@ export async function hook(agent:Agent,input:Readable,home?:string,project=realp
       body += chunk;
       if (Buffer.byteLength(body)>262144) return {};
     }
-    const event = decodeHook(JSON.parse(body),project);
+    const payload=JSON.parse(body);
+    const event = decodeHook(payload,project);
     const local = openLocal(home,project);
-    try { return local.interactive.handle(agent,event); }
+    try {
+      if(event.kind==="UserPromptSubmit" || event.kind==="Stop"){
+        const session=local.interactive.list().find(s=>s.agent===agent && s.session===event.session);
+        if(session){
+          const prompt=event.kind==="UserPromptSubmit";
+          const value=prompt?payload.prompt:payload.last_assistant_message;
+          local.memory.ingest(session.generation,prompt?"prompt":"reply",
+            value,event.turn,undefined,received,payload.restricted===true);
+        }
+      }
+      return local.interactive.handle(agent,event);
+    }
     finally { local.close(); }
   } catch {
     // Never echo a malformed host payload or interfere with an unrelated session.
