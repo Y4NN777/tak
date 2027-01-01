@@ -17,8 +17,8 @@ This file is the shared project guidance for coding agents. Tak is an intent-dri
 
 ## Git workflow
 
-- Work on a dedicated task branch from the current `develop` branch. Open a pull request from the task branch into `develop`; promote accepted changes from `develop` to `main` through a separate pull request. Never push task changes directly to `develop` or `main`.
-- If `develop` does not exist yet, initialize it at the current `main` revision before opening the task pull request. Do not include task changes in this one-time branch setup.
+- Use [trunk-based development](docs/MAINTENANCE.md#trunk-based-development). Start one short-lived branch from current origin/main. Open a reviewed PR into main. Never push to main directly or create a parallel integration branch.
+- Run adversarial review and resolve findings. Require both Quality checks on the current PR before merging with a merge commit. Preserve atomic history. Confirm push CI and ancestry before pruning merged branches. Keep gh-pages for published site files only.
 - Make a separate, meaningful commit for each coherent change. Use a short imperative subject and include the story ID when a change implements a story. Keep commits reviewable; do not combine unrelated stories or collapse independently verifiable changes into one catch-all commit.
 - Inspect `git status` and the staged diff before committing. Stage only paths belonging to the current change; leave unrelated or pre-existing work untouched.
 - Preserve existing commits. Do not amend or rewrite published history unless the project owner explicitly requests it.

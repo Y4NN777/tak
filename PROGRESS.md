@@ -871,3 +871,9 @@ The new artwork test initially failed on a missing SVG. The page test failed on 
 The owner approved the [scope freeze](docs/SPEC.md#task-companion). The Linux preview at 5de1069 still has a singular goal in src/domain/intent.ts. On a compact session start, src/application/interactive.ts invalidates prior context and returns without immediate injection. TC-05 remains qualified only within its recorded boundaries.
 
 The local documentation check initially found 45 stories against the revised expectation of 49. After synchronizing the plan, relative links and anchors resolved, all 49 story IDs were unique, the 16 companion dependency lists matched in order and all 46 baseline checks matched 5de1069 verbatim. No runtime change or live host qualification.
+
+## 2027-01-01 · Trunk migration
+
+The merge of 4ecd42e and 9daefbb resolved the README conflict with the approved Relay text and logo. The resulting tree matched 9daefbb. The previous source promotion records above are historical. Use the [trunk workflow](docs/MAINTENANCE.md#trunk-based-development) going forward.
+
+The new workflow and Pages link checks failed on the old branch targets. The rehearsal test failed on an exact trunk checkout because the script required an extra commit. Targeted Vitest suites passed after correction, including rejection of older, newer and dirty checkouts. No release approval or live host qualification is implied.

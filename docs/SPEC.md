@@ -511,7 +511,7 @@ Qualify Linux first. Test macOS and Windows separately before claiming support. 
 
 ### Distribution and release
 
-Use the [live queue](../TODO.md#resume-here) to resume work. A source promotion synchronizes reviewed code. A rehearsal tests the process with local artifacts. Distribution requires evidence for the exact candidate and [channel approval](#proposed-release-decisions). These decisions are independent.
+Use the [live queue](../TODO.md#resume-here) to resume work. A [trunk merge](MAINTENANCE.md#trunk-based-development) integrates reviewed code. A rehearsal tests the process with local artifacts. Distribution requires evidence for the exact candidate and [channel approval](#proposed-release-decisions). These decisions are independent.
 
 #### REL-01 · Ownership and licensing
 
@@ -531,7 +531,7 @@ Provide channel-specific prerequisites, installation, first verified mission, cr
 
 #### REL-04 · Release automation
 
-Review differences in both directions between `develop` and `main`. Rehearse a separate promotion PR, tag, changelog, clean builds, package inspection, checksums and GitHub Release draft. Run the [IL-10 gate](#il-10--release-verification-and-packaging) and applicable extensions on the exact candidate. Verify a failed check prevents publication and rehearse withdrawal or a corrective release. Use the [rehearsal procedure](MAINTENANCE.md#rehearse-a-release) and [candidate checklist](../scripts/gate.mjs) to bind results to the reviewed bytes. A missing result blocks distribution. Publish only the reviewed artifacts.
+Review the exact green main revision against the previous release or the full initial tree. Rehearse the version tag, changelog, clean builds, package inspection, checksums and GitHub Release draft. Run the [IL-10 gate](#il-10--release-verification-and-packaging) and applicable extensions on the exact candidate. Verify a failed check prevents publication and rehearse withdrawal or a corrective release. Use the [rehearsal procedure](MAINTENANCE.md#rehearse-a-release) and [candidate checklist](../scripts/gate.mjs) to bind results to the reviewed bytes. A missing result blocks distribution. Publish only the reviewed artifacts.
 
 #### REL-05 · npm
 
@@ -558,4 +558,4 @@ Collect consented feedback from external developers on both hosts, including set
 | `0.4.0-beta.1` | P1-C baseline, reviewed release artifacts and verified external installation on each advertised channel. |
 | `1.0.0` | REL-08 findings resolved or explicitly accepted, supported matrix retested and stable release approved. |
 
-These version labels are proposals. Approval of this plan allows implementation only. Promotion to `main`, public access, registry publication, external submissions and listing publication each require explicit owner authorization. Track each channel separately through preparation, submission where required, approval, publication and a verified installation. Record rejections and the revision to resubmit. A submitted listing remains pending until the live installation succeeds.
+These version labels are proposals. Approval of this plan allows implementation only. Public version tags, changes to repository visibility, registry publication, external submissions and listing publication each require explicit owner authorization. Track each channel separately through preparation, submission where required, approval, publication and a verified installation. Record rejections and the revision to resubmit. A submitted listing remains pending until the live installation succeeds.

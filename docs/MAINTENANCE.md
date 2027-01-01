@@ -2,11 +2,19 @@
 
 [Overview](../README.md) · [CLI guide](CLI.md) · [Current work](../TODO.md#resume-here)
 
+## Trunk-based development
+
+`main` is the only permanent source branch. Fetch it before starting each small, independently testable increment. Use one short-lived branch and one pull request against main. Keep unfinished behavior isolated. Preserve atomic commits and include regression tests for fixes.
+
+Review the exact diff adversarially. Record checks and limitations in the PR. Merge the current trunk into the branch if it falls behind. Resolve findings and wait for both required Quality jobs on the updated PR. Use a merge commit without squashing or rebasing. Direct pushes, force pushes and deletion of main are prohibited. If trunk fails, prioritize a corrective or revert PR.
+
+After green push CI, check ancestry, active worktrees and open PRs before deleting merged branches. Keep `gh-pages` separate. Publish only the reviewed `site/` tree there, preserving its history. Merging source never publishes packages, plugins or tags.
+
 ## Status
 
 Tak is pre-release. [TODO.md](../TODO.md) is the source of live story status and blockers; [PROGRESS.md](../PROGRESS.md) records observed checks, results and limitations. Do not infer native host capability or release readiness from fixtures or documentation.
 
-The package requires Node.js 22.20 or later. Run `npm ci` and `npm run quality` to typecheck, test, build and verify package contents. GitHub Actions checks the minimum Node.js version and Node.js 24 for pull requests to `develop` and `main`, and for pushes to `develop`. The `tk` executable is available through the package's `bin` entry after local linking or installation; no global installation is performed by this repository.
+The package requires Node.js 22.20 or later. Run `npm ci` and `npm run quality` to typecheck, test, build and verify package contents. GitHub Actions checks the minimum Node.js version and Node.js 24 on pull requests into `main` and pushes to `main`. The `tk` executable is available through the package's `bin` entry after local linking or installation; no global installation is performed by this repository.
 
 The package smoke test requires a Git checkout and `tar`. Stage new source files, migrations and example inputs before running it. The check compares the tar listing with the Git index and declared documents before installing that same archive outside the checkout. Use a clean build. A matching filename cannot establish that its contents are current or safe to publish.
 
@@ -30,15 +38,15 @@ The scoped core provides `tk`. Each private adapter imports that same core and e
 
 ## Rehearse a release
 
-Use a clean, trusted Linux checkout with the [build prerequisites](#build-local-release-artifacts), zip, unzip, sha256sum, Git identity and sandboxed Chrome for [diagram compilation](../scripts/diagrams.sh). Fetch main, develop and tags. Inspect both sides of `git log --left-right origin/main...origin/develop` and the file changes. Resolve any main-only work through a reviewed branch first. Run `npm run rehearse` on the proposed head.
+Use a clean, trusted Linux checkout with the [build prerequisites](#build-local-release-artifacts), zip, unzip, sha256sum, Git identity and sandboxed Chrome for [diagram compilation](../scripts/diagrams.sh). Run `git fetch origin main --tags` and fast-forward your clean main checkout to the fetched tip. Inspect the changes since the last released tag, or the full tree for the first release. Verify push CI on that exact SHA. Run `npm run rehearse -- --check-source` to compare against the fetched reference offline, then `npm run rehearse` on that same commit.
 
-The command prints a private temporary directory. It simulates a separate promotion merge and annotated tag in a clone with no remote, installs locked dependencies, runs quality and diagrams, builds the kit, verifies its checksums and installs the packaged release. Only a successful run prints the candidate digest. Keep it independently with the build log. The local draft previews the GitHub payload. Nothing is uploaded.
+The command prints a private temporary directory. It checks out the exact trunk commit and creates a local annotated tag in a clone with no remote, installs locked dependencies, runs quality and diagrams, builds the kit, verifies its checksums and installs the packaged release. Only a successful run prints the candidate digest. Keep it independently with the build log. The local draft previews the GitHub payload. Nothing is uploaded.
 
 1. Review the merge parents, tag, changes, release notes, archive inventory and the [release gate](SPEC.md#rel-04--release-automation). Use the exact kit for live trials under separate approval. Keep evidence private.
 2. In the rehearsal clone set `dir=../draft` and `digest` to the recorded digest. For each row of `checks.json` enter the observed status and an evidence reference. Only use `pass` for reviewed results. Run `node scripts/draft.mjs review "$dir" "$digest"`. This validates completeness and candidate identity. A reviewer must verify the referenced evidence. Missing human feedback still blocks release.
 3. To retire this local candidate run `node scripts/draft.mjs withdraw "$dir" "$digest"` and confirm review fails. Retain its records. A correction requires a new candidate and fresh evidence. If already public, stop further distribution and seek approval for a channel-specific correction.
 
-A real promotion needs a separate authorized PR into main. Repeat qualification at its actual merge SHA. Do not reuse rehearsal receipts for a different commit. Only the reviewed kit and checksum manifest with the matching draft metadata are in scope. Each public action requires [owner authorization](SPEC.md#proposed-release-decisions).
+Create a public version tag only with owner approval at the qualified SHA. If the candidate changes, repeat qualification. Do not reuse rehearsal receipts for a different commit. Only the reviewed kit and checksum manifest with the matching draft metadata are in scope. Each public action requires [owner authorization](SPEC.md#proposed-release-decisions).
 
 ## Reproduce the packaging comparison
 
