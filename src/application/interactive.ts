@@ -16,7 +16,8 @@ function invalidate(item:Session) {
 }
 
 export class Interactive {
-  constructor(private k:Knowledge,private sessions:Sessions,private log:ObservationLog) {}
+  constructor(private k:Knowledge,private sessions:Sessions,private log:ObservationLog,
+    private gap:(mission:string,revision:number,reason:"compact"|"missing-stop")=>void) {}
 
   list() { return this.sessions.list(); }
 
@@ -33,6 +34,19 @@ export class Interactive {
       revision,goal,rules:rules.map(r => ({ id:r.id,revision:r.revision,rule:r.rule })) };
     const binding = { mission:id,approval:digest(confirmed),revision,ruleSet:digest(rules.map(r => [r.id,r.revision])) };
     return { confirmed,binding,intentId:mission.intentId };
+  }
+
+  currentSession(id:string,generation:string){
+    const item=this.list().find(s=>s.generation===generation);
+    if(!item?.binding || item.binding.mission!==id) return null;
+    try{return item.binding.approval===this.authority(id,item).binding.approval ? item : null;}
+    catch{return null;}
+  }
+
+  private signal(item:Session,reason:"compact"|"missing-stop"){
+    const binding=item.binding;
+    if(binding && this.currentSession(binding.mission,item.generation))
+      this.gap(binding.mission,binding.revision,reason);
   }
 
   private plan(id:string, item:Session, auth = this.authority(id,item)) {
@@ -86,6 +100,8 @@ export class Interactive {
     return this.sessions.atomic(() => {
       const { session,kind,turn } = event;
       const item = this.find(agent,session);
+      if(item?.pending && (kind==="SessionEnd" || (kind==="SessionStart" && !event.compact)))
+        this.signal(item,"missing-stop");
       if (kind === "SessionEnd") {
         this.sessions.remove(agent,session);
         return {};
@@ -98,6 +114,7 @@ export class Interactive {
       }
       if (!item.binding) return {};
       if (kind === "SessionStart") {
+        this.signal(item,"compact");
         delete item.binding.referenceReady;
         invalidate(item);
         this.sessions.save(item);
@@ -126,6 +143,7 @@ export class Interactive {
       const id = randomUUID();
       const eventId = "prompt:"+digest([session,turn ?? id]);
       if (this.log.known(mission,agent,eventId)) return {};
+      if(item.pending) this.gap(mission,revision,"missing-stop");
       // A delayed stop cannot identify either of two overlapping unnumbered prompts.
       if (turn===null && item.pending?.turn===null) item.ambiguousStops = true;
       const prior = item.acknowledged;

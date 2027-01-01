@@ -4,7 +4,7 @@ import type {Knowledge} from "../../application/knowledge.js";
 import {assess} from "../../application/verification.js";
 import {advance,changeKind} from "../../domain/request-path.js";
 import {RequestEvents} from "./request-events.js";
-import {SqliteSessions} from "./interactive.js";
+import type {Interactive} from "../../application/interactive.js";
 import {digest} from "../../application/missions.js";
 
 export type Review=(action:string,details:unknown)=>Promise<void>;
@@ -32,8 +32,7 @@ function split(text:string,parts:string[]){
 }
 
 export class SqliteRequests {
-  constructor(private db:Database.Database,private k:Knowledge){}
-  private get paths(){return new RequestEvents(this.db);}
+  constructor(private db:Database.Database,private k:Knowledge,private paths:RequestEvents,private interactive:Interactive){}
   private get scope(){return this.k.missions.scope;}
 
   private async reviewed<T,R>(action:string,preview:()=>T,save:(item:T)=>R,approve:Review){
@@ -126,7 +125,7 @@ export class SqliteRequests {
         if(mission && (!this.k.view(mission.id).instruction || mission.active?.revision!==link?.intent))
           throw Error("REVIEW_LINK");
         if(ref!=="manual"){
-          const session=new SqliteSessions(this.db,this.scope).list().find(s=>s.generation===ref);
+          const session=mission && ref?this.interactive.currentSession(mission.id,ref):null;
           if(!session?.binding || !mission || session.binding.mission!==mission.id ||
             session.binding.revision!==link?.intent) throw Error("SESSION_UNAVAILABLE");
           agent=session.agent;

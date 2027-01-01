@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import type Database from "better-sqlite3";
 import {advance,initial,type Change,type PathState} from "../../domain/request-path.js";
 
@@ -16,6 +17,22 @@ export class RequestEvents {
     const last=rows.at(-1);
     const current:PathState=last?JSON.parse(last.state):initial(request);
     return {events,current,head:last?.id??null};
+  }
+
+  // Called inside the hook transaction. Only the latest link to this exact mandate counts.
+  gap(mission:string,intent:number,reason:"compact"|"missing-stop"){
+    const links=this.db.prepare(`SELECT l.request,l.revision FROM request_links l
+      JOIN tracked_requests r ON r.id=l.request JOIN memory_entries e ON e.id=r.entry
+      JOIN memory_grants g ON g.generation=e.generation
+      WHERE l.mission=? AND l.intent=? AND g.expires>? AND NOT EXISTS
+      (SELECT 1 FROM request_links newer WHERE newer.request=l.request AND newer.revision>l.revision)`)
+      .all(mission,intent,Date.now()) as {request:string;revision:number}[];
+    for(const {request,revision} of links){
+      const {current,events}=this.read(request);
+      if(current.terminal || current.phase==="queued" || events.at(-1)?.origin===reason) continue;
+      this.append(request,{id:randomUUID(),kind:reason==="compact"?"compact":"interrupt",
+        path:current.path,ref:null},revision,reason);
+    }
   }
 
   append(request:string,change:Change,revision:number,origin:string){

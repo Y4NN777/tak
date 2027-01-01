@@ -86,3 +86,32 @@ it("requires inspection of an unknown effect before manual resume and never repl
     expect(calls).toBe(1);
   }finally{f.close();}
 });
+
+it.each(["claude","codex"] as const)("keeps %s gap signals through duplicate submissions and out-of-order stops",async agent=>{
+  const f=await setup();
+  try{
+    const {r,main,local}=f;
+    const session="host";
+    const host=local.interactive;
+    const start={session,turn:null,kind:"SessionStart" as const};
+    host.handle(agent,start);
+    await host.attach(f.id,agent,session,yes);
+    const key=host.list()[0]!.generation;
+    const prompt={session,turn:"first",kind:"UserPromptSubmit" as const};
+    host.handle(agent,prompt);
+    host.handle(agent,prompt);
+    expect(r.show(main).events).toEqual([]);
+    host.handle(agent,{...prompt,turn:"second"});
+    host.handle(agent,{...prompt,kind:"Stop"});
+    expect(r.show(main)).toMatchObject({status:"interrupted",events:[{origin:"missing-stop"}]});
+    host.handle(agent,{...prompt,kind:"Stop",turn:"second"});
+    expect(r.show(main).status).toBe("interrupted");
+    await r.mark(main,main,"resume",key,yes);
+    host.handle(agent,{...start,compact:true});
+    host.handle(agent,{...start,compact:true});
+    expect(r.show(main).events.map(e=>e.kind)).toEqual(["interrupt","resume","compact"]);
+    expect(r.show(main).status).toBe("interrupted");
+    await host.detach(f.id,agent,session,yes);
+    await expect(r.mark(main,main,"resume",key,yes)).rejects.toThrow();
+  }finally{f.close();}
+});
