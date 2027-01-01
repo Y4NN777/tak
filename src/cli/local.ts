@@ -1,3 +1,4 @@
+import {Drafts} from "../application/drafts.js";
 import {Prompts} from "../application/prompts.js";
 import {LocalAttention} from "../adapters/storage/attention.js";
 import {Attention} from "../application/attention.js";
@@ -57,7 +58,7 @@ export function openLocal(
     return {
       missions, knowledge, control,
       requests,timing,attention:new Attention(control,requests,list,timing),
-      memory,prompts:new Prompts(memory,requests,control),
+      drafts:new Drafts(control,timing),memory,prompts:new Prompts(memory,requests,control),
       interactive,
       verification: new Verification(knowledge, runVitest),
       contexts, observations,
