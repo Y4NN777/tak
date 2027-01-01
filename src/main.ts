@@ -32,7 +32,7 @@ Usage:
   tk mission observations <id>
   tk mission align <id> <observation-id>
   tk mission next|continue <id> <stop-observation-id> [brief|steps]
-  tk mission automatic <id> <stop-observation-id> <additional-turns> <repeat-limit>
+  tk mission automatic <id> <stop-observation-id> <additional-turns> <repeat-limit> [seconds]
   tk mission assisted <id> <head>
   tk mission native <id> claude|codex [review]
   tk mission work <id> claude|codex <file.ts> [more.ts ...]

@@ -21,7 +21,7 @@ export class Control {
         case "cancel": m.cancelled = true; break;
         case "assisted": delete m.grant; break;
       }
-      if (m.paused || m.cancelled || m.disabled) {
+      if (m.paused || m.cancelled || m.disabled || action==="assisted") {
         delete m.grant;
         const active = m.attempts?.find(a => a.status === "unknown");
         if (active) active.stopRequested ??= new Date().toISOString();
