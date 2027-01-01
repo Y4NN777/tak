@@ -14,6 +14,7 @@ Usage:
   tk hosts
   tk hooks claude|codex
   tk request list|incoming
+  tk request mark <request> <current-path> <action> [reference]
   tk request track <prompt-entry> [--split]
   tk request show|unlink|unoffer|withdraw <request>
   tk request link <request> <mission>

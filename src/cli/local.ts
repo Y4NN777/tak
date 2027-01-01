@@ -1,3 +1,4 @@
+import { RequestEvents } from "../adapters/storage/request-events.js";
 import { SqliteRequests } from "../adapters/storage/requests.js";
 import { SqliteMemory } from "../adapters/storage/memory.js";
 import { Interactive } from "../application/interactive.js";
@@ -43,11 +44,13 @@ export function openLocal(
     const contexts = new Contexts(knowledge, new SqliteJournal(db));
     const observations = new Observations(knowledge, contexts, new SqliteObservations(db));
     const sessions=new SqliteSessions(db,missions.scope);
+    const events=new RequestEvents(db);
+    const interactive=new Interactive(knowledge,sessions,new SqliteObservations(db),events.gap.bind(events));
     return {
       missions, knowledge, control,
-      requests:new SqliteRequests(db,knowledge),
+      requests:new SqliteRequests(db,knowledge,events,interactive),
       memory:new SqliteMemory(db,missions.scope,sessions),
-      interactive: new Interactive(knowledge,sessions,new SqliteObservations(db)),
+      interactive,
       verification: new Verification(knowledge, runVitest),
       contexts, observations,
       alignment: (mission: string, id: string) => alignment(knowledge, observations, mission, id),

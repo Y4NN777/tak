@@ -6,7 +6,7 @@
 
 Tak is a task companion for engineers working with agents. Ask a side question halfway through a long run, come back tomorrow or switch agents. You should be able to see which requests are still open, what changed and what actually passed.
 
-**Available in the Linux preview.** You can [follow a conversation locally](#conversation-memory) before creating a mission and [track several requests](#requests-across-sessions) through a change of agent. With Claude Code and Codex you can confirm a mission, deliver relevant context on supported turns, inspect evidence and recover selectively. Automatic delivery depends on the client and your approval.
+**Available in the Linux preview.** You can [follow a conversation locally](#conversation-memory) before creating a mission and [track several requests](#requests-across-sessions) through a change of agent. [Record an interruption](#interruptions-and-request-paths) and check what still needs evidence. With Claude Code and Codex you can confirm a mission, deliver relevant context on supported turns, inspect evidence and recover selectively. Automatic delivery depends on the client and your approval.
 
 **Where Tak is going.** [Follow a request through an interruption](docs/DESIGN.md#worked-interruption). The [companion plan](docs/SPEC.md#task-companion) connects a live terminal dashboard, searchable prompt history and coaching with an isolated context window that can help an agent get back on track after steering or compaction. Support for each host operation must be demonstrated separately.
 
@@ -103,7 +103,7 @@ Tested on Pop!_OS 24.04 LTS, Linux x64, glibc 2.39, npm 11.19.0. The scoped core
 | Installed CLI and both adapters | 22.20.0 and 24.21.0 | Clean profile, paths with spaces, manual mission, guided setup with stand-ins, denial, approval and repeat setup. Prebuilt better-sqlite3 13.2.0 loaded SQLite 3.54.1. |
 | Claude Code 2.1.358 | 24.21.0 | Local marketplace installation, interactive delivery through the versioned hook, prompt and stop receipts, removal. |
 | Codex CLI 0.180.0 | 24.21.0 | Local marketplace installation, interactive delivery through the versioned hook, prompt and stop receipts, removal. The directory candidate is manual only. |
-| Shared store | 24.21.0 | Schema 7 to 8 on installed clients. Schema 9 to 12 on local builds with rollback, retry, retained evidence, unresolved effects and scoped deletion. |
+| Shared store | 24.21.0 | Schema 7 to 8 on installed clients. Schema 9 to 12 and 12 to 13 on local builds with rollback, retry, retained evidence, unresolved effects and scoped deletion. |
 | Optional MCP bridge | N/A | Not used by these channels. Untested. |
 
 The [interactive trials](PROGRESS.md#2026-12-29--pkg-07-client-requalification) used synthetic missions in real clients. A hook receipt alone cannot prove task completion. Native client operation on Node 22, desktop apps, public listings, macOS, Windows, ARM and musl remain unqualified.
@@ -266,7 +266,7 @@ To work offline, use `tk memory start manual B 30` and use the returned generati
 
 **Coverage.** Check individual entries for missing or filtered fields. A missing stop produces no reply record. Overlapping prompts without turn IDs make the pairing uncertain. Host coverage excludes manual entries. No drafts, hidden reasoning or transcript files are read. Keep secrets out of monitored sessions. Filters drop common credential patterns, explicitly restricted fields and entries over 8 KiB. They cannot recognize every secret. Storage uses the private local SQLite database in plaintext. Backups, exports and host history are independent copies.
 
-Collection ends with the session or upon reaching 128 entries, including gap markers. Use `list` to find a closed archive. Retention is 1 to 480 minutes capped by the original session deadline. Expired data becomes inaccessible and is purged on the next local store access. Back up before upgrading to schema 12. Older binaries reject the new store.
+Collection ends with the session or upon reaching 128 entries, including gap markers. Use `list` to find a closed archive. Retention is 1 to 480 minutes capped by the original session deadline. Expired data becomes inaccessible and is purged on the next local store access. Back up before upgrading to schema 13. Older binaries reject the new store.
 
 ## Requests across sessions
 
@@ -287,6 +287,34 @@ After restarting Tak or switching agents, reopen `tk request list` in the same p
 For another project under the same local profile, create and confirm a distinct mission there. From the source project run `tk request handoff "$first" /absolute/destination "$destination_mission"`. Review the exact excerpt and destination. In the destination run `tk request incoming`. The reference conveys no authority and does not copy the surrounding prompt. To retract it use `tk request withdraw "$first"` in the source. Each request can have one current handoff. Relinking withdraws it. A change of destination restrictions or either confirmed goal invalidates access.
 
 Tracking is explicit. Requests and their link history live only as long as the underlying local prompt. Forgetting the prompt, revoking its collection or reaching its deadline removes these references, including incoming ones. Independently confirmed missions and previously delivered material retain their own lifecycle.
+
+## Interruptions and request paths
+
+Use `tk request show "$id"` to find the current `path`, observed gaps, related requests and remaining criteria. The initial path is the request ID. Review each change in the terminal. A path records the history of a request. It does not control a Git branch or a running agent.
+
+For example, track the prototype and the license question as separate requests. Use the following sequence if the question interrupts work and you later resume manually.
+
+```sh
+tk request mark "$prototype" "$path" side "$license"
+tk request mark "$prototype" "$path" interrupt
+tk request mark "$license" "$license_path" answer
+tk request show "$prototype"
+tk request mark "$prototype" "$path" resume manual
+```
+
+| Action after the path | Effect |
+|---|---|
+| `side OTHER` or `steer OTHER` | Reference another tracked request as a side question or correction. The confirmed mandate stays unchanged. |
+| `queue` | Record work to pick up later. |
+| `interrupt` or `compact` | Keep the request open until the point of resumption is confirmed. |
+| `resume GENERATION` or `resume manual` | Confirm where work actually continued. Use a current session attached to the linked mandate or confirm a manual continuation. This sends nothing. |
+| `answer` | Close an unlinked question. Mission-linked work still requires evidence. |
+| `replace OTHER` or `cancel` | Explicitly supersede or withdraw this request. These actions do not stop the host. |
+| `fork PARENT_PATH` | Record a retry or regeneration under the current path or an ancestor. Use the returned path for further changes. |
+
+To record two alternatives, fork from the root, then issue `fork ROOT` on the new path. The second child becomes current. The previous sibling cannot accept further steering. Each new path starts interrupted, without the prior offer, handoff or active mission link. Link a distinct confirmed mission before using mission evidence on the new branch. Earlier links and events remain inspectable within source retention.
+
+An attached session can report compaction or leave a prompt without a matching stop. A subsequent submission, detachment or session end can expose that gap. A stop alone never confirms resumption. Silence alone cannot identify a lost event. If an operation has unknown effects, inspect it and use [mission reconciliation](#continue-a-stopped-turn) before proceeding. Pause active automation before changing the work it controls. Request annotations never replay an action, stop a process or grant permission.
 
 ## Start a native turn
 
