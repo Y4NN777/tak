@@ -46,3 +46,53 @@ it("rechecks source consent after approval and removes tracked excerpts on delet
     expect(f.r.list()).toEqual([]);
   }finally{f.close();}
 });
+
+function another(f:Awaited<ReturnType<typeof conversation>>){
+  const draft=f.m.propose(f.m.prepare("Review"),{result:"Review screens",criteria:[
+    {condition:"Reviewed",method:"human",evidenceScope:"files:internal.test.ts"},
+  ]});
+  return f.m.confirm(draft,draft.digest!);
+}
+
+it("rebuilds links, proposals and unresolved questions after a correction and restart",async()=>{
+  const f=await conversation();
+  try{
+    const [a,b,q]=await f.r.track(f.prompt,parts,yes);
+    const second=another(f);
+    await f.r.offer(a!,f.reply,yes);
+    expect(f.r.show(a!)).toMatchObject({offer:{content:"I can write a spec."},commitment:null});
+    await f.r.link(a!,f.id,yes);
+    await f.r.link(b!,f.id,yes);
+    await f.r.link(b!,second.id,yes);
+    const before=f.r.list();
+    expect(f.r.show(a!)).toMatchObject({commitment:{result:"Fix parsing"},next:"correct"});
+    expect(f.r.show(a!).remaining.map(c=>c.condition)).toEqual(["regression"]);
+    expect(f.r.show(b!).history.map(h=>h.mission)).toEqual([f.id,second.id]);
+    const reopened=openLocal(f.home,f.dir);
+    try{
+      expect(reopened.requests.list()).toEqual(before);
+      expect(reopened.requests.show(b!).commitment?.result).toBe("Review screens");
+      expect(reopened.requests.show(q!)).toMatchObject({status:"unassigned",commitment:null,open:true});
+      await reopened.requests.link(b!,null,yes);
+      expect(f.r.show(b!).commitment).toBeNull();
+      await f.local.memory.forget(f.generation,f.reply,yes);
+      expect(f.r.show(a!).offer).toBeNull();
+    }finally{reopened.close();}
+  }finally{f.close();}
+});
+
+it("rejects concurrent link changes and never inherits verification from a changed goal",async()=>{
+  const f=await conversation();
+  try{
+    const [a]=await f.r.track(f.prompt,parts,yes);
+    const second=another(f);
+    await expect(f.r.link(a!,f.id,async()=>{await f.r.link(a!,second.id,yes);})).rejects.toThrow("STALE");
+    const criterion=f.m.inspect(second.id).active!.goal.criteria[0]!;
+    await f.local.verification.judge(second.id,criterion.id!,"pass",yes);
+    f.local.verification.complete(second.id,f.local.verification.inspect(second.id).fingerprint);
+    expect(f.r.show(a!).open).toBe(false);
+    const draft=f.m.propose(f.m.inspect(second.id),{result:"Different",criteria:[criterion]});
+    f.m.confirm(draft,draft.digest!);
+    expect(f.r.show(a!)).toMatchObject({open:true,status:"review-link",commitment:null});
+  }finally{f.close();}
+});

@@ -1,4 +1,4 @@
-// Invoke only with trusted, installed schema-7 through schema-9 and candidate schema-10 package directories.
+// Invoke only with trusted, installed schema-7 through schema-9 and candidate schema-11 package directories.
 import assert from "node:assert/strict";
 import {writeFileSync, mkdtempSync, rmSync} from "node:fs";
 import {resolve, join} from "node:path";
@@ -78,7 +78,7 @@ try {
   local.close();
   db.exec("DROP TRIGGER fail_upgrade");
   local = next.openLocal(home,project);
-  assert.equal(version(),10);
+  assert.equal(version(),11);
   assert.deepEqual(state(),before);
   assert.equal(local.control.status(active.id).state,"active");
   assert.equal(local.control.status(pending.id).next,"reconcile");
@@ -88,7 +88,7 @@ try {
   local = next.openLocal(home,project);
   assert.equal(local.knowledge.view(active.id).decisions.length,0);
   assert.deepEqual(snapshot(local,pending.id),before[1]);
-  console.log(initial+" -> rollback -> 10: active, interrupted, scoped deletion OK");
+  console.log(initial+" -> rollback -> 11: active, interrupted, scoped deletion OK");
 } finally {
   local?.close();
   db?.close();

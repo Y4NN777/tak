@@ -45,7 +45,7 @@ export function openLocal(
     const sessions=new SqliteSessions(db,missions.scope);
     return {
       missions, knowledge, control,
-      requests:new SqliteRequests(db,missions.scope),
+      requests:new SqliteRequests(db,knowledge),
       memory:new SqliteMemory(db,missions.scope,sessions),
       interactive: new Interactive(knowledge,sessions,new SqliteObservations(db)),
       verification: new Verification(knowledge, runVitest),
