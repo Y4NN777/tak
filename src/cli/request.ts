@@ -28,6 +28,8 @@ export async function requestCommand(requests:SqliteRequests,args:string[],appro
     if(op==="link") return requests.link(id,target,approve);
     if(op==="offer") return requests.offer(id,target,approve);
   }
+  if(op==="mark" && id && target && destination && (args.length===4 || args.length===5))
+    return requests.mark(id,target,destination,args[4]??null,approve);
   if(op==="handoff" && id && target && destination && args.length===4)
     return requests.handoff(id,realpathSync(target),destination,approve);
   throw Error("INVALID_REQUEST_COMMAND");
