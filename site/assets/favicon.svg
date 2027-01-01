@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
 <title>Tak</title>
-<rect width="96" height="96" rx="21" fill="#f7f5eb"/><g transform="translate(5 5) scale(.9)"><g stroke="#551ff3" stroke-width="17"><path d="M24 19H72M38 19v14c0 18 20 13 20 31v6"/></g>
+<g stroke="#551ff3" stroke-width="17"><path d="M24 19H72M38 19v14c0 18 20 13 20 31v6"/></g>
 <g stroke="#551ff3" stroke-width="10"><circle cx="17" cy="19" r="11"/><circle cx="79" cy="19" r="11"/><circle cx="58" cy="77" r="11"/></g>
-<circle cx="79" cy="19" r="6.5" fill="#ff692e"/></g>
+<circle cx="79" cy="19" r="6.5" fill="#ff692e"/>
 </svg>
