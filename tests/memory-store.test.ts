@@ -76,3 +76,48 @@ it("blocks old session generations and forgets an individual source",async()=>{
   expect(m.read(local.interactive.list()[0]!.generation).mode).toBe("A");
   local.close();
 });
+
+it("withholds unmatched replies and echoes of filtered prompts",async()=>{
+  const {local,m,key}=setup();
+  await m.start(key,"C",1,[],accept);
+  m.ingest(key,"reply","before activation","outside");
+  m.ingest(key,"prompt","password: privateValue","sensitive");
+  m.ingest(key,"reply","privateValue","sensitive");
+  expect(m.read(key).events.map(e=>e.content)).toEqual([null,null,null]);
+  local.close();
+});
+
+it("does not resurrect a forgotten prompt through its reply on repeated delivery",async()=>{
+  const {local,m,key}=setup();
+  await m.start(key,"C",2,[],accept);
+  m.ingest(key,"prompt","personal detail","one");
+  m.ingest(key,"reply","echo personal detail","one");
+  await m.forget(key,m.read(key).events[0]!.id,accept);
+  m.ingest(key,"prompt","personal detail","one");
+  expect(JSON.stringify(m.read(key))).not.toContain("personal detail");
+  local.close();
+});
+
+it("does not keep a reply to an unnumbered forgotten prompt or erase the next turn",async()=>{
+  const {local,m,key}=setup();
+  await m.start(key,"C",1,[],accept);
+  for(const text of ["first","second"]){
+    m.ingest(key,"prompt",text,null);
+    m.ingest(key,"reply",text,null);
+  }
+  await m.forget(key,m.read(key).events[0]!.id,accept);
+  expect(m.read(key).events.map(e=>e.content)).toEqual(["second","second"]);
+  local.close();
+});
+
+it("rejects an offline entry that crossed a consent change",async()=>{
+  const {local,m,key}=setup();
+  await m.start(key,"C",1,[],accept);
+  await expect(m.add(key,"prompt",async()=>{
+    await m.revoke(key,accept);
+    await m.start(key,"B",2,[],accept);
+    return "late";
+  })).rejects.toThrow("STALE");
+  expect(m.read(key).events).toEqual([]);
+  local.close();
+});

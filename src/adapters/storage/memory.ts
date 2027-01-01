@@ -96,7 +96,19 @@ export class SqliteMemory {
     await approve(id?"forget":"revoke",{...this.scope,generation:key,agent:grant.agent,session:grant.session,id});
     return this.db.transaction(()=>{
       if(this.grant(key)?.revision!==grant.revision) throw Error("STALE_APPROVAL");
-      // Keep only the native idempotency key so repeated delivery cannot restore forgotten text.
+      // Keep routing markers for idempotency, including the source of a derived reply.
+      if(id){
+        const prompt=this.db.prepare(`SELECT rowid,turn FROM memory_entries
+          WHERE generation=? AND id=? AND source='hook' AND field='prompt'`)
+          .get(key,id) as {rowid:number;turn:string|null}|undefined;
+        if(prompt){
+          this.db.prepare(`UPDATE memory_entries SET content=NULL,coverage='forgotten'
+            WHERE generation=? AND source='hook' AND field IN ('reply','summary') AND turn IS ?
+            AND rowid>? AND rowid<COALESCE((SELECT MIN(rowid) FROM memory_entries
+              WHERE generation=? AND source='hook' AND field='prompt' AND turn IS ? AND rowid>?),9223372036854775807)`)
+            .run(key,prompt.turn,prompt.rowid,key,prompt.turn,prompt.rowid);
+        }
+      }
       const result=id?this.db.prepare("UPDATE memory_entries SET content=NULL,coverage='forgotten' WHERE generation=? AND id=?").run(key,id)
         :this.db.prepare("DELETE FROM memory_grants WHERE generation=?").run(key);
       if(!result.changes) throw Error("NOT_FOUND");
@@ -122,6 +134,16 @@ export class SqliteMemory {
       if(!grant || received<Number(grant.revision.split(".")[0])) return;
       if(grant.agent!=="manual" && !this.active(key)) return;
       if(manualRevision!==undefined && manualRevision!==grant.revision) return;
+      // An unpaired stop can belong to work before consent. Never recover a denied prompt via an echo.
+      if(field==="reply" && manualRevision===undefined){
+        const history=this.db.prepare(`SELECT field,coverage FROM memory_entries
+          WHERE generation=? AND source='hook' AND turn IS ? ORDER BY rowid`)
+          .all(key,turn) as {field:string;coverage:string}[];
+        const last=history.at(-1);
+        const ambiguous=turn===null && history.some((e,i)=>i>0 && e.field==="prompt" && history[i-1]?.field==="prompt");
+        if(!last || last.field!=="prompt" || ambiguous) value=undefined;
+        else if(last.coverage!=="observed") restricted=true;
+      }
       const entry=projectEvent(JSON.parse(grant.fields),field,restricted?undefined:value);
       if(restricted && entry.coverage!=="denied") entry.coverage="filtered";
       const count=this.db.prepare("SELECT count(*) FROM memory_entries WHERE generation=?").pluck().get(key);
