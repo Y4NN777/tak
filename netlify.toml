@@ -1,7 +1,7 @@
 [build]
   base = "site"
   publish = "public"
-  command = "test -s index.html && mkdir -p public && cp index.html public/"
+  command = "mkdir -p public/assets && cp index.html brand.html public/ && cp assets/*.svg assets/*.png public/assets/"
 
 [build.environment]
   NETLIFY_NEXT_PLUGIN_SKIP = "true"

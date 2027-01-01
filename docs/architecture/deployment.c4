@@ -1,11 +1,12 @@
 deployment {
-  environment initial 'Initial local deployment' {
+  environment initial 'Local companion target' {
     host workstation 'Linux workstation' {
       instanceOf layer.cli
       instanceOf layer.companion
       instanceOf layer.database
       instanceOf agent
       instanceOf workspace
+      instanceOf repo
     }
     host external 'Optional external services' {
       instanceOf provider
@@ -15,7 +16,7 @@ deployment {
 }
 views {
   deployment view initialDeployment {
-    title 'Initial local deployment'
+    title 'Local companion target'
     include initial.*
   }
 }

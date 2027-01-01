@@ -1,4 +1,16 @@
 views {
+  dynamic view attention {
+    title 'Return after a side question'
+    agent -> layer.companion.gateway 'Reports observed turn'
+    layer.companion.gateway -> layer.companion.access 'Checks capture policy'
+    layer.companion.gateway -> layer.companion.history 'Routes permitted event'
+    layer.companion.history -> layer.companion.storage 'Commits observation and cursor'
+    developer -> layer.cli 'Opens attention queue'
+    layer.cli -> layer.companion.gateway 'Requests visible items'
+    layer.companion.gateway -> layer.companion.history 'Requests projection'
+    layer.companion.history -> layer.companion.access 'Checks read scope'
+    layer.companion.history -> layer.companion.mission 'Reads remaining obligations'
+  }
   dynamic view capture {
     title 'Capture'
     developer -> layer.cli 'Expresses intent'

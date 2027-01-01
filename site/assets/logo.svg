@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 96" fill="none">
+<title>Tak</title>
+<g stroke="#551ff3" stroke-width="17"><path d="M24 19H72M38 19v14c0 18 20 13 20 31v6"/></g>
+<g stroke="#551ff3" stroke-width="10"><circle cx="17" cy="19" r="11"/><circle cx="79" cy="19" r="11"/><circle cx="58" cy="77" r="11"/></g>
+<circle cx="79" cy="19" r="6.5" fill="#ff692e"/>
+<g fill="#201e26" fill-rule="evenodd">
+<path d="M109 16h56v14h-20v52h-16V30h-20z"/>
+<path d="M147 49c1-12 10-18 24-18 15 0 23 6 23 20v31h-14l-1-6c-3 5-9 7-16 7-10 0-17-6-17-15 0-11 8-15 21-17l12-1v-2c0-4-3-6-8-6s-8 2-9 7zm32 10-10 1c-6 1-8 3-8 7 0 3 3 5 7 5 6 0 11-4 11-10z"/>
+<path d="M200 14h15v36l14-18h18l-19 22 20 28h-18l-13-18-2 2v16h-15z"/>
+</g>
+</svg>

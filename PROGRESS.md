@@ -1,4 +1,4 @@
-# Tak — Progress
+# Tak · Progress
 
 This file is the factual evidence log, not a live work queue. Story status and blockers are maintained in [TODO.md](TODO.md); acceptance criteria and story closure requirements are in [docs/SPEC.md](docs/SPEC.md). Record actual commands and results, including failures and checks not run. Do not report a criterion as passing without evidence.
 
@@ -8,7 +8,7 @@ This file is the factual evidence log, not a live work queue. Story status and b
 
 The supplied baseline records a static review of the product documents and models. Its original review did not execute implementation, functional acceptance, a real agent capability probe or diagram compilation. Current build evidence is recorded below; see root [REVIEW.md](REVIEW.md) for review guidance and baseline context.
 
-## Build evidence — IL-01
+## Build evidence · IL-01
 
 - Replaced the tracked prompt-conversion app, browser export, web framework configuration and dependency set with the supplied Tak documentation and a new Node.js/strict TypeScript package.
 - Added pinned SQLite, schema validation and test dependencies. Dependency versions and install-script approvals are in the package manifest; no separate dependency-license inventory is retained.
@@ -73,25 +73,25 @@ The real Claude Code turn/resume acceptance remains blocked because `claude` is 
 
 - Added a GitHub Actions quality workflow for pull requests to `develop` and `main`, pushes to `develop`, and manual runs. It uses read-only repository permissions, pinned Actions, PR-run concurrency cancellation, and no deployment or secrets.
 - The workflow runs the local `npm run quality` definition: typecheck, tests, build, and package dry-run.
-- `npm run quality` — PASS locally on Node.js v24.22.2 and npm 11.19.1; typecheck passed, 3 test files and 8 tests passed, build passed, and package dry-run included 33 files.
-- GitHub Actions first run — FAIL on Node.js 22.12.0: the Vitest worker running `tests/database.test.ts` exited with SIGSEGV. The workflow then selected Node.js 24; see the successful updated run below.
-- GitHub Actions updated run — PASS on Node.js v24.22.3 and npm 11.19.1; `npm ci` succeeded, 3 test files and 8 tests passed, build passed, and package dry-run included 33 files.
-- Minimum-runtime compatibility — The former Node.js 22.12.0 minimum was incompatible: `npm exec --yes --package=node@22.12.0 -- npm run quality` failed because the native SQLite test worker exited with SIGSEGV; a direct in-memory SQLite open also segfaulted. On Node.js 22.20.0, `npm ci` passed (47 packages, 0 vulnerabilities) and `npm run quality` passed (3 test files, 21 tests, build and 35-file package dry-run). `npm run quality` also passed on Node.js 24.22.2. The package now requires Node.js >=22.20.0; GitHub Actions on PR #7 passed on Node.js 22.20.0 (17 seconds) and Node.js 24 (18 seconds): [run 49152161729](https://github.com/Y4NN777/tak/actions/runs/49152161729).
-- Vercel integration — BLOCKED. The Tak source tree has no Vercel workflow or project configuration to remove. A Vercel deployment status appeared on PR #4, but listing repository webhooks returned HTTP 403, so the external integration could not be verified or disconnected from this environment.
+- `npm run quality` · PASS locally on Node.js v24.22.2 and npm 11.19.1; typecheck passed, 3 test files and 8 tests passed, build passed, and package dry-run included 33 files.
+- GitHub Actions first run · FAIL on Node.js 22.12.0: the Vitest worker running `tests/database.test.ts` exited with SIGSEGV. The workflow then selected Node.js 24; see the successful updated run below.
+- GitHub Actions updated run · PASS on Node.js v24.22.3 and npm 11.19.1; `npm ci` succeeded, 3 test files and 8 tests passed, build passed, and package dry-run included 33 files.
+- Minimum-runtime compatibility · The former Node.js 22.12.0 minimum was incompatible: `npm exec --yes --package=node@22.12.0 -- npm run quality` failed because the native SQLite test worker exited with SIGSEGV; a direct in-memory SQLite open also segfaulted. On Node.js 22.20.0, `npm ci` passed (47 packages, 0 vulnerabilities) and `npm run quality` passed (3 test files, 21 tests, build and 35-file package dry-run). `npm run quality` also passed on Node.js 24.22.2. The package now requires Node.js >=22.20.0; GitHub Actions on PR #7 passed on Node.js 22.20.0 (17 seconds) and Node.js 24 (18 seconds): [run 49152161729](https://github.com/Y4NN777/tak/actions/runs/49152161729).
+- Vercel integration · BLOCKED. The Tak source tree has no Vercel workflow or project configuration to remove. A Vercel deployment status appeared on PR #4, but listing repository webhooks returned HTTP 403, so the external integration could not be verified or disconnected from this environment.
 
 ## Earlier IL-01 host verification
 
-- `node dist/src/main.js host probe claude --live` — BLOCKED, exit 1: `The \`claude\` executable was not found on PATH.` The probe stopped before sending a model request. Neither `claude` nor `codex` is installed in this environment. Native turn/resume capability therefore remains unverified; fake-host tests and advertised CLI capabilities do not satisfy this gate.
+- `node dist/src/main.js host probe claude --live` · BLOCKED, exit 1: `The \`claude\` executable was not found on PATH.` The probe stopped before sending a model request. Neither `claude` nor `codex` is installed in this environment. Native turn/resume capability therefore remains unverified; fake-host tests and advertised CLI capabilities do not satisfy this gate.
 
-## Product efficiency and TOON research — 2026-12-13
+## Product efficiency and TOON research · 2026-12-13
 
-- `npm run benchmark:ipc` — PASS on Linux 6.8.0-1070-azure / Node.js v24.22.2. The 1,000 sequential `hosts.list` samples took 267.129 ms; p50/p95/p99 were 0.161/0.548/1.977 ms, throughput 3,743.5 requests/s, event-loop delay p99 3.846 ms, process CPU 295,677 µs user plus 41,447 µs system, and RSS after workload 117,084,160 bytes.
+- `npm run benchmark:ipc` · PASS on Linux 6.8.0-1070-azure / Node.js v24.22.2. The 1,000 sequential `hosts.list` samples took 267.129 ms; p50/p95/p99 were 0.161/0.548/1.977 ms, throughput 3,743.5 requests/s, event-loop delay p99 3.846 ms, process CPU 295,677 µs user plus 41,447 µs system, and RSS after workload 117,084,160 bytes.
 - This is a local IPC observation, not a human-agent effectiveness baseline. Claude Code and Codex are absent, the request workload is sequential at concurrency 1, CPU excludes child-process usage, RSS is after the workload, and no real-host task, target-tokenizer or comprehension measurement was run.
 - Reviewed the official [`@toon-format/toon` v4.4.0 package](https://github.com/toon-format/toon/tree/v4.4.0/packages/toon), its [MIT license](https://github.com/toon-format/toon/blob/v4.4.0/LICENSE), and the [TOON v4.4 specification](https://github.com/toon-format/spec/tree/v4.4.0). The tagged TypeScript source exposes `encode`/`decode` and streaming APIs. Upstream describes uniform records as its strongest case and cautions that nested/non-uniform data or some local models may favor JSON; those statements are upstream guidance, not Tak measurements.
-- Documentation validation — `git diff --check` and `npm run quality` PASS; typecheck passed, 3 test files and 21 tests passed, build passed, and package dry-run included 38 files. No Markdown or LikeC4 compilation command is defined in package scripts, so rendered model validation was not run.
+- Documentation validation · `git diff --check` and `npm run quality` PASS; typecheck passed, 3 test files and 21 tests passed, build passed, and package dry-run included 38 files. No Markdown or LikeC4 compilation command is defined in package scripts, so rendered model validation was not run.
 - No TOON dependency, encoder, or runtime integration was added. The package remains an IL-04 candidate pending local conformance, round-trip fidelity, recipient and target-tokenizer evaluation. No product acceptance, token-efficiency improvement or human-agent effectiveness claim is made.
 
-## IL-01 / I1 — 2026-12-29, develop 4b236ba through 3257d5b
+## IL-01 / I1 · 2026-12-29, develop 4b236ba through 3257d5b
 
 - Before 398a95c, the installed npm symlink returned 0 without help text. The isolated archive test failed at the help check. After the fix, help, parsed host reports and invalid-command rejection passed. Each install uses an explicit temporary prefix and manifest.
 - Before ea67a52, both the benchmark and delayed client test failed with unexpected end of JSON input. Keeping the client open passed all nine socket tests including disconnect cancellation. On i5-13420H, Linux 6.17.9-76061709-generic, Node 24.21.0, npm run benchmark:ipc (1,000 sequential hosts.list, concurrency 1, 30 s cache) measured p50/95/99 0.200/0.997/2.462 ms, 2,163 req/s, loop p99 3.402 ms, user/system CPU 463525/68494 µs excluding children, RSS after workload 112173056 bytes. No soak or product comparison.
@@ -105,14 +105,14 @@ The real Claude Code turn/resume acceptance remains blocked because `claude` is 
 | TAK_CLAUDE_BIN=tak-missing-binary node dist/src/main.js host probe claude | Simulated absence, unavailable. Manual handoff remains available. Fake receipts are test-only. |
 | Observation, context read/replacement, interception, stop, idempotent submit | Unverified. Neither automatic policy dispatch (S4.2) nor release readiness is inferred. |
 
-## IL-02 — 2026-12-29, 2af8bcd through the correction classifier
+## IL-02 · 2026-12-29, 2af8bcd through the correction classifier
 
 - Red observations: the initial store, mission, knowledge and discovery suites could not import their missing modules. Scoped exception and conflict tests failed against the candidate-only implementation. During development identical rule payloads with a different SQLite field order triggered STALE_APPROVAL. Binding explicit ordered fields fixed it. The strategy and possible-obsolescence tests failed on the missing classifier and an unrecognized paraphrase respectively.
 - npm run build and node_modules/.bin/vitest run tests/{mission,rules,discovery,store}.test.ts passed (12 tests). SQLite rollback and replay, original vs edited goal, attribution, criterion identity, stale writes and rejected approvals were checked. Named parse exception, revocation, conflicting sources and changed strategies exercised the reference mandate.
 - S1.6/S6.4 fixture: one project rule confirmation, zero restatements on reopening the database for another mission, zero matching rules in the other project and for another owner. Profile promotion and altered approvals were denied. Separate examples remained candidates. S6.5 held a response while writing, deferred excess work, observed cancellation and timeout, and rejected results after local and cross-mission changes.
 - Local deterministic discovery covers reference API wording plus verbatim proposals, not arbitrary language understanding. No remote inference, host execution, performance improvement or S4.2 claim. Discovery has one in-flight slot per controller and no pending queue.
 
-## IL-03 and first local use — 2026-12-29
+## IL-03 and first local use · 2026-12-29
 
 Linux and Node as in the December 29 IL-01 entry. Changes f6ffcd8 through 24ffc78. Earlier red checks included missing control and local-store modules, exposed restricted source text in the initial view, missing forget operation, unknown mission and capture commands, rejected authorized IPC reads, and missing interactive grant validation. A two-connection WAL fixture subsequently reproduced a mixed snapshot during revocation. The fix in 2c0e774 keeps reads in one short transaction.
 
@@ -134,7 +134,7 @@ At 3ae7ab0, installed a packed archive into an isolated prefix, shared one priva
 
 Interaction: one explicit user mandate decision, two separate CLI confirmations, one candidate edit and zero restatements during the second session. Information: no missing obligations in the comparison. Execution: two externally checked outcomes, one warm local inspect process took 216 ms wall time. Tak correctly still reports unknown criterion evidence pending IL-06. Session labels are local links, not a second native agent integration. No Tak inference model calls for this mission. No paired native run, target-tokenizer counts or efficiency gain inferred. IL-04 remains unimplemented.
 
-## Pre-Landing Review — PR #11 at 4dfa57c, 2026-12-29
+## Pre-Landing Review · PR #11 at 4dfa57c, 2026-12-29
 
 EDGE-CASE AUDIT (inline): five confirmed functional defects, all fixed in separate passing commits. Gate edits were checked against the original source and focused failing cases before each correction.
 
@@ -148,7 +148,7 @@ EDGE-CASE AUDIT (inline): five confirmed functional defects, all fixed in separa
 
 At 0cb6179, npm run quality passed (49 tests, strict build, installed package) and npm run benchmark:ipc completed 1,000 requests. No live model calls repeated. The local classifier remains deliberately limited. No independent external model review.
 
-## IL-04 local context preview — 2026-12-29
+## IL-04 local context preview · 2026-12-29
 
 PR #11 merged as d727b20 with history preserved. GitHub Actions passed on Node 22.20.0 and 24 on [1ccef3f](https://github.com/Y4NN777/tak/actions/runs/52418453642) and [develop](https://github.com/Y4NN777/tak/actions/runs/52418574780). The merged package retained the existing mission snapshot and passed the operator and grant exercise.
 
@@ -157,13 +157,13 @@ PR #11 merged as d727b20 with history preserved. GitHub Actions passed on Node 2
 - 6ea9cf0: the new CLI command initially returned STALE_REVISION. Four focused tests then passed. npm run quality passed (53 tests, typecheck, build, installed package). A read-only preview of the existing local mission at head 9 retained intent revision 2 and the mission JSON rule. The required payload was 1,384 bytes, 1,489 including confirmation dates. A ten-byte limit returned INSUFFICIENT_CONTEXT and empty stdout.
 - This is local JSON preparation only. No host delivery, remote inference, durable context receipt, Markdown or TOON selection, target-tokenizer measurement or paired real-host evaluation was performed. No S3.5–S3.7 or overall IL-04 completion claim.
 
-## IL-04 completion — 2026-12-29
+## IL-04 completion · 2026-12-29
 
 [PR #12](https://github.com/Y4NN777/tak/pull/12) extends the preview above. Linux, Node 24.21.0, npm 11.19.0. Ran npm ci, then npm run quality (71 tests), then npm run quality again at e8a10fe (72 tests in 15 files, typecheck, build and installed package smoke passed). Each code change also passed npm run build and its focused Vitest suite.
 
-- S3.1, S3.2, S3.4 — tests/context.test.ts and tests/preparation.test.ts. The progress fixture initially failed schema validation. 5ecde50 uses the latest accessible report and withholds restricted progress without substituting older text. 37a96f1 adds deterministic instructions and mandatory-first byte and token budgets. Scope and exception fixtures cover session changes, conflicting rules, provenance and incomplete budgets. Observations remain unverified.
-- S3.5 — the formats and selection tests initially failed to load their missing modules. Before pinning 19c9614 and 32a7414, evaluated @toon-format/toon 4.4.0 against the [v4.4.0 fixtures](https://github.com/toon-format/spec/tree/d09c3d33e37389345a74bd96981eb96dd9be6c5e/tests/fixtures) in isolation. Applied fixture options and compared expected errors or JSON-normalized outputs. 160 encode and 404 decode cases passed. js-tiktoken 1.0.21 o200k_base counted JSON/TOON at 209/143 tokens for twelve uniform records and 27/38 for mixed nested data. Both round-tripped. Reviewed MIT licenses for both packages and base64-js 1.5.1. This tokenizer applies only to profiles that specify it.
-- S3.6 — 0afcac5, 25f35ed, 3701512 and 1120c49. Preparation and provider fixtures started with missing operations or modules and CLI INVALID_INPUT. Tested exact revision, restart, wrong recipient, stale intent, removal, timeout, bounded output, unknown receipt and refused replay. 95951c0 exercised the approved send path with a loopback server and synthetic data. It received the exact reviewed input without restricted text. An extra authorization field invalidated the proposal despite successful transport. No commercial HTTP provider integration or automatic native delegation tested.
+- S3.1, S3.2, S3.4 · tests/context.test.ts and tests/preparation.test.ts. The progress fixture initially failed schema validation. 5ecde50 uses the latest accessible report and withholds restricted progress without substituting older text. 37a96f1 adds deterministic instructions and mandatory-first byte and token budgets. Scope and exception fixtures cover session changes, conflicting rules, provenance and incomplete budgets. Observations remain unverified.
+- S3.5 · the formats and selection tests initially failed to load their missing modules. Before pinning 19c9614 and 32a7414, evaluated @toon-format/toon 4.4.0 against the [v4.4.0 fixtures](https://github.com/toon-format/spec/tree/d09c3d33e37389345a74bd96981eb96dd9be6c5e/tests/fixtures) in isolation. Applied fixture options and compared expected errors or JSON-normalized outputs. 160 encode and 404 decode cases passed. js-tiktoken 1.0.21 o200k_base counted JSON/TOON at 209/143 tokens for twelve uniform records and 27/38 for mixed nested data. Both round-tripped. Reviewed MIT licenses for both packages and base64-js 1.5.1. This tokenizer applies only to profiles that specify it.
+- S3.6 · 0afcac5, 25f35ed, 3701512 and 1120c49. Preparation and provider fixtures started with missing operations or modules and CLI INVALID_INPUT. Tested exact revision, restart, wrong recipient, stale intent, removal, timeout, bounded output, unknown receipt and refused replay. 95951c0 exercised the approved send path with a loopback server and synthetic data. It received the exact reviewed input without restricted text. An extra authorization field invalidated the proposal despite successful transport. No commercial HTTP provider integration or automatic native delegation tested.
 - Installed npm pack output in an isolated prefix, copied the earlier private trial and ran mission prepare with a local profile (8192 bytes, 4096 o200k_base tokens), then mission record in a fresh process. Byte-identical records at head 9, intent revision 2, current, not-sent. JSON 556, Markdown 735, TOON 549 tokens. Selected TOON (1590 bytes). No mission data sent.
 
 ### S3.7 matched trials
@@ -196,13 +196,13 @@ Reviewed c668e97 in-host. Gate edits after four reproduced failures, each retain
 | selection.ts L51 | A TOON-only profile accepted a costlier mixed payload. | 16a2a9b compares against canonical JSON. |
 | formats.ts L10 | 150,000 short code spans caused INVALID_REPRESENTATION below the byte limit. | e8a10fe measures the longest fence iteratively. |
 
-## IL-05 observations and alignment — 2026-12-29
+## IL-05 observations and alignment · 2026-12-29
 
 [PR #13](https://github.com/Y4NN777/tak/pull/13) from develop 369f40b. Linux, Node 24.21.0 and npm 11.19.0. Each code commit passed npm run build and focused Vitest checks. Added two forward migrations. The existing Apache-2.0 TypeScript 5.9.3 pin now ships for on-demand parsing.
 
-- S2.1 and S2.2 — 219d8a6 and b0b7696. tests/artifact.test.ts first lacked the parser, then tests/observed.test.ts lacked the report operation. The initial scenario reused the pre-confirmation revision. Corrected the fixture to check both historical and current results. The confirmed preservation rule flags a public signature change with source and observation IDs. Body-only changes, candidates and current named exceptions do not trigger that warning. The proposal keeps the goal, constraints and criteria and limits restoration to the affected function.
-- S2.3 — fc74569, 6d15bd9 and 9146541. Observed a missing normalizer, undefined append and CLI INVALID_INPUT before implementation. tests/observations.test.ts and tests/observed.test.ts cover origin, late events, collisions, restart, mission isolation, unknown identity, missing actions and scoped reports. A Claude result fixture used the existing adapter schema. No external model calls, native action feed or interception. The CLI imports operator-supplied evidence. Comparisons are syntactic and limited to named explicitly typed TypeScript function exports. Without a linked context, rule identity is captured at receipt.
-- S2.4 — 298ee35. The source validator initially rejected evidence. The new test exercises two correction sources with examples, duplicate detection, rejection, explicit project confirmation and another project. Existing discovery and rules suites cover conflict and supersession. No automatic rule activation.
+- S2.1 and S2.2 · 219d8a6 and b0b7696. tests/artifact.test.ts first lacked the parser, then tests/observed.test.ts lacked the report operation. The initial scenario reused the pre-confirmation revision. Corrected the fixture to check both historical and current results. The confirmed preservation rule flags a public signature change with source and observation IDs. Body-only changes, candidates and current named exceptions do not trigger that warning. The proposal keeps the goal, constraints and criteria and limits restoration to the affected function.
+- S2.3 · fc74569, 6d15bd9 and 9146541. Observed a missing normalizer, undefined append and CLI INVALID_INPUT before implementation. tests/observations.test.ts and tests/observed.test.ts cover origin, late events, collisions, restart, mission isolation, unknown identity, missing actions and scoped reports. A Claude result fixture used the existing adapter schema. No external model calls, native action feed or interception. The CLI imports operator-supplied evidence. Comparisons are syntactic and limited to named explicitly typed TypeScript function exports. Without a linked context, rule identity is captured at receipt.
+- S2.4 · 298ee35. The source validator initially rejected evidence. The new test exercises two correction sources with examples, duplicate detection, rejection, explicit project confirmation and another project. Existing discovery and rules suites cover conflict and supersession. No automatic rule activation.
 
 ### Pre-Landing Review and EDGE-CASE AUDIT (inline)
 
@@ -222,14 +222,14 @@ Reviewed 9146541 against develop. Gate edits for five reproduced findings, with 
 - Installed the npm pack archive in an isolated prefix. In a temporary fixture, used mission create, propose, confirm, link, capture, discover, decide, observe and align in separate CLI processes. No active rule before confirmation. A changed signature produced an observed warning and missing-action gap, the later matching event cleared that gap and interception remained false. The internal change produced no warning.
 - Used the earlier installed CLI to confirm a separate authorized IL-05 mission, link a session, capture progress at 9146541 and prepare a local context. The new CLI migrated the state and returned the identical context. Imported the actual src/domain/rules.ts snapshots at 369f40b and 298ee35 twice, yielding one observation. The report correctly exposed missing-action and partial-api. This trial had no API preservation rule and cannot demonstrate a positive drift finding. No global rule was added.
 
-## IL-06 proof-driven verification — 2026-12-29
+## IL-06 proof-driven verification · 2026-12-29
 
 [PR #14](https://github.com/Y4NN777/tak/pull/14) from develop cad6798. Each code commit passed TypeScript compilation and focused Vitest checks, including incremental builds. Added migration 007 without changing previous migrations or dependencies.
 
-- S5.1 — 44992a0 and 99d6a35. tests/verdicts.test.ts first lacked the domain module. tests/verification.test.ts initially lacked judge. The operator can use a named Vitest file or an explicitly human method. Unsupported labels stay unknown. Rejected wrong-method, denied and stale judgments.
-- S5.2–S5.3 — 481ea96, feaaa88, 9d6cb83 and d1daa09. The new identity, check and verification tests first failed on missing modules. Exercised dirty and added files, missing inputs, edits during review and execution, prior mandates, current contradictions and restart. The real Vitest 5.1.2 runner on three isolated files returned pass/all-passed (exit 0), fail/assertion (exit 1) and unavailable/missing-dependency (exit 1) after review. No host assertion is imported as proof.
-- S5.4 — 4529af9. The closure fixture first lacked complete. Two passing checks, one failure, one missing judgment and a positive agent message could not close the mission. Fresh evidence after correction and an authorized judgment enabled closure. A changed input invalidated the reviewed fingerprint. A later edit made the stored receipt historical.
-- S5.5 — 9c632eb and 96b2c1e. Status initially ignored verified results and CLI evidence returned INVALID_INPUT. The context now preserves satisfied criteria and distinguishes fixes from missing checks, judgments and contested results. Noninteractive checks and judgments are denied.
+- S5.1 · 44992a0 and 99d6a35. tests/verdicts.test.ts first lacked the domain module. tests/verification.test.ts initially lacked judge. The operator can use a named Vitest file or an explicitly human method. Unsupported labels stay unknown. Rejected wrong-method, denied and stale judgments.
+- S5.2–S5.3 · 481ea96, feaaa88, 9d6cb83 and d1daa09. The new identity, check and verification tests first failed on missing modules. Exercised dirty and added files, missing inputs, edits during review and execution, prior mandates, current contradictions and restart. The real Vitest 5.1.2 runner on three isolated files returned pass/all-passed (exit 0), fail/assertion (exit 1) and unavailable/missing-dependency (exit 1) after review. No host assertion is imported as proof.
+- S5.4 · 4529af9. The closure fixture first lacked complete. Two passing checks, one failure, one missing judgment and a positive agent message could not close the mission. Fresh evidence after correction and an authorized judgment enabled closure. A changed input invalidated the reviewed fingerprint. A later edit made the stored receipt historical.
+- S5.5 · 9c632eb and 96b2c1e. Status initially ignored verified results and CLI evidence returned INVALID_INPUT. The context now preserves satisfied criteria and distinguishes fixes from missing checks, judgments and contested results. Noninteractive checks and judgments are denied.
 
 ### Pre-Landing Review and EDGE-CASE AUDIT (inline)
 
@@ -249,14 +249,14 @@ Confirmed a dedicated local mission using the previous CLI. Installed the new np
 
 The reference path assumes trusted local project code, a trusted operator and explicit scope. Hashes sample files before and after execution and on assessment. They cannot freeze the filesystem, attest undeclared inputs or establish remote CI identity. No automatic continuation or live host calls.
 
-## IL-07 bounded continuation and stop — 2026-12-29
+## IL-07 bounded continuation and stop · 2026-12-29
 
 [PR #15](https://github.com/Y4NN777/tak/pull/15) from develop 56f7660. Each code commit passed TypeScript compilation and focused Vitest checks. The existing mission JSON stores optional grants and attempts without a migration.
 
-- S4.1 — a48c79a. tests/continuation.test.ts initially lacked propose. With the internal check passing and the regression failing, the proposal selected correction, retained the verified criterion, named the remaining target and preserved constraints. Old revisions and nonterminal triggers were rejected.
-- S4.2–S4.3 — 57d8113, 8950aab and 268cd37. Initial controller and adapter imports failed and the CLI returned INVALID_INPUT before wiring. Covered edited assisted approval, refusal, loss of capabilities, manual handoff, two SQLite connections and duplicate stop after reopening. Host starts are serialized with state changes after a durable reservation. Transactions never await the host.
-- S7.1–S7.3 — f6f076a, 1f01320 and 2712242. Missing authorize and a third equivalent dispatch were reproduced before implementing the limits. A two-turn fixture refused a third turn, then accepted a reviewed extension without resetting usage. Changed failing input broke repetition. A request for external writes and a stale approval produced no send, leaving an in-scope alternative.
-- S7.4 and S6.3 — bce1913 and 7a570d9. Status originally returned unverified for both stop fixtures. Tests now distinguish requested, confirmed and unsupported interruption. A pause between reservation and launch prevented submission without spending a slot. The in-flight result retained its original revision after a new constraint was confirmed.
+- S4.1 · a48c79a. tests/continuation.test.ts initially lacked propose. With the internal check passing and the regression failing, the proposal selected correction, retained the verified criterion, named the remaining target and preserved constraints. Old revisions and nonterminal triggers were rejected.
+- S4.2–S4.3 · 57d8113, 8950aab and 268cd37. Initial controller and adapter imports failed and the CLI returned INVALID_INPUT before wiring. Covered edited assisted approval, refusal, loss of capabilities, manual handoff, two SQLite connections and duplicate stop after reopening. Host starts are serialized with state changes after a durable reservation. Transactions never await the host.
+- S7.1–S7.3 · f6f076a, 1f01320 and 2712242. Missing authorize and a third equivalent dispatch were reproduced before implementing the limits. A two-turn fixture refused a third turn, then accepted a reviewed extension without resetting usage. Changed failing input broke repetition. A request for external writes and a stale approval produced no send, leaving an in-scope alternative.
+- S7.4 and S6.3 · bce1913 and 7a570d9. Status originally returned unverified for both stop fixtures. Tests now distinguish requested, confirmed and unsupported interruption. A pause between reservation and launch prevented submission without spending a slot. The in-flight result retained its original revision after a new constraint was confirmed.
 
 ### Pre-Landing Review and EDGE-CASE AUDIT (inline)
 
@@ -283,7 +283,7 @@ Executed the following separate synthetic exercise using the installed 74ed2b7 C
 
 This demonstrates bounded tool-free continuation on an operator-fed result. No background event subscription, arbitrary tool execution, cost accounting or immediate Claude interruption was demonstrated. Cancellation confirmation used the controlled interruptible fixture. Uncertain outcomes remain blocked for IL-08. The synthetic regression remained intentionally failing.
 
-## IL-08 interruption and reconciliation — 2026-12-29
+## IL-08 interruption and reconciliation · 2026-12-29
 
 Linux, Node 24.21.0, npm 11.19.0, [77265e9](https://github.com/Y4NN777/tak/commit/77265e9). Ran focused Vitest files, incremental builds and `TMPDIR=/dev/shm npm run quality` (121 tests, typecheck, build, package smoke). Packed and installed separately. Tak checked interruption, reconciliation and restart with Vitest, verified 3/3 after reopening.
 
@@ -291,7 +291,7 @@ Linux, Node 24.21.0, npm 11.19.0, [77265e9](https://github.com/Y4NN777/tak/commi
 - S8.2 passed locally. Child process exit 23 immediately before and after a counter write left 0 and 1 effects respectively. Both reserved slots stayed spent across restart. Confirmed inspection reconciled a separate unknown outcome. Operator testimony is trusted, no remote receipt query.
 - Initial failures showed missing checkpoint metadata and absent reconcile/restart interfaces. Review reproduced a check starting during uncertainty. Blocked it, covered late receipts and updated the older completion fixture after the full suite failed on its now forbidden check. It still exercises every criterion satisfied with closure denied.
 
-## IL-09 selective recovery — 2026-12-29
+## IL-09 selective recovery · 2026-12-29
 
 Linux, Node 24.21.0, npm 11.19.0, [6eabc6c](https://github.com/Y4NN777/tak/commit/6eabc6c). Local SQLite, controlled turn and verification fixtures. Incremental builds and targeted Vitest runs for each change. Initial failures covered missing timeline, invalidation, selection and recording APIs.
 
@@ -301,7 +301,7 @@ Linux, Node 24.21.0, npm 11.19.0, [6eabc6c](https://github.com/Y4NN777/tak/commi
 - Review reproduced stale default selection and repetition of retired guidance in a new progress note. Both regression tests passed after correction.
 - A first full run during diagram rendering exceeded the preparation test timeout. With the original thresholds, `TMPDIR=/dev/shm taskset -c 0-3 npm run quality` passed 128 tests, compilation, typecheck and installed CLI smoke. The isolated package verified 3/3 Tak checks (checkpoints, invalidation, recovery) and its persisted completion.
 
-## IL-10 Linux package and release checks — 2026-12-29
+## IL-10 Linux package and release checks · 2026-12-29
 
 Reference revision [877f5fe](https://github.com/Y4NN777/tak/commit/877f5fe), Linux x64, Node 24.21.0, npm 11.19.0. Scope is the operator-fed, tool-free Claude Code path with local Vitest verification. No npm publication, autonomous workspace editing, background listener, remote rollback, native interrupt guarantee or performance target.
 
@@ -374,7 +374,7 @@ Each row uses the reference revision above unless a host run is identified. Fixt
 - The first quality process ended with exit 143 after 133 passing tests and package output. A complete rerun returned 0. After the final restart fix, ran targeted restart, control and dispatch tests (20 passed).
 - Final `TMPDIR=/dev/shm taskset -c 0-3 npm run quality` passed with typecheck, 134 tests in 34 files, build and clean installed package smoke. The isolated CLI verified doctor, expiry and release via Tak and persisted 3/3 after restarting. These checks cover source, scripts, templates, tests, dependencies and migrations. The host runs remain attributed to the revisions above. The updated guard was tested locally without further paid calls.
 
-## Cross-lot acceptance review — 2026-12-29
+## Cross-lot acceptance review · 2026-12-29
 
 Reviewed [bdacf18](https://github.com/Y4NN777/tak/commit/bdacf18) against SPEC, DESIGN, ARCHITECTURE and the installed CLI instructions. The table below records the failing regression before each correction. Locations refer to the review baseline except the parser diagnostic introduced during this review. Tests are under tests with the suffix .test.ts. Each fix passed an incremental TypeScript build and targeted Vitest run.
 
@@ -431,7 +431,7 @@ Use the [IL-10 evidence table](#acceptance-evidence) above for individual test f
 
 The pinned diagram check (bash scripts/diagrams.sh with TAK_DIAGRAM_TOOLS) validated three LikeC4 sources, built the site and rendered twelve Mermaid charts. Vite reported a large chunk warning.
 
-## P0-A — Native CLI integration
+## P0-A · Native CLI integration
 
 [I1, S4 and S7–S8 implementation](https://github.com/Y4NN777/tak/commit/e26bb12), Linux x64, Node 24.21, npm 11.19. One reviewed request starts a fresh CLI turn and optionally reviews the answer once. Existing Claude resume remains separate.
 
@@ -440,7 +440,7 @@ The pinned diagram check (bash scripts/diagrams.sh with TAK_DIAGRAM_TOOLS) valid
 - Scope is Tak-launched ephemeral sessions. No external editor listener, native session restoration, remote cancellation guarantee or efficiency claim. Local history and billing depend on the provider.
 - npm run quality passed with 159 tests, type checking, build and installed CLI smoke. Tak tracked the actual development mission and verified the three native suites through mission check and complete (423cecd1-46bf-48c8-8ca3-cfaa05935747).
 
-## P0-B — Bounded tool use
+## P0-B · Bounded tool use
 
 [Reference code d5c4836](https://github.com/Y4NN777/tak/commit/d5c4836), Linux x64, Node 24.21 and npm 11.19. Extends [P0-A](https://github.com/Y4NN777/tak/pull/20) through S4–S8.
 
@@ -450,7 +450,7 @@ The pinned diagram check (bash scripts/diagrams.sh with TAK_DIAGRAM_TOOLS) valid
 - npm run quality passed with 174 tests in 40 files, type check, build and installed CLI smoke. Rechecked both real Tak development missions on the final code via mission check and complete, three suites each. Receipts 3d92853a-c18f-4467-9662-a2f3876fd3fb and b2f8f5ae-70c3-4a80-ab0f-fc6d55fe172c.
 - Only one existing root TypeScript file per approval. Host restrictions and event validation do not sandbox local Vitest. Tests execute generated code with local privileges. Use a trusted isolated project with exclusive access. A file replacement and SQLite settlement cannot commit atomically together. Inspect uncertain effects before reconciliation. No general repository editing or automatic rollback claimed.
 
-## P0-C — Continuous interactive sessions
+## P0-C · Continuous interactive sessions
 
 [Code 007a821](https://github.com/Y4NN777/tak/commit/007a821), Linux x64, Node 24.21, npm 11.19. Extends P0-A for S1.6, S3, S4.3 and S7–S8. See README for the project hook setup and trust boundary.
 
@@ -461,7 +461,7 @@ The pinned diagram check (bash scripts/diagrams.sh with TAK_DIAGRAM_TOOLS) valid
 - The local hooks observe submissions and stops. They do not attest that a model used the context or that a task succeeded. No promise of exact pairing for overlapping turns without native IDs. Compaction, stale approvals and missing stops were exercised with fixtures. No background listener or interactive tool control tested.
 - First npm run quality timed out on the existing interruption test after the effect (5 s test deadline). Both interruption cases passed in isolation. Repeated the full command with TMPDIR=/dev/shm and taskset -c 0-1, unchanged deadlines. All 187 tests in 43 files passed, plus type checking, build and installed CLI smoke. The installed Tak verified the three P0-C suites via mission check and complete, receipt 805e0f1b-2c88-410c-bb32-7b30126416ad.
 
-## P0-D — Coordinated multi-file correction
+## P0-D · Coordinated multi-file correction
 
 [Reference revision 227d749](https://github.com/Y4NN777/tak/commit/227d749), Linux x64, Node 24.21, npm 11.19. Extends P0-B and S5–S8. See README for authorization, recovery and command examples.
 
@@ -471,15 +471,15 @@ The pinned diagram check (bash scripts/diagrams.sh with TAK_DIAGRAM_TOOLS) valid
 - Limited to two through eight existing TypeScript files, one approved turn and at most eight local Vitest checks. Requires a trusted project, exclusive access and one filesystem supporting hard links. Filesystem changes and SQLite settlement cannot commit together. A crash or conflicting edit can require manual recovery. Test failures keep the installed sources for review.
 - TMPDIR=/dev/shm taskset -c 0-1 npm run quality passed locally with 214 tests across 46 files, type checking, build and installed CLI smoke. Installed Tak verified batch-workspace, batch-host and multifile through mission check and complete on the development project. Receipt a1e28b65-38e5-476b-af19-2f675c579591.
 
-## 2026-12-29 — Distribution plan review
+## 2026-12-29 · Distribution plan review
 
 Documentation only, based on develop 576b947. Compared the SPEC and TODO against that revision using Python. All 46 baseline checks and 14 existing backlog rows were unchanged. Resolved 54 local Markdown links, matched 18 new story IDs to unique SPEC headings and checked the dependency graph with graphlib.TopologicalSorter. No cycles found. `git diff --check` passed. No builds, host trials, submissions or releases were performed for this review.
 
 The owner approved the roadmap for implementation and requested integration into develop. This approval does not publish a release.
 
-## P1-A — Verified repair loop
+## P1-A · Verified repair loop
 
-[Code 9f19671](https://github.com/Y4NN777/tak/commit/9f19671) on Linux x64, Node 24.21.0. See [the approved scope](docs/SPEC.md#p1-a--verified-repair-loop) and [operator instructions](README.md#run-a-bounded-repair).
+[Code 9f19671](https://github.com/Y4NN777/tak/commit/9f19671) on Linux x64, Node 24.21.0. See [the approved scope](docs/SPEC.md#p1-a--verified-repair-loop) and [operator instructions](docs/CLI.md#run-a-bounded-repair).
 
 ### Controlled checks and adversarial review
 
@@ -505,7 +505,7 @@ Reran both trials after the review fixes. Reading separate evidence and attempt 
 
 `TMPDIR=/dev/shm taskset -c 0-1 npm run quality` passed locally with type checking, 234 tests across 50 files, build and installed CLI smoke. These trials cover the scoped TypeScript and Vitest workflow. No plugin, publication, elapsed-time guarantee or comparative performance claim.
 
-## P1-B — Packaging handoff
+## P1-B · Packaging handoff
 
 [Scope](docs/SPEC.md#p1-b--develop-tak-with-tak). Private Linux x64 checkout, Node 24.21.0, baseline `4535228455f61715d083a8c96daf0c4adba96a4f`. Used the installed CLI in the same project throughout. The confirmed mandate kept the existing local package, CLI, migrations, expiry example and referenced documents. No new dependency, public name, global configuration or release. Confirmation to verified receipt took 4 min 36 s (08:14:49–08:19:25 UTC, 2026-12-29), excluding setup and remote CI.
 
@@ -532,7 +532,7 @@ A terminal harness applied the owner's approvals for the mandate, individual tur
 
 The inventory verifies names. A matching path can contain stale or sensitive data. Bare npm pack can still collect matching untracked JavaScript or SQL files that the installation check rejects. No public artifact review, performance comparison, plugin generation or publication was performed.
 
-## P1-C — Paired packaging baseline
+## P1-C · Paired packaging baseline
 
 ### Method
 
@@ -546,7 +546,7 @@ Times include local preparation (including Tak store startup, confirmation, capt
 
 ### Observations on 2026-12-29
 
-[All 16 measurements](benchmarks/results/p1c.jsonl) and [offline replay](README.md#reproduce-the-packaging-comparison). Totals below cover two tasks per row. Claude Code 2.1.358 via aclaude reported claude-sonnet-5-6. Codex CLI 0.177.4 was explicitly configured for gpt-6.3-astra. All 16 payloads retained mandatory content and all 16 answers passed the revision, privacy, exact selection and npm checks. No failures, abandoned or incomplete runs.
+[All 16 measurements](benchmarks/results/p1c.jsonl) and [offline replay](docs/MAINTENANCE.md#reproduce-the-packaging-comparison). Totals below cover two tasks per row. Claude Code 2.1.358 via aclaude reported claude-sonnet-5-6. Codex CLI 0.177.4 was explicitly configured for gpt-6.3-astra. All 16 payloads retained mandatory content and all 16 answers passed the revision, privacy, exact selection and npm checks. No failures, abandoned or incomplete runs.
 
 | Host | Brief | Input | Output | Tokens | Prep s | Host s | Total s | USD |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -573,13 +573,13 @@ Started with failing tests for task pairing, runner telemetry, result aggregatio
 
 Installed Tak tracked this development mission. Reopened the verified receipt `be7ec9ea-7c0e-4fa2-98a9-a7022d6d45eb` at 677cf9f. Scoped artifact prefixes for packaging-task, packaging-run and packaging-report were `fcb7f09e0b10`, `d796e6c45211` and `62f0342b1173` respectively. `TMPDIR=/dev/shm taskset -c 0-1 npm run quality` passed locally with 245 tests in 55 files, type checking, build and installed package smoke. No live host requests run in CI.
 
-## 2026-12-29 — P1-D proposal review
+## 2026-12-29 · P1-D proposal review
 
 Documentation only against develop 8b22682. Compared the SPEC and backlog with Git, resolved 62 local links and checked the 19 delivery stories for unique headings and dependency cycles. The 46 baseline checks, existing backlog rows and release section are unchanged. `git diff --check` passed. No implementation, runtime tests or live measurements were performed.
 
 The owner approved P1-D for implementation. Release dependencies remain unchanged.
 
-## P1-D — Long session reuse
+## P1-D · Long session reuse
 
 ### Local profile
 
@@ -668,7 +668,7 @@ Run `node benchmarks/long-session.mjs --bounded FROZEN_ROOT INDEX` at 56d85de wi
 
 The installed Tak CLI correctly invalidated the prior completion on changed benchmark inputs, checked database, mission-reuse and long-session again and returned verified after a fresh completion.
 
-## 2026-12-29 — REL-01 ownership and distribution identity
+## 2026-12-29 · REL-01 ownership and distribution identity
 
 The owner approved the [REL-01 decisions](docs/SPEC.md#rel-01--ownership-and-licensing). GitHub returned the same ID (171065166) for the active account and the owner of the public repository. The GitHub display name matches the configured Git author. The historical extension paths from a second human contributor are absent from this checkout. The release review still needs to check all redistributed components.
 
@@ -678,7 +678,7 @@ The archive guard first rejected a fixture containing LICENSE and NOTICE. After 
 
 The owner confirmed the distinct personal npm account. On 2026-12-29 the public registry returned `they4nn777` for `npm whoami` and 404 for `npm view @they4nn777/tak name`. The [personal scope](https://docs.npmjs.com/about-scopes/) matches that identity. No existing package was visible. This check neither reserves the name nor proves future publish access. GitHub remains Y4NN777. Local quality passed (263 tests, build and installation) before the identity documentation update.
 
-## 2026-12-29 — PKG-01 local release artifacts
+## 2026-12-29 · PKG-01 local release artifacts
 
 At c4db863 on Linux, `npm run build:artifacts -- DIR` produced @they4nn777/tak 0.2.0-alpha.1 (77 entries) and the private tak-claude and tak-codex adapters (five entries each). Each contains LICENSE and NOTICE. The pinned local host targets match the observed version commands for Claude Code 2.1.358 and Codex CLI 0.180.0. This is a packaging check. No native plugin installation or model request occurred.
 
@@ -688,7 +688,7 @@ Focused tests failed before the manifest, inspection, build and verification fun
 
 Local `npm run quality` passed typecheck, 268 tests in 59 files, build and the separate development package smoke test.
 
-## 2026-12-29 — PKG-02 guided first use
+## 2026-12-29 · PKG-02 guided first use
 
 On Linux, built the local release from 3f7ee48, installed its scoped CLI in an external prefix and ran the development mission through that installation. Tak recorded passing doctor, setup and release-install checks and verified completion. The installed release test uses util-linux `script` to exercise both host choices with executable stand-ins and a temporary profile. It checks refusal before creation, approved configuration against `tk hooks` and a byte-identical second run.
 
@@ -698,7 +698,7 @@ Focused tests initially failed on absent diagnostics, hook planning, approval an
 
 Local `TMPDIR=/dev/shm taskset -c 6-8 npm run quality` passed typecheck, 278 tests in 60 files, build and development archive installation.
 
-## 2026-12-29 — PKG-03 Claude Code plugin
+## 2026-12-29 · PKG-03 Claude Code plugin
 
 Built the test marketplace with `node scripts/plugin.mjs claude NEW_DIRECTORY`. Claude Code 2.1.358 validated the final plugin without warnings. In a Linux temporary home overlay, aclaude installed it from that marketplace. A synthetic mission was created and confirmed in Tak, attached in a separate terminal and delivered to an interactive session with tools disabled. The reply matched a random marker absent from the prompt. Tak recorded prompt and stop. The operator path exercised pause, resume, status, evidence, recover preview and restart new. These were CLI operations alongside the session. Only /tak:pause was separately invoked through the skill UI. No human criterion was judged by the agent.
 
@@ -710,7 +710,7 @@ The first full suite exposed an intermittent EPIPE writing unused input to an al
 
 PR #33 first failed on both runners because their coreutils rejected invoking echo under another basename. The link now retains the utility name inside a directory with spaces.
 
-## 2026-12-29 — PKG-04 Codex packages
+## 2026-12-29 · PKG-04 Codex packages
 
 On Linux with Codex CLI 0.180.0 the initial local installation showed six skills but zero hooks. Declaring the hook file in extensions.com.openai fixed discovery. Before trust, /hooks showed four pending, none active. Tak listed no session. The explicit operator path returned status, evidence, recovery preview and restart data. After review and approval, a prompt registered the session. Once attached, the client returned a random marker absent from the prompt. Tak recorded a prompt and stop.
 
@@ -718,11 +718,11 @@ Extracted the separate directory ZIP into a temporary marketplace in a new home 
 
 The focused tests failed first on the unsupported targets. Review checked explicit hook routing, rejection of existing output, exact archive membership and the absence of app or hook references. Rebuilt the local tree and unpacked ZIP from the implementation and compared both with the trials using diff -qr. Both matched. Tak verified the interactive and plugin tests on 61694f0. Building and testing the ZIP requires zip and unzip.
 
-## 2026-12-29 — Interactive mission walkthrough
+## 2026-12-29 · Interactive mission walkthrough
 
 Selected the five-stop mission diagram from five HTML proposals. The initial copy omitted resuming the paused mission. A Chromium assertion caught this before revision. The final copy makes resumption and the operator edit explicit. With Playwright, checked all five steps, restart, keyboard selection and horizontal fit at 320, 390, 768, 941, 1024 and 1440 px. No external assets, model calls or CLI access from the example. Source for Pages is site/index.html only.
 
-## 2026-12-29 — PKG-06 upgrade and removal
+## 2026-12-29 · PKG-06 upgrade and removal
 
 On Linux x64, built and installed the scoped packages from 8a0cffa. Ran `node scripts/verify-upgrade.mjs OLD_PACKAGE_DIR NEW_PACKAGE_DIR` with the retained IL-10 schema-7 installation and the installed schema-8 core. The rehearsal uses disposable stores, synthetic checks and an interrupted host double. An injected failure during migration rolled back the new table and ledger entry. Reopening with the old installation preserved both snapshots. Retry retained the active decision, pending candidate, evidence, attempts, heads and IDs. The unknown attempt still required reconciliation. Explicit I4 deletion removed the active decision after restart without changing the other mission. Initial synthetic stops without matching rule or check state were rejected before the fixture was corrected.
 
@@ -730,15 +730,15 @@ Installed both native plugins into temporary profiles with spaces, removed both 
 
 Red tests reproduced acceptance of unknown or renamed migrations, attempted writes on a history gap, missing plugin guards and initialization with no migration files. Review added the unrelated database case. Tak verified control, database, interruption and plugin tests. Older binaries cannot retroactively enforce the new schema checks. Keep the closed original store until the upgrade trial succeeds.
 
-## 2026-12-29 — PKG-07 compatibility matrix
+## 2026-12-29 · PKG-07 compatibility matrix
 
-See [Compatibility](README.md#compatibility) for the tested surfaces and filesystem assumptions. The initial installation check inherited the developer environment and reported no runtime evidence. Added a clean home, empty npm cache and PATH restricted to node and tk. The harness invokes npm and util-linux script by path. No native compilation or lifecycle scripts. This is a constrained profile on a developer machine, not a fresh OS installation.
+See [Compatibility](docs/CLI.md#compatibility) for the tested surfaces and filesystem assumptions. The initial installation check inherited the developer environment and reported no runtime evidence. Added a clean home, empty npm cache and PATH restricted to node and tk. The harness invokes npm and util-linux script by path. No native compilation or lifecycle scripts. This is a constrained profile on a developer machine, not a fresh OS installation.
 
 Ran the installed archive checks on the same 8a0cffa candidate with Node 22.20.0 and 24.21.0. Verified the loaded linux-x64.node path inside the installation and queried SQLite directly. The first negative assertion failed because the gate never exercised a missing binding. With the prebuild hidden in a disposable installation, fresh doctor and manual setup processes now fail closed, preserving database bytes. Restoring the binding recovers the original mission. Tak verified setup, release-install and plugin tests on 9508598.
 
 PKG-06 exercised the current local packages on both real CLI clients without inference. The earlier PKG-03 and PKG-04 interactive trials predate the version argument. The separately authorized interactive rerun is recorded below. No channel needs PKG-05 for this workflow.
 
-## 2026-12-29 — PKG-07 client requalification
+## 2026-12-29 · PKG-07 client requalification
 
 Rebuilt the scoped archives from merged revision 1c19df8. The clean profile checks passed on Node 22.20.0 and 24.21.0 with SQLite 3.54.1. Repeated the schema-7 rollback and upgrade against that installed core. PR #37 had four five-second timeouts on its first Node 22 run. All seven tests in those files passed locally on 22.20.0 and the unchanged CI job and post-merge matrix passed.
 
@@ -746,7 +746,7 @@ On Node 24.21.0 the two local plugin trees matched the generated artifacts byte 
 
 After explicit attachment, each client returned its own random marker from the Tak mandate. Neither marker was in the corresponding user prompt. Both missions recorded interactive-prompt and interactive-stop. No completion or human verdict was inferred. These trials cover CLI delivery, not public listings or desktop apps.
 
-## 2026-12-29 — REL-02 candidate review
+## 2026-12-29 · REL-02 candidate review
 
 Reviewed the installed scoped core, private adapters and both plugin formats against [REL-02](docs/SPEC.md#rel-02--release-review). The npm account was they4nn777 and the scoped package lookup returned 404. This does not reserve the name or prove publish rights. No upload.
 
@@ -757,7 +757,7 @@ Reviewed the installed scoped core, private adapters and both plugin formats aga
 
 Tak verified the five control, dispatch, inventory, plugin and installed release suites at 800b172. Replayed real Claude Code and Codex local removal in both orders with temporary profiles against the previously qualified core (runtime unchanged). The surviving plugin, unrelated settings and store checksum matched. No unresolved release-blocking defect was observed in these checks. Repeat review after artifact changes. No distribution approval is implied.
 
-## 2026-12-29 — REL-03 candidate walkthrough
+## 2026-12-29 · REL-03 candidate walkthrough
 
 The [guide](docs/GETTING_STARTED.md) is the scoped core README and the kit entry point. The first guide and kit checks failed on missing content and a missing build command. The installed test now extracts the ZIP, checks its SHA-256 inventory, compares the two guides, checks marketplace hook presence and directory hook absence, then verifies the actual installed release. Package installation needs npm registry access.
 
@@ -770,7 +770,7 @@ An independent agent with no repository context used only an early staged kit co
 
 At 60b6b27 Tak rechecked the plugin and installed release suites and reopened their verified receipt. The human trial ZIP built at that revision passed its checksum inventory. Compared with the agent's core, only the README and revision field changed. Use the [feedback form](docs/FEEDBACK.md) to collect the separate human walkthrough privately. No publication.
 
-## 2026-12-29 — REL-04 local rehearsal
+## 2026-12-29 · REL-04 local rehearsal
 
 Fetched main 20ac235 and develop c636a85. The symmetric difference was 6 / 278 commits. Main's three prior PR merges and three README edits left a content conflict. Merged that history into the task branch, retained the author's motivation and kept current setup guidance. Main-only count then reached zero. No remote promotion or tag.
 
@@ -782,7 +782,7 @@ Fetched main 20ac235 and develop c636a85. The symmetric difference was 6 / 278 c
 
 Replacement rehearsed from 044ab22 with local merge 3a9028f3f35baca9acf2fccdffea2d8d8e55a76e. No remote on the clone. The annotated tag resolved to that merge. The draft digest was e302dd54d8eee08db79f0856cf29535d848bba68fd14a2d85614e36e857e0d25. Kit SHA-256 b499bce318ef4ed325fb129b8b0bfde5f6ba9d9ba51eb31d174cf13456ef0d22, scoped core 85c8989d23c8bcd9027675e8dda1da9ffe30648b6c80fdd8babdc3c119107eeb. Tak reopened both development checks as verified after the code change.
 
-- Repeat procedure in [README](README.md#rehearse-a-release). Replayed the [IL-10 fixture suites](#acceptance-evidence) in npm run quality, 296 tests across 62 files. Compiled LikeC4 and 12 Mermaid diagrams. Fresh installation, reviewed hook commands, checksums and refusal after withdrawal passed. The independent live Claude Code 2.1.358 probe verified a reply and a distinct same-session resume. The scoped expiry fixture preserved the contract and failed at equality before and after retiring the bad assumption.
+- Repeat procedure in [maintenance guide](docs/MAINTENANCE.md#rehearse-a-release). Replayed the [IL-10 fixture suites](#acceptance-evidence) in npm run quality, 296 tests across 62 files. Compiled LikeC4 and 12 Mermaid diagrams. Fresh installation, reviewed hook commands, checksums and refusal after withdrawal passed. The independent live Claude Code 2.1.358 probe verified a reply and a distinct same-session resume. The scoped expiry fixture preserved the contract and failed at equality before and after retiring the bad assumption.
 - Reinstalled the same core on Linux x64 Node 22.20.0 and 24.21.0, SQLite 3.54.1. Both clean-profile checks covered the missing native binding and reviewed hooks. Repeated schema 7 rollback and migration to 8, active and interrupted missions, scoped deletion and both orders of local plugin removal. The other plugin, unrelated settings and store checksum survived.
 - P1-A on the installed replacement with Claude Code 2.1.358 via aclaude and Codex CLI 0.180.0. Each began with four failing booking boundaries and a passing preservation check. Forced exit after the first effect, verified replay refusal and reconciled. Both stopped at the two-turn limit, then finished the fourth fix on a separate authorization. Reopened both as verified with four finished attempts each. All four target files matched the expected edits.
 
@@ -806,3 +806,68 @@ The initial #42 preview at 0372945 failed on Netlify while both Node matrices pa
 The preview at 4fad19b exposed an inherited Next.js plugin on this HTML-only site. It rejected identical base and publish directories. The regression first failed on the missing static-site override. Build into a separate public directory, copy only index.html and opt out of the inapplicable framework adapter. A temporary build with an unrelated input verified the output file list and exact HTML bytes.
 
 [PR #41](https://github.com/Y4NN777/tak/pull/41) merged without squash at 0372945. [#43](https://github.com/Y4NN777/tak/pull/43) isolated the site and [#44](https://github.com/Y4NN777/tak/pull/44) corrected the framework configuration. At 7511942 both Node matrices passed, the Netlify preview served the original HTML with its preview toolbar and the GitHub Pages file matched site/index.html byte for byte. The local suite passed 297 tests. See [PR #42](https://github.com/Y4NN777/tak/pull/42) for the separate promotion and its final checks. The site and documentation changes did not alter the tested CLI sources.
+
+## Assisted Linux trial
+
+On 2026-12-30 a developer reported using the 0.2.0-alpha.1 kit on Linux x64 with assistance preparing commands. The developer confirmed the steps. Both criteria remained verified after reopening. Editing the source invalidated both and restoring it restored verification. This is reported behavior, without an independently matched archive digest. The trial did not demonstrate the manual host handoff, plugins or removal and cannot close REL-03.
+
+The report identified raw JSON and repeated confirmations, a Vitest-only runner, weak discrimination by always-passing tests and manual setup friction. See [first use](docs/SPEC.md#tc-08) and [verification](docs/SPEC.md#tc-09).
+
+## TC-01 local observation and consent
+
+2027-01-01 · Linux x64, Node 24.21.0, schema 9. TC-01 passed for the bounded on-demand CLI at 7a8e851. No TC-02 or dashboard acceptance is implied.
+
+- **Local checks.** Missing policy module, undefined memory store and missing CLI command reproduced before their implementations. Run `npm run quality`. Type checking, 317 tests, build and installed package checks passed. The first attempt to prepare the documentation commit included an untracked, intentionally failing CLI test. It was isolated before checking that commit. The kit test builds from committed source.
+- **Review.** Three tests exposed retained unpaired responses, a filtered prompt echoed by the reply and residual reply content after forgetting a prompt, including unnumbered turns. See `tests/memory-store.test.ts` for the fixes, in-flight revocation, stale approval, source expiration and fresh connections. `tests/memory-cli.test.ts` checks both host envelopes, excluded drafts, secrets, exports and pre-consent data. These are fixtures. Search and export use the same remaining rows without a separate index.
+- **Upgrade.** `node scripts/verify-upgrade.mjs PREVIOUS .` against the installed schema 8 core passed forced rollback, retry, active and interrupted state preservation and scoped deletion. No collection grants are created on migration.
+- **Operator path.** In a fresh temporary project, piped confirmation was refused. In a terminal, restrict replies, start manual D with prompt and reply, inspect effective prompt-only fields, add a line, find it by substring, forget it and revoke. The reopened list was empty. A separate development mission ran the memory-policy, memory-store, memory-cli and interactive Vitest files via `tk mission check`. An earlier receipt went stale as sources changed. Rechecking all four and completing against the fresh fingerprint returned verified after reopen.
+- **Live observations.** Six authorized synthetic turns in isolated profiles, without tools or repository context. An initial sandbox argument error ended before launching either client. Claude Code 2.1.358 via aclaude used two B turns across two sessions. Each yielded a submitted prompt and a nonverbatim reply marker with no turn ID. Codex 0.180.0 used two discovery turns without consent and two C turns after approval. The latter supplied prompts and final replies with matching turn IDs. The last turn on each host ran after the echo fix. No live tool records, drafts, continuous service, host reasoning delegation or ChatGPT integration were tested. No distribution candidate was qualified.
+
+## TC-02 requests across sessions
+
+2027-01-01 · Linux x64, Node 24.21.0. TC-02 passed on the local implementation at 6fab8bc. Requests are operator-selected spans of retained prompts. No automatic classification, interruption inference or distribution qualification is claimed.
+
+- **Local checks.** Missing request storage, link, offer, handoff and CLI operations failed their focused tests before implementation. Run `npm run quality`. All 327 tests, type checking, build and package checks passed. `node scripts/verify-upgrade.mjs PREVIOUS .` against the compiled schema 9 parent ad6f227 passed forced rollback and upgrade to schema 12 with existing active and interrupted missions.
+- **Adversarial review.** Reproduced a later reply incorrectly accepted as an offer for an earlier unnumbered turn and an outdated unlink approval withdrawing a concurrent handoff. Both regressions pass after correction. See `tests/requests.test.ts`, `tests/request-handoff.test.ts` and `tests/request-cli.test.ts` for isolation, stale authorization, erasure, mandate changes and single-mission delivery. A separate Tak development mission confirmed four Vitest criteria including memory-store and verified them against fresh file identities after reopening.
+- **Live walkthrough.** Six synthetic tool-free calls in temporary profiles, three at 14d482d and three after fixes at 6fab8bc. In each run the operator submitted one three-part prompt in mode C. Claude Code 2.1.358 via aclaude returned an offer. The operator split the prompt, recorded the offer, linked two confirmed missions, corrected a mistaken link and left the question unassigned. After Claude exited, a fresh CLI process recovered all three. Codex 0.180.0 used a discovery turn and a turn with only the first mission attached. Only its marker appeared and only that mission had prompt and stop receipts. A separate project saw no local requests before handoff and received the reviewed excerpt through `request incoming` with no host sessions or collection grants. Fixture tests also check the exact context payload. The marker alone cannot establish isolation.
+
+## TC-03 interruptions and branches
+
+2027-01-01 · Linux x64, Node 24.21.0, implementation ff9eeb6. TC-03 passed for explicit request events and attached hook gaps. No claim of automatic intent classification, background inference, agent-native forking or physical rollback.
+
+- **Local qualification.** Missing path module, missing request transitions, absent hook gap events and unsupported CLI command failed before implementation. `npm run quality` passed 343 tests, type checking, build and packaging. `node scripts/verify-upgrade.mjs PREVIOUS .` against compiled 620f12c verified rollback and retry from schema 12 to 13. The Tak development mission ran request-path, request-interruption, request-journey and interactive through `tk mission check`. A fresh fingerprint completed all four and remained verified after reopening.
+- **Adversarial review.** Reproduced a pending submission disappearing on detachment and a replacement still accepted after its proposed successor forked during approval. Both regressions passed after correction. The deterministic fixtures also inject duplicate submissions, repeated compaction, out-of-order stops, an unknown receipt with one dispatch, sibling regeneration and an abandoned-path correction. See `tests/request-interruption.test.ts`, `tests/request-path.test.ts` and `tests/request-journey.test.ts`. Unknown operations require inspected reconciliation. No test inferred a resumed turn from a stop.
+- **Live host journeys.** Seven synthetic tool-free calls in temporary profiles, one Codex discovery plus three turns per direction. Claude Code 2.1.358 via aclaude and Codex 0.180.0 each received a prototype request and a license question as origin, and a marker-bound handoff as recipient. The operator tracked the side question, recorded interruption and answered it. Codex reported the specification and slides ready. Claude declined to assert readiness without evidence. Both returned the correct mandate marker. The original request stayed interrupted until the operator confirmed the new attached generation. Interruptions were operator-recorded between turns, not injected native process failures.
+- **Evidence exercise.** A local harness supplied a temporary HTML prototype and Vitest checks separately from the agents. For both host journeys and a third manual-only mission, check spec and slide fixtures, click Checkout in offline headless Chrome, inspect Home and then inspect Checkout. The CLI rejected completion after the documents alone and again before the final screen check. Each mission verified with all five checks. Changing the HTML after the two live exercises reopened interaction and both screen criteria while retaining the document checks and the answered questions. These are synthetic functional checks, not a human design review or a distribution qualification.
+
+## TC-04 attention and control
+
+2027-01-01 · Linux x64, Node 24.21.0. See [attention commands](docs/CLI.md#attention-and-control) and [TC-04](docs/SPEC.md#tc-04). The views are explicit local snapshots. Coaching here is a deterministic hint tied to a check. Prompt analysis and continuous operation remain separate stories.
+
+- **Development with Tak.** The scoped mission used four Vitest checks covering control, attention, timing and the existing repair loop. The first deadline, withdrawal and in-flight timeout assertions failed before implementation. Missing views, dismissal, timing and command handling each failed focused tests. Supervised decisions initially lacked an explicit review marker.
+- **Adversarial review.** A single compaction produced three resumption rows. The regression now preserves all three request and event IDs on one decision. A running recheck previously suggested correction from a prior failure. It now exposes the pending receipt and retry boundary. A concurrent withdrawal at the final capability refresh produced no launch or attempt. Tests also cover denial, expiry after restart, overlap, missing coverage, project isolation and independent authorized work.
+- **Host boundary.** At 7c6f9a1, two tool-free synthetic native review runs in a temporary project, one via aclaude and one via Codex. After child launch the operator paused each mission from another process. Both stopped before the second dispatch. Each reopened with one unknown attempt, stop requested and reconciliation first. This proves local fencing. There was no terminal receipt proving remote cancellation or model execution. Deadline and last-refresh races use controlled hosts.
+- **Consented demo baseline.** The harness timed a fresh `tk attention coach` subprocess including startup, JSON decoding and row selection after each pause, then reviewed and recorded each interval under `demo`. Wall clock samples were 104 ms and 109 ms respectively. These are synthetic walkthrough observations on the earlier build, with zero verified demo missions. No personal monitoring, human effort ratio, performance conclusion or productivity comparison.
+- **Local qualification.** At 0a25144 the four development criteria verified again on current file identities and the mission closed. `node scripts/verify-upgrade.mjs PREVIOUS .` against compiled d455142 passed forced rollback and retry from schema 13 to 14. An initial concurrent quality run hit the 65-second release verification timeout with 352 other tests passing. See the pull request for the final full run.
+
+## TC-05 prompt intelligence and realignment
+
+2027-01-01 · Linux x64, Node 24.21.0. [TC-05](docs/SPEC.md#tc-05) passed within the [CLI boundaries](docs/CLI.md#prompt-intelligence-and-realignment). The development mission verified four scoped Vitest checks at 79fcaae. Assessment fingerprint `4b18bd3e70d6a17205bc2d61cd5093b9a215b84ca18c1e2f95df85b99247b058` covers source, migrations, tests and package manifests. See the pull request for final package and CI results.
+
+- **Local coaching.** Missing history, draft suggestions, window, inference and CLI handling failed focused tests before implementation. The initial reminders did not distinguish an earlier open request. Tests in `tests/prompt-*.test.ts` cover a repeated correction with a contrasting example, unresolved delegated work, draft-only acceptance, edits, refusal, mute, revocation and offline reminders. Matching is literal. A mission association cannot prove causality.
+- **Adversarial replay.** Tests in `tests/realignment.test.ts` and `tests/isolated.test.ts` exercise steering during a pending turn followed by simulated compact hooks with two sessions, isolated inference, stale grants, duplicate delivery, denial, forgotten corrections, unsupported routing and quota failure. Reproduced three defects. A new unlabelled turn allowed late suggestions, a forked correction remained eligible and stale pending authority prevented fresh approval. Fixed at a71f752. The withdrawal test failed before ae52d8e. Additional tests verify revocation before launch and before return, and rejection of a manual edit.
+- **Live observation.** Claude Code 2.1.358 via aclaude and Codex 0.180.0, synthetic project, temporary interactive profiles, tools disabled. After memory consent in C, each recorded prompts and replies. Codex required a discovery message. The operator tracked the form request, linked a confirmed mission, added a focus-ring correction and marked compaction explicitly. No native context reset or autonomous intent classification is claimed.
+- **Live isolated operation.** At 8fe87ef and again at ae52d8e, `tk prompt infer` ran separately on each attached host. All four suggestions contained the corresponding synthetic marker. Each run required explicit review. No hook invoked inference.
+- **Live delivery.** Both clients returned their respective markers on the next approved prompt and returned new markers after the fixes. Matching stops showed acknowledgment before explicit `request mark` resumption. Eleven calls total including discovery, seven interactive and four isolated. Markers demonstrate this walkthrough only. No ChatGPT connector or model-side token ceiling was demonstrated. The operator still selects steering, reviews sends and confirms resumption. No background daemon or automatic tool execution.
+
+## 2027-01-01 · Relay site and visual identity
+
+The token expiry simulation now covers prompt review, steering, limits, recovery and evidence alongside session handoff. The brand kit includes reusable SVGs and PNGs. No changes to product requirements, runtime or release gates.
+
+The new artwork test initially failed on a missing SVG. The page test failed on the missing interrupt control in the previous page. The TypeScript build and all three site and brand tests passed after implementation. Local Playwright exercised interruption, compaction, transfer, editing, reset, six workflow examples and the kit at 320, 390, 640, 762, 850, 1024 and 1440 px. The simulation makes no model calls.
+
+## 2027-01-01 · Mission and compaction plan
+
+The owner approved the [scope freeze](docs/SPEC.md#task-companion). The Linux preview at 5de1069 still has a singular goal in src/domain/intent.ts. On a compact session start, src/application/interactive.ts invalidates prior context and returns without immediate injection. TC-05 remains qualified only within its recorded boundaries.
+
+The local documentation check initially found 45 stories against the revised expectation of 49. After synchronizing the plan, relative links and anchors resolved, all 49 story IDs were unique, the 16 companion dependency lists matched in order and all 46 baseline checks matched 5de1069 verbatim. No runtime change or live host qualification.
