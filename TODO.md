@@ -4,7 +4,7 @@ This is the sole live work queue and source of story status. The acceptance crit
 
 ## Resume here
 
-Start with [TC-01](docs/SPEC.md#tc-01) on the existing P0-C hooks. Record exactly what each host exposes before adding automatic history. Use the [worked interruption](docs/DESIGN.md#worked-interruption) as the first acceptance journey. Reuse the verified mission, dispatch, recovery and evidence paths below.
+Start with [TC-02](docs/SPEC.md#tc-02). Use [TC-01 observations](PROGRESS.md#tc-01-local-observation-and-consent) as inputs. Keep conversation links independent of authority to deliver a mandate. Use the [worked interruption](docs/DESIGN.md#worked-interruption) as the first acceptance journey. Reuse the verified mission, dispatch, recovery and evidence paths below.
 
 ## Task companion
 
@@ -12,8 +12,8 @@ The first slice follows one request through a side question and a host switch. P
 
 | ID | Work | Priority | Start blockers | Status |
 |---|---|---|---|---|
-| TC-01 | [Observation and consent](docs/SPEC.md#tc-01) | P0 | P0-C | Next |
-| TC-02 | [Requests across sessions](docs/SPEC.md#tc-02) | P0 | TC-01, IL-02 | Planned |
+| TC-01 | [Observation and consent](docs/SPEC.md#tc-01) | P0 | P0-C | Verified on Linux |
+| TC-02 | [Requests across sessions](docs/SPEC.md#tc-02) | P0 | TC-01, IL-02 | Next |
 | TC-03 | [Interruptions and branches](docs/SPEC.md#tc-03) | P0 | TC-02, IL-08, IL-09 | Planned |
 | TC-04 | [Attention and control](docs/SPEC.md#tc-04) | P0 | TC-03, P1-A | Planned |
 | TC-05 | [Prompt intelligence and background realignment](docs/SPEC.md#tc-05) | P1 | TC-04, IL-05 | Planned |

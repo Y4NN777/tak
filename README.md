@@ -6,7 +6,7 @@
 
 Tak is a task companion for engineers working with agents. Ask a side question halfway through a long run, come back tomorrow or switch agents. You should be able to see which requests are still open, what changed and what actually passed.
 
-**Available in the Linux preview.** With Claude Code and Codex you can confirm a mission, deliver relevant context on supported turns, inspect evidence and recover selectively. Automatic delivery depends on the client and your approval.
+**Available in the Linux preview.** You can [follow a conversation locally](#conversation-memory) before creating a mission. With Claude Code and Codex you can confirm a mission, deliver relevant context on supported turns, inspect evidence and recover selectively. Automatic delivery depends on the client and your approval.
 
 **Where Tak is going.** [Follow a request through an interruption](docs/DESIGN.md#worked-interruption). The [companion plan](docs/SPEC.md#task-companion) connects a live terminal dashboard, searchable prompt history and coaching with an isolated context window that can help an agent get back on track after steering or compaction. Support for each host operation must be demonstrated separately.
 
@@ -229,15 +229,44 @@ For explicit source deletion, follow the [local mission controls](#try-a-local-m
 Use a trusted project and a private `TAK_HOME` outside it. Run the host and Tak as the same user, from the same project root, with the same state directory. Review the generated commands. They run with your local permissions and refer to the current Node and installed Tak paths. Regenerate them if either moves.
 
 1. Complete [guided first use](#guided-first-use) or configure hooks manually. For manual configuration run `tk hooks claude` or `tk hooks codex`. This prints a JSON fragment. Merge the four entries by event into [Claude Code project settings](https://code.claude.com/docs/en/hooks) in `.claude/settings.local.json` or [Codex project hooks](https://developers.openai.com/codex/hooks/) in `.codex/hooks.json`. Keep existing entries and avoid duplicates. Keep machine-specific paths out of Git. Claude Code can also load the fragment with `--settings` for one invocation.
-2. Start or resume the interactive CLI. Review the project and trust only the commands you inspected. In Codex use `/hooks`. In another terminal run `tk mission sessions`. If the start event preceded hook approval, send a harmless message first. Until attached, Tak registers only routing metadata.
+2. Start or resume the interactive CLI. Review the project and trust only the commands you inspected. In Codex use `/hooks`. In another terminal run `tk mission sessions`. If the start event preceded hook approval, send a harmless message first. By default Tak registers only routing metadata before attachment. Conversation memory needs its own approval.
 3. Match the session ID with the host. Do not guess when multiple sessions are listed. Run `tk mission attach "$id" codex "$session"` (or substitute `claude`). Review the exact recipient and mandate. Type `attach` to authorize delivery. Keep using the host normally.
 4. Inspect `tk mission observations "$id"` and `tk mission evidence "$id"`. Run `tk mission detach "$id" codex "$session"` to stop sharing. Remove the four hook entries to stop discovery altogether.
 
-The first prompt receives the confirmed goal, applicable rules and criterion status. After a matched stop Tak sends the shorter of the current status list and a change list keyed by criterion ID. Keep the last confirmed mandate and apply changes by ID. A reference adds no permissions. Missing stops and reported compaction trigger a full refresh. Overlapping prompts without turn IDs require full refreshes until a fresh session. Tak stores routing and causal metadata and context digests. It discards prompt and reply text and ignores transcript paths. A hook receipt records a local event, never model acceptance or task completion.
+The first prompt receives the confirmed goal, applicable rules and criterion status. After a matched stop Tak sends the shorter of the current status list and a change list keyed by criterion ID. Keep the last confirmed mandate and apply changes by ID. A reference adds no permissions. Missing stops and reported compaction trigger a full refresh. Overlapping prompts without turn IDs require full refreshes until a fresh session. Tak stores routing and causal metadata and context digests. By default it discards prompt and reply text. It always ignores transcript paths. A hook receipt records a local event, never model acceptance or task completion.
 
 A binding lasts up to eight hours from discovery. A normal session end removes it. A new start or resume requires reattachment, as do mandate or mission head changes. Use attach again to refresh a stale binding. Pause or cancellation suppresses sharing. Previously delivered context may remain in host history. Tak cannot stop the user's own messages or change tool permissions.
 
 Hooks return no context on invalid input, an unavailable store or an inactive mandate. Up to 64 sessions per project, 256 KiB per incoming event and 6,000 UTF-8 bytes per context. Use `mission restart ID new` for a manual handoff if hooks are unavailable. Without a host turn ID, stop correlation assumes sequential turns. No parallel dispatch, background transcript reader or automatic tool execution is enabled by attachment.
+
+## Conversation memory
+
+Start with `tk memory list` from your project. No mission is required. With the [interactive hooks](#connect-an-interactive-session) installed, match the host and session, then copy the **generation** ID. A new start can change this ID. If discovery needs a first message, use a harmless one. Tak cannot backfill it.
+
+```sh
+tk memory list
+key='<generation from sessions>'
+tk memory start "$key" B 30
+tk memory show "$key"
+tk memory search "$key"
+```
+
+Review the project, agent, session, effective fields and minutes in a trusted terminal. Type `remember` only if you want to store future observations. Search prompts for a literal, case-insensitive query. Show prints local JSON containing permitted text. Protect redirected output. Neither operation sends data to a model.
+
+| Choice | Available local content |
+|---|---|
+| A, default | No conversation archive. Mission receipts and explicit mission inputs keep their own lifecycle. |
+| B | Submitted prompts and derived reply signals such as a question or a mention of a problem. These are deterministic hints, with no verbatim replies or proof of success. |
+| C | Submitted prompts and available final replies. The current hooks do not supply tool actions or results. |
+| D | Name fields after minutes, for example `tk memory start "$key" D 15 prompt summary`. Choose from `prompt reply summary action result`. A reply takes precedence over a summary. Automatic replies require an observed prompt. |
+
+To work offline, use `tk memory start manual B 30` and use the returned generation as `key`. Enter a submitted message with `tk memory add "$key" prompt`. Use `reply`, `action` or `result` for other permitted material. Manual entries carry a source label and cannot attach a host or authorize execution.
+
+**Control and deletion.** `tk memory forget "$key" ENTRY_ID` removes one entry and any paired hook response to a forgotten prompt. Routing markers remain for deduplication. `tk memory revoke "$key"` stops collection and deletes the archive. These commands require confirmation. To apply a project-wide denial, use `tk memory restrict reply`. This also denies derived summaries. Changing restrictions, including resetting them with `tk memory restrict`, erases **all conversation grants and archives in this project** after confirmation. It leaves missions intact. Detaching a mission alone does not revoke separate collection consent.
+
+**Coverage.** Check individual entries for missing or filtered fields. A missing stop produces no reply record. Overlapping prompts without turn IDs make the pairing uncertain. Host coverage excludes manual entries. No drafts, hidden reasoning or transcript files are read. Keep secrets out of monitored sessions. Filters drop common credential patterns, explicitly restricted fields and entries over 8 KiB. They cannot recognize every secret. Storage uses the private local SQLite database in plaintext. Backups, exports and host history are independent copies.
+
+Collection ends with the session or upon reaching 128 entries, including gap markers. Use `list` to find a closed archive. Retention is 1 to 480 minutes capped by the original session deadline. Expired data becomes inaccessible and is purged on the next local store access. Back up before upgrading to schema 9. Older binaries reject the new store.
 
 ## Start a native turn
 
