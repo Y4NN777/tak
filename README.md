@@ -4,11 +4,11 @@
 
 **Your intent. Unbroken.**
 
-I started designing Tak after reading about agent workflows and getting tired of explaining the same request over and over.
-
-Tak works alongside Claude Code and Codex to keep your coding agent focused on what you actually asked for. State your goal once. Tak carries your constraints, confirmed decisions and next steps across sessions. When the agent says it’s done, Tak checks the evidence. If an attempt goes wrong, you can recover without silently discarding good work or undoing decisions you already confirmed.
+Tak works alongside Claude Code and Codex to keep your agents focused on what you actually asked for. State your goal once. Tak carries your constraints, confirmed decisions and next steps across sessions. When the agent says it’s done, Tak checks the evidence. If an attempt goes wrong, you can recover without silently discarding good work or undoing decisions you already confirmed.
 
 **Linux preview.** You decide what to share, which checks to run and when to continue. Automatic delivery depends on the client and your approval.
+
+**Planned task companion.** [Follow the design](docs/DESIGN.md#worked-interruption) for branching conversations, prompt coaching and a terminal workspace. The preview tracks attached missions and receipts. It does not automatically archive conversations.
 
 [Resume development](TODO.md#resume-here) · [Try a local mission](#try-a-local-mission) · [Verify a result](#verify-a-mission) · [Connect an agent](#connect-an-interactive-session)
 
@@ -104,7 +104,7 @@ Tested on Pop!_OS 24.04 LTS, Linux x64, glibc 2.39, npm 11.19.0. The scoped core
 | Claude Code 2.1.358 | 24.21.0 | Local marketplace installation, interactive delivery through the versioned hook, prompt and stop receipts, removal. |
 | Codex CLI 0.180.0 | 24.21.0 | Local marketplace installation, interactive delivery through the versioned hook, prompt and stop receipts, removal. The directory candidate is manual only. |
 | Shared store | 24.21.0 | Schema 7 to 8, failed migration, retry, retained evidence, unresolved effects, independent removal and scoped deletion. |
-| Optional MCP bridge | — | Not used by these channels. Untested. |
+| Optional MCP bridge | N/A | Not used by these channels. Untested. |
 
 The [interactive trials](PROGRESS.md#2026-12-29--pkg-07-client-requalification) used synthetic missions in real clients. A hook receipt alone cannot prove task completion. Native client operation on Node 22, desktop apps, public listings, macOS, Windows, ARM and musl remain unqualified.
 
@@ -430,11 +430,11 @@ TAK_CLAUDE_BIN=aclaude TAK_CODEX_BIN=codex node dist/benchmarks/packaging-run.js
 
 ## Documentation
 
-1. [Problem](docs/PROBLEM.md) — users, problems, goals and success criteria.
-2. [Specification](docs/SPEC.md) — nine scenarios, 46 acceptance checks and the IL-01–IL-10 implementation plan.
-3. [System design](docs/DESIGN.md) — mission, intent, mandate, context, continuation, verification and recovery.
-4. [Software architecture](docs/ARCHITECTURE.md) — component boundaries, contracts, stack and deployment.
-5. [LikeC4 models](docs/architecture/) — structure, interactions and deployment.
+1. [Problem](docs/PROBLEM.md) · users, problems, goals and success criteria.
+2. [Specification](docs/SPEC.md) · 46 baseline checks, the [companion plan](docs/SPEC.md#task-companion) and release criteria.
+3. [System design](docs/DESIGN.md) · mission, intent, mandate, context, continuation, verification and recovery.
+4. [Software architecture](docs/ARCHITECTURE.md) · component boundaries, contracts, stack and deployment.
+5. [LikeC4 models](docs/architecture/) · structure, interactions and deployment.
 
 ## Working on Tak
 
