@@ -4,9 +4,34 @@ This is the sole live work queue and source of story status. The acceptance crit
 
 ## Resume here
 
-1. **REL-03 · Collect the independent walkthrough.** Give a developer new to Tak the [Linux kit](README.md#build-local-release-artifacts). Ask them to follow START_HERE.md, try the manual handoff and return [FEEDBACK.md](docs/FEEDBACK.md) privately. Record the kit revision, result and each intervention in [PROGRESS](PROGRESS.md#2026-12-29--rel-03-candidate-walkthrough). Keep the agent rehearsal separate.
-2. **REL-04 · Qualify the distribution candidate.** The [live replay](PROGRESS.md#il-10-replay-on-the-replacement) covers the rehearsal archive. Its outstanding evidence is the human walkthrough and fresh [P1-B](docs/SPEC.md#p1-b--develop-tak-with-tak) and [P1-C](docs/SPEC.md#p1-c--measure-the-outcome) packaging runs. Before any release, select the exact source commit, follow the [rehearsal procedure](README.md#rehearse-a-release) and review every row against the new digest. Obtain separate approval for any live requests.
-3. **REL-05 → REL-08 · Distribution.** Once review passes, prepare the scoped npm dry run, then the Claude Code and Codex channels and the external beta. Follow the [authorization rules](docs/SPEC.md#proposed-release-decisions) separately for each channel. PKG-05 remains optional.
+Start with [TC-01](docs/SPEC.md#tc-01) on the existing P0-C hooks. Record exactly what each host exposes before adding automatic history. Use the [worked interruption](docs/DESIGN.md#worked-interruption) as the first acceptance journey. Reuse the verified mission, dispatch, recovery and evidence paths below.
+
+## Task companion
+
+The first slice follows one request through a side question and a host switch. P1 work can overlap once its prerequisites hold. P2 qualifies the combined experience. Dependencies below mirror the SPEC.
+
+| ID | Work | Priority | Start blockers | Status |
+|---|---|---|---|---|
+| TC-01 | [Observation and consent](docs/SPEC.md#tc-01) | P0 | P0-C | Next |
+| TC-02 | [Requests across sessions](docs/SPEC.md#tc-02) | P0 | TC-01, IL-02 | Planned |
+| TC-03 | [Interruptions and branches](docs/SPEC.md#tc-03) | P0 | TC-02, IL-08, IL-09 | Planned |
+| TC-04 | [Attention and control](docs/SPEC.md#tc-04) | P0 | TC-03, P1-A | Planned |
+| TC-05 | [Prompt intelligence](docs/SPEC.md#tc-05) | P1 | TC-04, IL-05 | Planned |
+| TC-06 | [Permanent and on-demand operation](docs/SPEC.md#tc-06) | P1 | TC-04 | Planned |
+| TC-07 | [Terminal workspace](docs/SPEC.md#tc-07) | P1 | TC-04 | Planned |
+| TC-08 | [Readable first use](docs/SPEC.md#tc-08) | P1 | PKG-02, TC-02 | Planned |
+| TC-09 | [Scoped verification](docs/SPEC.md#tc-09) | P1 | IL-06, P1-A | Planned |
+| TC-10 | [Tak Context](docs/SPEC.md#tc-10) | P1 | TC-02, P1-D | Planned |
+| TC-11 | [Modular installation](docs/SPEC.md#tc-11) | P2 | TC-05, TC-06, TC-07, TC-08, TC-09, TC-10, PKG-06 | Planned |
+| TC-12 | [Attention study](docs/SPEC.md#tc-12) | P2 | TC-11, P1-C, P1-D | Planned |
+
+## Release work in parallel
+
+Keep the independent walkthrough open. Review release scope before selecting another candidate. The companion plan does not require every optional module to ship with the preview.
+
+- **REL-03 · Collect the independent walkthrough.** Give a developer new to Tak the [Linux kit](README.md#build-local-release-artifacts). Ask them to follow START_HERE.md, try the manual handoff and return [FEEDBACK.md](docs/FEEDBACK.md) privately. Record the kit revision, result and each intervention in [PROGRESS](PROGRESS.md#2026-12-29--rel-03-candidate-walkthrough). Keep the [assisted trial](PROGRESS.md#assisted-linux-trial) and the agent rehearsal separate.
+- **REL-04 · Qualify the distribution candidate.** The [live replay](PROGRESS.md#il-10-replay-on-the-replacement) covers the rehearsal archive. Its outstanding evidence is the human walkthrough and fresh [P1-B](docs/SPEC.md#p1-b--develop-tak-with-tak) and [P1-C](docs/SPEC.md#p1-c--measure-the-outcome) packaging runs. Before any release, select the exact source commit, follow the [rehearsal procedure](README.md#rehearse-a-release) and review every row against the new digest. Obtain separate approval for any live requests.
+- **REL-05 → REL-08 · Distribution.** Once review passes, prepare the scoped npm dry run, then the Claude Code and Codex channels and the external beta. Follow the [authorization rules](docs/SPEC.md#proposed-release-decisions) separately for each channel. PKG-05 remains optional.
 
 ## Reference implementation
 

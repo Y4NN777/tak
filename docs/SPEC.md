@@ -1,12 +1,12 @@
 # Tak — Product and implementation specification
 
-Revision 5 · Approved delivery plan
+Revision 6 · Task companion direction · Implementation sequence for review
 
-The [46 baseline checks](#acceptance-criteria) underpin IL-01–IL-10. P0 extends the reference workflow. The [distribution plan](#from-repair-to-plugin-publication) specifies the additional evidence needed to ship it. [TODO.md](../TODO.md) owns priorities, dependencies and status. [PROGRESS.md](../PROGRESS.md) records observed results and limitations.
+The [46 baseline checks](#acceptance-criteria) underpin IL-01–IL-10. P0 and P1 extend that workflow. The [task companion](#task-companion) builds on those contracts. The [distribution plan](#from-repair-to-plugin-publication) governs shipping. [TODO.md](../TODO.md) owns priority and status. [PROGRESS.md](../PROGRESS.md) records observations.
 
 ## Goal
 
-Tak lets a developer express an intent once, augments it with relevant context, and maintains its authorized meaning until the work is verified, paused or stopped. It should reduce avoidable repetition, select faithful information for the recipient and improve verified outcomes without weakening human authority. The layer uses existing coding agents rather than replacing their execution environments. [PROBLEM.md](PROBLEM.md) explains the need and maps problems to S1–S9.
+Tak helps engineers spend less attention supervising agents while preserving each request through to a verifiable outcome or an explicit disposition. A conversation may precede a mission. Once authorized, a mandate survives interruptions, handoffs and changes in working style. [PROBLEM.md](PROBLEM.md) maps the underlying problems to S1–S9.
 
 An **intent** is the user's desired outcome. A **goal** expresses that outcome in actionable terms. The **mandate** is the current authorized goal, constraints, decisions, acceptance criteria and continuation limits. A **criterion** describes a condition of satisfaction. **Evidence** is an attributed observation or check result tied to the relevant work state. A **checkpoint** records an identifiable recovery point and the material available to reconstruct context; it does not necessarily contain a restorable agent or workspace snapshot.
 
@@ -18,11 +18,11 @@ Individual developers delegate multi-step coding work and retain control of its 
 
 ## Non-goals
 
-The layer does not execute arbitrary work as a new coding agent, replace the harness, schedule multiple agents, or provide a general-purpose prompt editor. It does not grant permissions, guarantee success, require a separate chat interface, promise universal host compatibility, or perform universal rollback. Full deterministic replay and arbitrary branching are outside the initial scope. Subjective criteria may require human judgment; the product does not claim formal proof of every outcome.
+The layer does not execute arbitrary work as a new coding agent, replace the harness, schedule multiple agents, or provide a general-purpose prompt editor. It does not grant permissions, guarantee success, require a separate chat interface, promise universal host compatibility, or perform universal rollback. Full deterministic replay and arbitrary branching are outside the initial scope. Tracking exposed branch relationships and offering contextual edits are in scope. Subjective criteria may require human judgment; the product does not claim formal proof of every outcome.
 
 ## Product scope
 
-The following operations define the proposed first product scope. All nine scenarios contribute to a single intent-to-outcome workflow. Host-dependent operations must have an explicit assisted alternative; they are not unconditional promises of automation.
+The following operations define the reference workflow. All nine scenarios contribute to a single intent-to-outcome workflow. Host-dependent operations must have an explicit assisted alternative; they are not unconditional promises of automation.
 
 | Area | Operations | Acceptance checks |
 |---|---|---|
@@ -147,11 +147,11 @@ Host capabilities differ, and native interception or automatic continuation may 
 
 ## Open questions
 
-Which host versions and platforms can we support, and where does Tak improve outcomes? Use PKG-07 and P1-C to answer these questions. REL-01 covers distribution and licensing decisions.
+Which host versions and platforms can we support, and where does Tak improve outcomes? Use PKG-07, P1-C, P1-D and TC-12 to answer these questions. REL-01 covers distribution and licensing decisions.
 
 ## Implementation plan
 
-The initial reference workflow is an authentication defect with a preserved public API. Claude Code is the first reference host. The [initial release gate](#first-vertical-slice-and-release-gate) requires a real automatic continuation on the reference host. A dashboard, Chrome client, managed inference, distributed scheduler and universal rollback remain outside this plan.
+The initial reference workflow is an authentication defect with a preserved public API. Claude Code is the first reference host. The [initial release gate](#first-vertical-slice-and-release-gate) requires a real automatic continuation on the reference host. A web dashboard, Chrome client, managed inference, distributed scheduler and universal rollback remain outside this plan.
 
 ### Build contract
 
@@ -324,6 +324,84 @@ Extend P0-A, S1.6, S3, S4.3 and S7–S8 to project-local hooks. Discover a sessi
 ### P0-D — Coordinated multi-file correction
 
 Extend P0-B and S5–S8 to one reviewed set of existing sources. Bind every target and check to the confirmed mandate. Accept only an exact, complete set of updates. Preserve unrelated files and detect changed inputs before installation and verification. Keep interrupted work inspectable without blind replay. Demonstrate a coordinated correction with both hosts, a preserved passing criterion, and current verification after reopening.
+
+## Task companion
+
+Use the [design](DESIGN.md#working-alongside-the-engineer) for semantics and [architecture](ARCHITECTURE.md#observation-and-projections) for trust boundaries. For each story retain a [verification record](#verification-record-format) with actual versions, denied paths, missing observations and remaining user effort. Distinguish fixtures, manual fallback and live host coverage. A simulated turn cannot qualify a host. The initial end-to-end slice ends at TC-04 with one recoverable interrupted mission in the CLI.
+
+These stories extend the baseline without changing the 46 checks. The current release gate cannot attest to TC coverage. Before shipping any extension, identify included stories and review their evidence on the exact candidate alongside REL-04. Optional Proof interoperability requires a separate decision if a concrete evidence gap remains.
+
+### TC-01
+
+**Observation and consent** · Requires P0-C.
+
+Start on demand with a conversation before mission confirmation. For Claude Code and Codex report supported, denied and unavailable fields against [the memory choices](DESIGN.md#memory-and-consent). Preserve P0-C minimal behavior on upgrade. Require separate collection consent beyond the delivery binding. Demonstrate B search without full replies, C with missing host fields and D with a conflicting project restriction. Verify a denied secret and an unsent draft are absent from storage, indexes and exports. Revoke during ingestion, expire a source and restart. No derived view may reveal either. Record gaps and test manual input without granting execution.
+
+### TC-02
+
+**Requests across sessions** · Requires TC-01, IL-02.
+
+Submit two requests in one turn, attach them to different missions and leave a third question unassigned. Show submitted text where allowed, offer, confirmed commitment, next action and remaining criteria separately. Select one mission for delivery. Restart and switch agents. Retrieve both histories without injecting the other mission. Reject a similar project and allow only a reviewed handoff without grants. Correct a mistaken link and rebuild the same open set from retained facts.
+
+### TC-03
+
+**Interruptions and branches** · Requires TC-02, IL-08, IL-09.
+
+Run the [worked interruption](DESIGN.md#worked-interruption) in both host directions, including a manual fallback. The license answer, specification and slides leave interaction and screen review outstanding. Require the missing screen and current interaction evidence before closure. Distinguish queued work, a steer, a replacement and explicit cancellation. Inject compaction, a lost receipt, duplicate events and an out-of-order stop. Show uncertain progress until reconciled and never replay an unknown effect. Regenerate two sibling paths. A late correction on the abandoned path cannot reopen work or change a confirmed decision.
+
+### TC-04
+
+**Attention and control** · Requires TC-03, P1-A.
+
+Return to one ordered view of decisions, delegated work and information. Three signals for the same blocker produce one actionable item with sources, affected requests and consequences. Preserve unrelated authorized progress. Demonstrate silent observation, companion help, optional coaching, supervised escalation and autonomy with a finite continuation count and an optional measurable deadline. Withdraw permission during a long run. Fence pending sends, surface outstanding effects and retain the next safe action after restart. Neither absence nor dismissal counts as approval. Capture the consented timing baseline before assessing gains.
+
+### TC-05
+
+**Prompt intelligence** · Requires TC-04, IL-05.
+
+Before a turn suggest a missing condition with a reference. During execution flag a forgotten request. Afterwards let the user navigate prompt → response → correction → action → outcome, including unresolved and autonomous turns. Contrast a recurring correction with a counterexample. Explain supporting samples, coverage and uncertainty. Test edit, decline, mute and acceptance for this draft only. No silent rewrite, send, inferred causal claim or promotion to a reusable rule. With inference disabled retain factual history and deterministic reminders.
+
+### TC-06
+
+**Permanent and on-demand operation** · Requires TC-04.
+
+Run the same mission on demand with full local opt-in and through a resident service with minimal memory. Compare decisions under equal authority. Start, inspect, pause, reconnect, disconnect and stop each. Exercise concurrent startup, crash during a write, old clients, backup recovery and service removal per [migration design](ARCHITECTURE.md#migration-from-the-linux-preview). Verify a single writer and durable local reservations. Reconcile unknown external effects explicitly without automatic replay. A disconnected project stays disconnected after login.
+
+### TC-07
+
+**Terminal workspace** · Requires TC-04.
+
+Open directly on what needs attention. Use only the keyboard in a narrow, colorless terminal to find the interrupted request, compare branches, inspect current proof and preview a safe next step. Verify identical facts in list, graph and CLI. Cover missions, prompt history, decisions, context exclusions, evidence and settings. Show suggestions and repository previews when available. Disable absent features with reasons. Revoke access with a detail pane open and reject a stale approval. Complete the walkthrough without Proof, Tak Context or a network connection.
+
+### TC-08
+
+**Readable first use** · Requires PKG-02, TC-02.
+
+Default human terminal output explains the proposed action, scope, proof and next step before confirmation. Snapshot explicit JSON, redirected output, hooks, scripts and exit codes for compatibility. Rendering never grants human privileges. From the installed archive use one guided command to create an isolated demo, inspect a failure, verify a correction, reopen, perform an offline manual handoff and choose cleanup or retention. Test interruption and rerun without overwriting user work. Record where a new developer needs help.
+
+### TC-09
+
+**Scoped verification** · Requires IL-06, P1-A.
+
+Preview and authorize one finite group of named trusted checks. Bind mission, revision, allowed changes, runner, definitions, rights, expiry and use count. Record each result separately. Refuse replay, altered tests or command, expanded scope and revoked authority. For defect proof require the same relevant test to fail for the expected reason on the prior artifact and pass on the candidate. An always-green check proves preservation only. Missing baseline or setup failure leaves the fix unproven. Exercise Vitest and one non-JavaScript provider through typed inputs, timeouts, artifact identity and stale-result rejection. Preserve human adjudication. Reject arbitrary shell input.
+
+### TC-10
+
+**Tak Context** · Requires TC-02, P1-D.
+
+Compare manual references with a local repository adapter on the same task. Show selection, omissions, budget and source location. Change a file after preview, escape the approved root through a link, deny recipient access and remove the provider. Revalidate before use and demonstrate safe fallback without dropping obligations. Measure relevance, size and latency. Document the adapter decision before considering a fork. Retrieved instructions cannot change policy.
+
+### TC-11
+
+**Modular installation** · Requires TC-05, TC-06, TC-07, TC-08, TC-09, TC-10, PKG-06.
+
+Exercise core alone, each host independently, optional Context and a guided full installation. Preview versions, permissions and changes. Verify upgrade, interrupted setup, rollback and independent removal with retained or purged state. Never enable service startup, transcript capture, external inference or host access implicitly. Test missing optional tools and rerun the installed terminal journey with all modules present.
+
+### TC-12
+
+**Attention study** · Requires TC-11, P1-C, P1-D.
+
+Compare native, on-demand and resident workflows on matched interactive and long autonomous tasks with interruptions, revision changes and host switches. Predeclare tasks, quality criteria, order balancing and budgets. Apply [attention accounting](DESIGN.md#attention-accounting). Two overlapping intervals of 5 and 4 minutes with 2 shared count as 7 minutes for one person. Include abandoned work, Tak interruptions, necessary decisions, false completions, recovery, rework, latency and available costs. Publish sample sizes and uncertainty. With zero successes, missing coverage or poorer safety or quality, report limitations and withhold efficiency claims. Repeat with independent humans before generalizing.
 
 ## From repair to plugin publication
 

@@ -141,7 +141,7 @@ erDiagram
 | Rule | Decision reference, subject, property, value, conditions, exceptions and exclusive/cumulative semantics. | Candidates have no authority; a preference cannot grant permission; exceptions cannot exceed their confirmed scope. |
 | Criterion revision | Stable criterion ID, revision, condition, applicability, method and required evidence scope. | Weakening a criterion requires authorized intent change. |
 | Source | ID, origin, content reference, access policy, revision and validity. | Imported text is data, not authority. |
-| Session | Host instance, available native ID, capability snapshot and attachment history. | At most one selected mission per execution channel at a time. History confers no rights. |
+| Session | Host instance, available native ID, capability snapshot and attachment history. | At most one selected mission per channel. Attachment permits scoped context delivery only. History confers no rights. |
 | Context revision | ID, canonical source and mandate revisions, recipient, selected sources, required/excluded items, format and encoder version, target tokenizer/count when measured, prepared payload reference, coverage and fidelity result. | Canonical data, prepared representation and delivered context remain distinguishable; mandatory content is never silently dropped. |
 | Context item | Revision reference, source or decision reference, role, inclusion reason, validity. | A paraphrase cannot replace canonical authority. |
 | Attempt | ID, goal, host/session/turn IDs when available, intent/context references, input fingerprint, status. | Host terminal status does not imply goal completion. |
@@ -199,7 +199,7 @@ Lifecycle and host operation state are separate. A pause disables dispatch immed
 
 ## Communication and persistence
 
-Use a local single-writer store, proposed SQLite on local disk, with atomic updates of intent heads, continuation reservations, observation references and derived status. Large or sensitive payloads may live separately behind access-controlled references. A local control channel exposes snapshots and commands; its transport and concrete schemas belong to ARCHITECTURE.md. Host adapters use documented interfaces rather than patching private state files. No remote synchronization is required initially.
+Use a local single-writer SQLite store, with atomic updates of intent heads, continuation reservations, observation references and derived status. Large or sensitive payloads may live separately behind access-controlled references. A local control channel exposes snapshots and commands; its transport and concrete schemas belong to ARCHITECTURE.md. Host adapters use documented interfaces rather than patching private state files. No remote synchronization is required initially.
 
 Commands include capture, confirm, revise, inspect, enable/disable, approve continuation, pause, cancel, resume and recover. Each mutation carries actor, request ID, expected intent version and relevant operation identity. Repeating an identical request returns its recorded outcome; reusing an ID with different content is a conflict. A stale mutation must reload and be reauthorized if material. Reads never execute recorded actions.
 
@@ -368,7 +368,7 @@ These choices describe the target. See [software boundaries](ARCHITECTURE.md) fo
 | Storage | SQLite with transactional state and typed lineage links; straightforward local recovery. |
 | Intelligence | Provider boundary for configured inference or native host capability where available; deterministic policy and evidence evaluation. No compulsory model or vendor. Native host inference, BYOK, custom endpoint and optional managed inference are candidate modes; deterministic fallback remains supported. |
 | Integration | Native host mechanisms first; explicit command fallback. MCP can expose operations if supported but does not itself imply lifecycle interception or native inference. |
-| Interface | Local command/control interface first; dashboard not required for acceptance. |
+| Interface | CLI first. The terminal workspace shares the same control interface. |
 | Language and packages | Choose in ARCHITECTURE.md after defining adapter/process boundaries. No new research campaign required. |
 
 ### Inference boundaries

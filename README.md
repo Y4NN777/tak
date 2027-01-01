@@ -4,11 +4,11 @@
 
 **Your intent. Unbroken.**
 
-I started designing Tak after reading about agent workflows and getting tired of explaining the same request over and over.
-
-Tak works alongside Claude Code and Codex to keep your coding agent focused on what you actually asked for. State your goal once. Tak carries your constraints, confirmed decisions and next steps across sessions. When the agent says it’s done, Tak checks the evidence. If an attempt goes wrong, you can recover without silently discarding good work or undoing decisions you already confirmed.
+Tak works alongside Claude Code and Codex to keep your agents focused on what you actually asked for. State your goal once. Tak carries your constraints, confirmed decisions and next steps across sessions. When the agent says it’s done, Tak checks the evidence. If an attempt goes wrong, you can recover without silently discarding good work or undoing decisions you already confirmed.
 
 **Linux preview.** You decide what to share, which checks to run and when to continue. Automatic delivery depends on the client and your approval.
+
+**Planned task companion.** [Follow the design](docs/DESIGN.md#worked-interruption) for branching conversations, prompt coaching and a terminal workspace. The preview tracks attached missions and receipts. It does not automatically archive conversations.
 
 [Resume development](TODO.md#resume-here) · [Try a local mission](#try-a-local-mission) · [Verify a result](#verify-a-mission) · [Connect an agent](#connect-an-interactive-session)
 
@@ -431,7 +431,7 @@ TAK_CLAUDE_BIN=aclaude TAK_CODEX_BIN=codex node dist/benchmarks/packaging-run.js
 ## Documentation
 
 1. [Problem](docs/PROBLEM.md) — users, problems, goals and success criteria.
-2. [Specification](docs/SPEC.md) — nine scenarios, 46 acceptance checks and the IL-01–IL-10 implementation plan.
+2. [Specification](docs/SPEC.md) — 46 baseline checks, the [companion plan](docs/SPEC.md#task-companion) and release criteria.
 3. [System design](docs/DESIGN.md) — mission, intent, mandate, context, continuation, verification and recovery.
 4. [Software architecture](docs/ARCHITECTURE.md) — component boundaries, contracts, stack and deployment.
 5. [LikeC4 models](docs/architecture/) — structure, interactions and deployment.

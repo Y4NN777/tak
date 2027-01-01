@@ -806,3 +806,9 @@ The initial #42 preview at 0372945 failed on Netlify while both Node matrices pa
 The preview at 4fad19b exposed an inherited Next.js plugin on this HTML-only site. It rejected identical base and publish directories. The regression first failed on the missing static-site override. Build into a separate public directory, copy only index.html and opt out of the inapplicable framework adapter. A temporary build with an unrelated input verified the output file list and exact HTML bytes.
 
 [PR #41](https://github.com/Y4NN777/tak/pull/41) merged without squash at 0372945. [#43](https://github.com/Y4NN777/tak/pull/43) isolated the site and [#44](https://github.com/Y4NN777/tak/pull/44) corrected the framework configuration. At 7511942 both Node matrices passed, the Netlify preview served the original HTML with its preview toolbar and the GitHub Pages file matched site/index.html byte for byte. The local suite passed 297 tests. See [PR #42](https://github.com/Y4NN777/tak/pull/42) for the separate promotion and its final checks. The site and documentation changes did not alter the tested CLI sources.
+
+## Assisted Linux trial
+
+On 2026-12-30 a developer reported using the 0.2.0-alpha.1 kit on Linux x64 with assistance preparing commands. The developer confirmed the steps. Both criteria remained verified after reopening. Editing the source invalidated both and restoring it restored verification. This is reported behavior, without an independently matched archive digest. The trial did not demonstrate the manual host handoff, plugins or removal and cannot close REL-03.
+
+The report identified raw JSON and repeated confirmations, a Vitest-only runner, weak discrimination by always-passing tests and manual setup friction. See [first use](docs/SPEC.md#tc-08) and [verification](docs/SPEC.md#tc-09).

@@ -35,7 +35,7 @@ flowchart LR
 
 Use the same application commands, durable store and exclusive writer lease in on-demand and resident modes. Acquire before opening a writable handle. Route concurrent clients to the owner or return busy. Fence obsolete owners after a crash, reconcile uncertain operations before enabling dispatch and preserve the legacy CLI when the service is absent. Never let an older direct writer bypass a running service. Require compatible store versions and isolate incompatible clients before enabling residency.
 
-Migrate existing attachments as scoped execution bindings. Preserve mission revisions, evidence, grants and unknown effects. Do not synthesize historical turns from digests. Verify backup, restore and downgrade refusal before changing the store. Test two simultaneous starts, termination during commit and reconnection with duplicate deliveries.
+Migrate existing attachments as scoped context-delivery bindings only. Preserve separately authorized grants without widening their scope. Keep mission revisions, evidence and unknown effects. Do not synthesize historical turns from digests. Verify backup, restore and downgrade refusal before changing the store. Test two simultaneous starts, termination during commit and reconnection with duplicate deliveries.
 
 ### Observation and projections
 
