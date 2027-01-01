@@ -49,7 +49,7 @@ Migrate existing attachments as scoped context-delivery bindings only. Preserve 
 
 ### Isolated reasoning and live updates
 
-The companion owns the working window. Key it by profile, project, conversation path, selected mission revision and policy revision. Each inference request consumes a bounded snapshot with a cursor. Use a dedicated, tool-free inference session or stateless operation through a supported host adapter. Exclude unrelated history, ambient credentials and host actions. Discard late results after a steer, branch change, revocation or compaction. Never feed companion-generated events back into the observation loop. Bound calls, tokens and elapsed time separately from execution grants.
+The companion owns the working window. Key it by profile, project, conversation path, mission and intent revision, selected goal and revision, host session, context generation and policy revision. Each inference request consumes a bounded snapshot with a cursor. Use a dedicated, tool-free inference session or stateless operation through a supported host adapter. Exclude unrelated history, ambient credentials and host actions. Discard late results after a steer, branch change, revocation or compaction. Never feed companion-generated events back into the observation loop. Bound calls, tokens and elapsed time separately from execution grants.
 
 Publish committed changes to authorized local clients with ordered cursors. A slow or reconnected client reloads a fresh filtered snapshot on gaps. Clear revoked details immediately. Show the last update and stale state until caught up. The dashboard can inspect several sessions. Only the explicitly targeted one receives guidance.
 
