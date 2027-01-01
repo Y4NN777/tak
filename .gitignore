@@ -9,3 +9,7 @@ coverage/
 next-env.d.ts
 .DS_Store
 npm-debug.log*
+
+__pycache__/
+benchmarks/observer/data/
+benchmarks/observer/observer.toml
